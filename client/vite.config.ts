@@ -19,8 +19,8 @@ export default defineConfig({
         name: 'GuestsHouse',
         short_name: 'GuestsHouse',
         description: 'Front desk, bills, money and restaurant for small guesthouses.',
-        theme_color: '#173B40',
-        background_color: '#F4F6F5',
+        theme_color: '#0b3a8f',
+        background_color: '#ffffff',
         display: 'standalone',
         start_url: '/',
         icons: [

@@ -60,6 +60,13 @@ function fromSummary(s: StaySummary, currency: string): Detail {
       idNumberHidden: false,
       nationality: null,
       notes: null,
+      dateOfBirth: null,
+      address: null,
+      vip: s.vip,
+      blocked: false,
+      blockedReason: null,
+      photo: s.guestPhoto,
+      idPhoto: null,
     },
     notes: null,
     folio: {
@@ -72,6 +79,9 @@ function fromSummary(s: StaySummary, currency: string): Detail {
     },
     movedFrom: [],
     currency,
+    nightPrices: [],
+    roomTypeName: '',
+    roomPhoto: null,
   };
 }
 

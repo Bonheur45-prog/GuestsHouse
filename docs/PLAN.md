@@ -1,0 +1,63 @@
+# GuestsHouse — product plan
+
+The goal: an international, premium guesthouse and small-hotel platform that every client
+wants to use, and the base for a Booking.com-style marketplace later. Built in stages; each
+stage is finished, tested for every role, and checked at 390px and 1440px before the next.
+
+Founder's decisions (30 November 2026): Cloudflare R2 for files, Brevo for email, laundry
+and other departments as full modules, billing built into the product, an owner overview
+modelled on CrewTrack's home dashboard. Everything else: decide and record it here.
+
+Tick an item only when it is built, tested and pushed.
+
+## Stage 1 — Operations core, made premium
+
+- [ ] 1.1 Menu layout choice per person (side menu or bottom bar on phones), saved with the account
+- [ ] 1.2 File storage: one storage module, Cloudflare R2 in production, local folder in development and tests; pictures checked by their first bytes, shrunk on the device, private, served only through checked routes
+- [ ] 1.3 Photos: room types and rooms, guests (portrait and ID document), staff, menu items
+- [ ] 1.4 Rich cards: guest ID card (photo, name, ID, nationality, stays, spend, balance), horizontal stay cards and room cards with photos
+- [ ] 1.5 Reservation calendar (tape chart): rooms by dates, stays as bars, drag to move or change dates, tap an empty night to book, 7/14/30-day views
+- [ ] 1.6 Rate plans and seasons: per room type, prices by date range and by weekday, minimum stay, prices fixed per night on each stay
+- [ ] 1.7 Group bookings: several rooms under one booking, one payer, check in/out the group, one group bill
+- [ ] 1.8 Company accounts (direct billing): corporate clients, stays charged to their account, account statement, payments against the account
+- [ ] 1.9 Tests: server tests for every rule above; browser tests for the receptionist and owner flows; tenancy fixtures for new tables
+
+## Stage 2 — A space for every role
+
+- [ ] Owner overview across properties: money today, week, month; occupancy; arrivals; alerts (cash differences, unpaid guests, voids, out-of-order rooms); trends
+- [ ] Manager, receptionist, accountant, housekeeper, laundry, waiter, kitchen, maintenance home screens ("My day")
+- [ ] Notifications inbox (in app), events for arrivals, cash differences, voids, low stock, maintenance
+- [ ] Staff messaging (property group and direct)
+- [ ] Each person's own profile: photo, password, menu layout, PIN for shared devices
+
+## Stage 3 — Departments
+
+- [ ] Laundry module: guest laundry tickets (items, received, washing, ready, returned), price list, charge to room; hotel linen tracking
+- [ ] Housekeeping: assignments per housekeeper, checklists per room type, inspection, linen change
+- [ ] Maintenance: requests with photos, priority, assignee, rooms out of order until fixed
+- [ ] Stock for kitchen and bar: items, suppliers, receiving, usage, counts, low-stock alerts, cost of sales
+- [ ] Lost and found
+
+## Stage 4 — Finance and reports
+
+- [ ] Profit and loss, balance sheet, cash flow
+- [ ] Guest ledger and receivables ageing (who owes, for how long), company account statements
+- [ ] VAT report
+- [ ] Sales by room type, by source, by menu item; occupancy, ADR, RevPAR by period and property
+- [ ] Night audit report, shift history, voids and discounts report
+- [ ] Every report to PDF and Excel
+- [ ] Brevo email: receipts, booking confirmations, invitations, password reset, scheduled daily/weekly owner reports (tested with a fake mail server in CI)
+
+## Stage 5 — Platform admin and billing
+
+- [ ] Plans and prices, subscriptions, invoices per company, trial end and grace period
+- [ ] Usage per company, read-only support access, platform audit log, announcements
+- [ ] Company branding (logo, colour) on the app, bills and emails
+- [ ] Payment collection through Flutterwave or Paystack (adapter; manual payment recording until then)
+
+## Stage 6 — Ready for the booking platform
+
+- [ ] Guest online check-in link (details and ID before arrival)
+- [ ] Booking engine page per property, availability and price API
+- [ ] One guest profile across channels, with duplicate matching and merge
+- [ ] Channel sync groundwork (rates and availability out, reservations in)

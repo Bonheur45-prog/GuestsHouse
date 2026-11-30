@@ -39,6 +39,10 @@ export const ERROR = {
   origin_refused: { status: 403, message: 'This address is not allowed to use the app.' },
   server_error: { status: 500, message: 'Something went wrong on our side. Try again.' },
   property_has_stays: { status: 409, message: 'Guests are staying here. Check them out first.' },
+  guest_blocked: { status: 409, message: 'This guest is blocked from staying. A manager can lift the block in the guest card.' },
+  credit_limit: { status: 409, message: "This would take the company account over its credit limit." },
+  min_stay: { status: 409, message: 'These dates are shorter than the minimum stay for this rate.' },
+  no_account: { status: 409, message: 'This stay has no company account to send the bill to.' },
   deposit_required: {
     status: 409,
     message: 'This guesthouse takes a deposit before check-in. Take the payment with the check-in.',

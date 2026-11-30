@@ -40,14 +40,7 @@ export const NAV: NavItem[] = [
 ];
 
 export function Mark({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 64 64" aria-hidden>
-      <rect width="64" height="64" rx="14" fill="var(--brand)" />
-      <path d="M20 12h24a4 4 0 0 1 4 4v26l-16 10-16-10V16a4 4 0 0 1 4-4z" fill="var(--on-ink)" />
-      <circle cx="32" cy="22" r="4" fill="var(--brand)" />
-      <path d="M24 34h16v4H24z" fill="var(--ink)" />
-    </svg>
-  );
+  return <img className={className} src="/brand/mark.svg" alt="" width={36} height={36} />;
 }
 
 function SyncButton({ onOpen, dark }: { onOpen: () => void; dark?: boolean }) {
@@ -129,7 +122,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className={s.avatar}>{initials(me.view.user.name)}</span>
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', fontWeight: 700 }}>{me.view.user.name}</span>
-              <span style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--on-ink-muted)' }}>
+              <span style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--rail-muted)' }}>
                 Log out
               </span>
             </span>
@@ -149,7 +142,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Button
             variant="ghost"
             iconOnly
-            icon={<SignOut size={20} color="var(--on-ink)" />}
+            icon={<SignOut size={20} />}
             onClick={() => void logout()}
           >
             Log out

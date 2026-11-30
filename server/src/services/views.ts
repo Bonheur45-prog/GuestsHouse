@@ -6,6 +6,12 @@ import type { t } from '../data';
 type Row<T extends { $inferSelect: unknown }> = T['$inferSelect'];
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
 
+/** A short token that changes whenever the picture changes (part of its storage key), or null. */
+export function photoToken(key: string | null | undefined): string | null {
+  if (!key) return null;
+  return key.slice(key.lastIndexOf('-') + 1, key.lastIndexOf('.'));
+}
+
 export function roomView(r: Row<typeof t.rooms>): RoomView {
   return {
     id: r.id,
@@ -17,6 +23,7 @@ export function roomView(r: Row<typeof t.rooms>): RoomView {
     floor: r.floor,
     status: r.status as RoomView['status'],
     notes: r.notes,
+    photo: photoToken(r.photoKey),
     archivedAt: iso(r.archivedAt),
   };
 }
@@ -29,6 +36,7 @@ export function roomTypeView(r: Row<typeof t.roomTypes>): RoomTypeView {
     nightlyRate: r.nightlyRate,
     maxGuests: r.maxGuests,
     description: r.description,
+    photo: photoToken(r.photoKey),
     archivedAt: iso(r.archivedAt),
   };
 }

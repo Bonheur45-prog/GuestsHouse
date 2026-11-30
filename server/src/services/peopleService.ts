@@ -8,7 +8,7 @@ import { t, type Tx } from '../data';
 import { fail } from '../lib/errors';
 import { assertCan, type Actor } from './actor';
 import { audit } from './audit';
-import { iso } from './views';
+import { iso, photoToken } from './views';
 
 /**
  * Staff and roles. Every change to who may do what is written to the audit log.
@@ -51,6 +51,7 @@ export async function listPeople(tx: Tx, actor: Actor): Promise<PersonView[]> {
       isOwner: mine.some((h) => h.key === OWNER_ROLE_KEY && h.propertyId === null),
       roles: mine.map((h) => ({ roleId: h.roleId, roleName: h.roleName, propertyId: h.propertyId })),
       lastLoginAt: iso(u.lastLoginAt),
+      photo: photoToken(u.photoKey),
     };
   });
 }

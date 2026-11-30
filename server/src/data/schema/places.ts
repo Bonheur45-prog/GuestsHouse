@@ -64,6 +64,7 @@ export const roomTypes = pgTable(
     nightlyRate: money('nightly_rate').notNull(),
     maxGuests: integer('max_guests').notNull().default(2),
     description: text('description'),
+    photoKey: text('photo_key'),
     archivedAt: at('archived_at'),
     createdAt: createdAt(),
   },
@@ -90,6 +91,7 @@ export const rooms = pgTable(
     /** Housekeeping state, see ROOM_STATUSES. */
     status: text('status').notNull().default('clean'),
     notes: text('notes'),
+    photoKey: text('photo_key'),
     archivedAt: at('archived_at'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

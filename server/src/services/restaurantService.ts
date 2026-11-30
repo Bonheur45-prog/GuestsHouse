@@ -28,6 +28,7 @@ import { businessDay, settingsAt, vatFor } from './context';
 import { addChargeLine, nextCounter, recordPayment } from './folioService';
 import { post } from './ledger';
 import { getStayRow } from './stayService';
+import { photoToken } from './views';
 
 /**
  * The restaurant: a menu, orders, kitchen tickets, and paying for an order or putting it
@@ -64,6 +65,7 @@ export async function getMenu(tx: Tx, actor: Actor): Promise<MenuView> {
       station: i.station as MenuStation,
       kind: i.kind as 'food' | 'drink',
       available: i.available,
+      photo: photoToken(i.photoKey),
       archivedAt: null,
     })),
   };

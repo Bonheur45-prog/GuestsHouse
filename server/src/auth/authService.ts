@@ -3,9 +3,11 @@ import {
   newId,
   OPTIONAL_MODULES,
   OWNER_ROLE_KEY,
+  readPreferences,
   readSettings,
   TRIAL_DAYS,
   type SessionView,
+  type UserPreferences,
 } from '@gh/contracts';
 import type { z } from 'zod';
 import type { loginBody, registerBody } from '@gh/contracts';
@@ -70,6 +72,7 @@ export async function register(body: z.infer<typeof registerBody>, userAgent: st
     const propertyId = newId();
     await tx.insert(t.properties).values({ id: propertyId, companyId, name: body.propertyName });
     await tx.insert(t.buildings).values({ id: newId(), companyId, propertyId, name: 'Main building' });
+    await tx.insert(t.ratePlans).values({ id: newId(), companyId, propertyId, name: 'Standard rate', breakfastIncluded: true, isDefault: true });
     await tx.insert(t.users).values({
       id: userId,
       companyId,
@@ -243,6 +246,8 @@ export async function sessionView(
         email: user.email,
         isPlatformAdmin: user.isPlatformAdmin,
         mustChangePassword: user.mustChangePassword,
+        preferences: readPreferences(user.preferences),
+        hasPhoto: Boolean(user.photoKey),
       },
       company: null,
       access: null,
@@ -271,6 +276,8 @@ export async function sessionView(
         email: user!.email,
         isPlatformAdmin: user!.isPlatformAdmin,
         mustChangePassword: user!.mustChangePassword,
+        preferences: readPreferences(user!.preferences),
+        hasPhoto: Boolean(user!.photoKey),
       },
       company: {
         id: company!.id,
@@ -305,5 +312,15 @@ export async function changePassword(userId: string, current: string, next: stri
       .update(t.users)
       .set({ passwordHash: hash, mustChangePassword: false, updatedAt: new Date() })
       .where(eq(t.users.id, userId));
+  });
+}
+
+export async function updatePreferences(userId: string, patch: Partial<UserPreferences>): Promise<UserPreferences> {
+  return asPlatform(PLATFORM_REASON.session, async (tx) => {
+    const [user] = await tx.select({ preferences: t.users.preferences }).from(t.users).where(eq(t.users.id, userId));
+    if (!user) fail('not_logged_in');
+    const next = readPreferences({ ...readPreferences(user.preferences), ...patch });
+    await tx.update(t.users).set({ preferences: next, updatedAt: new Date() }).where(eq(t.users.id, userId));
+    return next;
   });
 }
