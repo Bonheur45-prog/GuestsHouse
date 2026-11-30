@@ -1,4 +1,4 @@
-import { addDays, nightsOf, type QuoteView, type RatePeriodView, type RatePlanView } from '@gh/contracts';
+import { addDays, nightsOf, type QuoteView, type RatesView, type RatePlanView } from '@gh/contracts';
 import type { ratePeriodBody, ratePlanBody, ratePlanPatchBody } from '@gh/contracts';
 import type { z } from 'zod';
 import { and, asc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
@@ -207,10 +207,6 @@ function planView(p: PlanRow): RatePlanView {
   };
 }
 
-export interface RatesView {
-  plans: RatePlanView[];
-  periods: RatePeriodView[];
-}
 
 export async function listRates(tx: Tx, actor: Actor, propertyId: string): Promise<RatesView> {
   assertCan(actor, 'frontdesk:view', propertyId);

@@ -170,6 +170,36 @@ export function replay(method: string, path: string, body: unknown, key: string)
   return request<unknown>(method, path, body, key);
 }
 
+/** Fetches a private picture with the login, for showing through a local address. */
+export async function getPicture(path: string): Promise<Blob | null> {
+  const attempt = () => fetch(`${API_URL}${path}`, { headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {}, credentials: 'include' });
+  try {
+    let res = await attempt();
+    if (res.status === 401 && (await refreshAccess())) res = await attempt();
+    return res.ok ? await res.blob() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Sends a picture (already made smaller on this device). */
+export async function sendPicture(path: string, blob: Blob): Promise<Result<{ photo: string }>> {
+  const attempt = () =>
+    fetch(`${API_URL}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+      body: blob,
+      credentials: 'include',
+    });
+  try {
+    let res = await attempt();
+    if (res.status === 401 && (await refreshAccess())) res = await attempt();
+    return await toResult<{ photo: string }>(res);
+  } catch {
+    return OFFLINE;
+  }
+}
+
 export function query(params: Record<string, string | number | boolean | null | undefined>): string {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') q.set(k, String(v));

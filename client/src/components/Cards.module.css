@@ -1,0 +1,208 @@
+/* The guest card: shaped like an identity card, because that is what reception checks. */
+.idCard {
+  position: relative;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-raised);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-width: 0;
+}
+.idBand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--brand);
+  color: var(--brand-contrast);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.idBand img {
+  width: 18px;
+  height: 18px;
+  background: var(--surface);
+  border-radius: 4px;
+  padding: 1px;
+}
+.idBandRight {
+  margin-left: auto;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+.idBody {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+.portrait {
+  width: 104px;
+  height: 132px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+}
+.idName {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px var(--space-3);
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+}
+.facts dt {
+  color: var(--text-muted);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.idStats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px dashed var(--line-strong);
+  background: var(--surface-sunk);
+}
+.stat {
+  padding: var(--space-2) var(--space-3);
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+.statValue {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.statLabel {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.owes {
+  color: var(--ochre-strong);
+}
+.blocked {
+  border-color: var(--danger);
+}
+.blocked .idBand {
+  background: var(--danger);
+}
+
+/* Horizontal cards: a picture on the left, the essentials on the right. */
+.hCard {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+  min-height: 112px;
+  text-align: left;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+button.hCard {
+  cursor: pointer;
+  transition: border-color 120ms var(--ease), box-shadow 120ms var(--ease);
+}
+button.hCard:hover {
+  border-color: var(--brand);
+  box-shadow: var(--shadow-raised);
+}
+.hPhoto {
+  width: 112px;
+  height: 100%;
+  min-height: 112px;
+  position: relative;
+}
+.hRoom {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--brand);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-lg);
+  box-shadow: var(--shadow-raised);
+}
+.hBody {
+  padding: var(--space-3) var(--space-4);
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+}
+.hTop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.hTitle {
+  font-weight: 700;
+  font-size: var(--text-md);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+.avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex: none;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.hMeta {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.hChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.hFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-top: auto;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 420px) {
+  .idBody {
+    grid-template-columns: 84px minmax(0, 1fr);
+  }
+  .portrait {
+    width: 84px;
+    height: 108px;
+  }
+  .hCard {
+    grid-template-columns: 92px minmax(0, 1fr);
+  }
+  .hPhoto {
+    width: 92px;
+  }
+  .idStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

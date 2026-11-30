@@ -548,3 +548,9 @@ export interface AccountStatement {
   account: AccountView;
   lines: AccountStatementLine[];
 }
+
+/** What GET /api/rates answers: a property's rate plans and the price periods of its room types. */
+export interface RatesView {
+  plans: RatePlanView[];
+  periods: RatePeriodView[];
+}
