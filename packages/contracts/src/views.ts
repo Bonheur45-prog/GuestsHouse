@@ -486,7 +486,15 @@ export interface CalendarView {
   from: string;
   to: string;
   today: string;
-  rooms: { id: string; number: string; typeName: string; buildingName: string; wingName: string | null; status: RoomStatus; photo: string | null }[];
+  rooms: {
+    id: string;
+    number: string;
+    typeName: string;
+    buildingName: string;
+    wingName: string | null;
+    status: RoomStatus;
+    photo: string | null;
+  }[];
   stays: CalendarStay[];
 }
 

@@ -1,7 +1,16 @@
 import { changePasswordBody, loginBody, registerBody, userPreferencesPatchSchema } from '@gh/contracts';
 import { Router, type Request, type Response } from 'express';
 import { env } from '../config/env';
-import { changePassword, login, logout, refresh, register, sessionView, updatePreferences, type IssuedSession } from '../auth/authService';
+import {
+  changePassword,
+  login,
+  logout,
+  refresh,
+  register,
+  sessionView,
+  updatePreferences,
+  type IssuedSession,
+} from '../auth/authService';
 import { REFRESH_TOKEN_DAYS } from '../auth/tokens';
 import { AppError } from '../lib/errors';
 import { parse } from '../lib/validate';

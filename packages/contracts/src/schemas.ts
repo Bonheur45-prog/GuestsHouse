@@ -441,7 +441,10 @@ export const bookingBody = z
     payment: paymentInline.optional(),
   })
   .refine((b) => b.departure > b.arrival, { message: 'Leaving must be after arriving', path: ['departure'] })
-  .refine((b) => new Set(b.rooms.map((r) => r.roomId)).size === b.rooms.length, { message: 'A room is chosen twice', path: ['rooms'] });
+  .refine((b) => new Set(b.rooms.map((r) => r.roomId)).size === b.rooms.length, {
+    message: 'A room is chosen twice',
+    path: ['rooms'],
+  });
 
 export const bookingPaymentBody = z.strictObject({
   id,

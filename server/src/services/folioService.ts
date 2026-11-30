@@ -107,7 +107,8 @@ export async function remainingRoomTotal(tx: Tx, stay: StayRow): Promise<number>
   const done = new Set(posted.map((p) => p.night));
   const prices = await nightPrices(tx, stay.id);
   let total = 0;
-  for (let d = stay.arrival; d < stay.departure; d = nextDay(d)) if (!done.has(d)) total += prices.get(d) ?? stay.nightlyRate;
+  for (let d = stay.arrival; d < stay.departure; d = nextDay(d))
+    if (!done.has(d)) total += prices.get(d) ?? stay.nightlyRate;
   return total;
 }
 
@@ -365,7 +366,14 @@ export async function voidPayment(tx: Tx, actor: Actor, paymentId: string, reaso
  * payment of method "account", and the account owes it instead (Dr company accounts,
  * Cr guests). Paid later through the account's own payments.
  */
-export async function moveToAccount(tx: Tx, actor: Actor, stay: StayRow, accountId: string, amount: number, memo: string): Promise<string> {
+export async function moveToAccount(
+  tx: Tx,
+  actor: Actor,
+  stay: StayRow,
+  accountId: string,
+  amount: number,
+  memo: string,
+): Promise<string> {
   const [account] = await tx.select().from(t.accounts).where(eq(t.accounts.id, accountId));
   if (!account || account.archivedAt) fail('bad_request', { accountId: 'Choose a company account' });
   const day = await businessDay(tx, actor, stay.propertyId);

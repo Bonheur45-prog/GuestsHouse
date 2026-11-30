@@ -30,7 +30,9 @@ export async function bookingView(tx: Tx, actor: Actor, id: string): Promise<Boo
   const b = await row(tx, id);
   assertCan(actor, 'frontdesk:view', b.propertyId);
   const stays = await tx.select().from(t.stays).where(eq(t.stays.bookingId, id));
-  const sums = (await summaries(tx, stays)).sort((x, y) => x.roomNumber.localeCompare(y.roomNumber, undefined, { numeric: true }));
+  const sums = (await summaries(tx, stays)).sort((x, y) =>
+    x.roomNumber.localeCompare(y.roomNumber, undefined, { numeric: true }),
+  );
   let balance = 0;
   for (const s of stays) {
     if (s.status === 'cancelled' || s.status === 'no_show') continue;
@@ -39,11 +41,21 @@ export async function bookingView(tx: Tx, actor: Actor, id: string): Promise<Boo
     balance += sb + rest;
   }
   const paidRows = stays.length
-    ? await tx.select({ amount: t.payments.amount, voidedAt: t.payments.voidedAt }).from(t.payments).where(inArray(t.payments.stayId, stays.map((s) => s.id)))
+    ? await tx
+        .select({ amount: t.payments.amount, voidedAt: t.payments.voidedAt })
+        .from(t.payments)
+        .where(
+          inArray(
+            t.payments.stayId,
+            stays.map((s) => s.id),
+          ),
+        )
     : [];
   const paid = paidRows.filter((p) => !p.voidedAt).reduce((s, p) => s + p.amount, 0);
   const total = balance + paid;
-  const [account] = b.accountId ? await tx.select({ name: t.accounts.name }).from(t.accounts).where(eq(t.accounts.id, b.accountId)) : [];
+  const [account] = b.accountId
+    ? await tx.select({ name: t.accounts.name }).from(t.accounts).where(eq(t.accounts.id, b.accountId))
+    : [];
   return {
     id: b.id,
     propertyId: b.propertyId,
@@ -91,7 +103,11 @@ export async function createBooking(tx: Tx, actor: Actor, body: z.infer<typeof b
   });
   // Rooms with no named guest are held under the organiser until the guests arrive.
   const organiser = await guestForStay(tx, actor, {
-    guest: { fullName: body.contactName || body.name, ...(body.contactPhone ? { phone: body.contactPhone } : {}), ...(body.contactEmail ? { email: body.contactEmail } : {}) },
+    guest: {
+      fullName: body.contactName || body.name,
+      ...(body.contactPhone ? { phone: body.contactPhone } : {}),
+      ...(body.contactEmail ? { email: body.contactEmail } : {}),
+    },
   });
   for (const r of body.rooms) {
     const room = await tx.select({ propertyId: t.rooms.propertyId }).from(t.rooms).where(eq(t.rooms.id, r.roomId));
@@ -116,7 +132,12 @@ export async function createBooking(tx: Tx, actor: Actor, body: z.infer<typeof b
       { bookingId: body.id, skipIdRule: true },
     );
   }
-  await audit(tx, actor, { action: 'booking.created', entity: 'booking', entityId: body.id, summary: `Group "${body.name}" (${reference}): ${body.rooms.length} rooms` });
+  await audit(tx, actor, {
+    action: 'booking.created',
+    entity: 'booking',
+    entityId: body.id,
+    summary: `Group "${body.name}" (${reference}): ${body.rooms.length} rooms`,
+  });
   if (body.payment) await payBooking(tx, actor, body.id, body.payment);
   return bookingView(tx, actor, body.id);
 }
@@ -125,11 +146,21 @@ export async function createBooking(tx: Tx, actor: Actor, body: z.infer<typeof b
  * A payment for the whole group, shared out room by room: each room takes what it owes
  * (now and for nights to come) until the money is used. Never more than the group owes.
  */
-export async function payBooking(tx: Tx, actor: Actor, id: string, body: z.infer<typeof bookingPaymentBody>): Promise<BookingView> {
+export async function payBooking(
+  tx: Tx,
+  actor: Actor,
+  id: string,
+  body: z.infer<typeof bookingPaymentBody>,
+): Promise<BookingView> {
   const b = await row(tx, id);
   assertCan(actor, 'money:take_payment', b.propertyId);
-  const stays = (await tx.select().from(t.stays).where(eq(t.stays.bookingId, id))).filter((s) => s.status === 'reserved' || s.status === 'in_house' || s.status === 'checked_out');
-  const balances = await balancesOf(tx, stays.map((s) => s.id));
+  const stays = (await tx.select().from(t.stays).where(eq(t.stays.bookingId, id))).filter(
+    (s) => s.status === 'reserved' || s.status === 'in_house' || s.status === 'checked_out',
+  );
+  const balances = await balancesOf(
+    tx,
+    stays.map((s) => s.id),
+  );
   const room = new Map<string, number>();
   for (const s of stays) room.set(s.id, Math.max(0, (balances.get(s.id) ?? 0) + (await remainingRoomTotal(tx, s))));
   const capacity = [...room.values()].reduce((x, y) => x + y, 0);
@@ -171,17 +202,23 @@ export async function checkInBooking(tx: Tx, actor: Actor, id: string): Promise<
   assertCan(actor, 'frontdesk:checkin', b.propertyId);
   const today = await businessDay(tx, actor, b.propertyId);
   const settings = await settingsAt(tx, actor, b.propertyId);
-  const stays = await tx.select().from(t.stays).where(and(eq(t.stays.bookingId, id), eq(t.stays.status, 'reserved')));
+  const stays = await tx
+    .select()
+    .from(t.stays)
+    .where(and(eq(t.stays.bookingId, id), eq(t.stays.status, 'reserved')));
   const sums = await summaries(tx, stays);
   const results: GroupResult['results'] = [];
   for (const s of stays) {
     const number = sums.find((x) => x.id === s.id)!.roomNumber;
     const [guest] = await tx.select().from(t.guests).where(eq(t.guests.id, s.guestId));
     const [room] = await tx.select().from(t.rooms).where(eq(t.rooms.id, s.roomId));
-    if (s.arrival > today) results.push({ stayId: s.id, roomNumber: number, ok: false, reason: 'Arrives on a later day' });
-    else if (room!.status === 'out_of_order') results.push({ stayId: s.id, roomNumber: number, ok: false, reason: 'Room is out of order' });
+    if (s.arrival > today)
+      results.push({ stayId: s.id, roomNumber: number, ok: false, reason: 'Arrives on a later day' });
+    else if (room!.status === 'out_of_order')
+      results.push({ stayId: s.id, roomNumber: number, ok: false, reason: 'Room is out of order' });
     else if (guest!.blocked) results.push({ stayId: s.id, roomNumber: number, ok: false, reason: 'Guest is blocked' });
-    else if (settings.requireGuestId && !guest!.idNumber) results.push({ stayId: s.id, roomNumber: number, ok: false, reason: "Needs the guest's ID number" });
+    else if (settings.requireGuestId && !guest!.idNumber)
+      results.push({ stayId: s.id, roomNumber: number, ok: false, reason: "Needs the guest's ID number" });
     else {
       await checkIn(tx, actor, s.id);
       results.push({ stayId: s.id, roomNumber: number, ok: true, reason: null });
@@ -191,10 +228,18 @@ export async function checkInBooking(tx: Tx, actor: Actor, id: string): Promise<
 }
 
 /** Checks out every room of the group in the house; a room that still owes stays in. */
-export async function checkOutBooking(tx: Tx, actor: Actor, id: string, body: z.infer<typeof bookingCheckoutBody>): Promise<GroupResult> {
+export async function checkOutBooking(
+  tx: Tx,
+  actor: Actor,
+  id: string,
+  body: z.infer<typeof bookingCheckoutBody>,
+): Promise<GroupResult> {
   const b = await row(tx, id);
   assertCan(actor, 'frontdesk:checkout', b.propertyId);
-  const stays = await tx.select().from(t.stays).where(and(eq(t.stays.bookingId, id), eq(t.stays.status, 'in_house')));
+  const stays = await tx
+    .select()
+    .from(t.stays)
+    .where(and(eq(t.stays.bookingId, id), eq(t.stays.status, 'in_house')));
   const sums = await summaries(tx, stays);
   const results: GroupResult['results'] = [];
   for (const s of stays) {
@@ -206,7 +251,11 @@ export async function checkOutBooking(tx: Tx, actor: Actor, id: string, body: z.
       results.push({ stayId: s.id, roomNumber: number, ok: false, reason: `Still owes ${owes}` });
       continue;
     }
-    await checkOut(tx, actor, s.id, { lateFee: false, allowBalance: false, toAccount: body.toAccount && Boolean(fresh.accountId) });
+    await checkOut(tx, actor, s.id, {
+      lateFee: false,
+      allowBalance: false,
+      toAccount: body.toAccount && Boolean(fresh.accountId),
+    });
     results.push({ stayId: s.id, roomNumber: number, ok: true, reason: null });
   }
   return { booking: await bookingView(tx, actor, id), results };
@@ -226,10 +275,20 @@ export async function listBookings(tx: Tx, actor: Actor, propertyId: string): Pr
   const live = await tx
     .selectDistinct({ id: t.stays.bookingId })
     .from(t.stays)
-    .where(and(eq(t.stays.propertyId, propertyId), inArray(t.stays.status, ['reserved', 'in_house']), gte(t.stays.departure, from)));
+    .where(
+      and(
+        eq(t.stays.propertyId, propertyId),
+        inArray(t.stays.status, ['reserved', 'in_house']),
+        gte(t.stays.departure, from),
+      ),
+    );
   const ids = live.map((l) => l.id).filter((x): x is string => Boolean(x));
   if (!ids.length) return [];
-  const rows = await tx.select({ id: t.bookings.id }).from(t.bookings).where(inArray(t.bookings.id, ids)).orderBy(desc(t.bookings.createdAt));
+  const rows = await tx
+    .select({ id: t.bookings.id })
+    .from(t.bookings)
+    .where(inArray(t.bookings.id, ids))
+    .orderBy(desc(t.bookings.createdAt));
   const out: BookingView[] = [];
   for (const r of rows) out.push(await bookingView(tx, actor, r.id));
   return out;

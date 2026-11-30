@@ -118,7 +118,10 @@ export async function searchGuests(tx: Tx, actor: Actor, q: string): Promise<Gue
         .groupBy(t.stays.guestId)
     : [];
   const byGuest = new Map(stats.map((s) => [s.guestId, s]));
-  const money = await guestStats(tx, rows.map((r) => r.id));
+  const money = await guestStats(
+    tx,
+    rows.map((r) => r.id),
+  );
   return rows.map((g) =>
     guestView(actor, g, {
       stays: byGuest.get(g.id)?.count ?? 0,
@@ -150,7 +153,13 @@ export async function getGuest(tx: Tx, actor: Actor, id: string) {
   const stats = await guestStats(tx, [id]);
   const s = stats.get(id);
   return {
-    guest: guestView(actor, g, { stays: stays.length, lastStay: stays[0]?.arrival ?? null, nights: s?.nights ?? 0, spent: s?.spent ?? 0, balance: s?.balance ?? 0 }),
+    guest: guestView(actor, g, {
+      stays: stays.length,
+      lastStay: stays[0]?.arrival ?? null,
+      nights: s?.nights ?? 0,
+      spent: s?.spent ?? 0,
+      balance: s?.balance ?? 0,
+    }),
     stays,
   };
 }
@@ -190,7 +199,10 @@ export async function updateGuest(
 }
 
 /** Nights stayed, money spent and money still owed, per guest. */
-export async function guestStats(tx: Tx, guestIds: string[]): Promise<Map<string, { nights: number; spent: number; balance: number }>> {
+export async function guestStats(
+  tx: Tx,
+  guestIds: string[],
+): Promise<Map<string, { nights: number; spent: number; balance: number }>> {
   const out = new Map<string, { nights: number; spent: number; balance: number }>();
   if (!guestIds.length) return out;
   const charged = await tx
@@ -212,7 +224,11 @@ export async function guestStats(tx: Tx, guestIds: string[]): Promise<Map<string
   for (const id of guestIds) {
     const c = charged.find((x) => x.guestId === id);
     const p = paid.find((x) => x.guestId === id);
-    out.set(id, { nights: Number(c?.nights ?? 0), spent: Number(c?.spent ?? 0), balance: Number(c?.spent ?? 0) - Number(p?.paid ?? 0) });
+    out.set(id, {
+      nights: Number(c?.nights ?? 0),
+      spent: Number(c?.spent ?? 0),
+      balance: Number(c?.spent ?? 0) - Number(p?.paid ?? 0),
+    });
   }
   return out;
 }
@@ -229,13 +245,16 @@ export async function setGuestFlags(
   if (body.vip !== undefined) assertCan(actor, 'frontdesk:guests');
   if (body.blocked !== undefined) {
     assertCan(actor, 'frontdesk:discount');
-    if (body.blocked && !body.blockedReason?.trim()) fail('bad_request', { blockedReason: 'Say why the guest is blocked' });
+    if (body.blocked && !body.blockedReason?.trim())
+      fail('bad_request', { blockedReason: 'Say why the guest is blocked' });
   }
   const [updated] = await tx
     .update(t.guests)
     .set({
       ...(body.vip !== undefined ? { vip: body.vip } : {}),
-      ...(body.blocked !== undefined ? { blocked: body.blocked, blockedReason: body.blocked ? body.blockedReason!.trim() : null } : {}),
+      ...(body.blocked !== undefined
+        ? { blocked: body.blocked, blockedReason: body.blocked ? body.blockedReason!.trim() : null }
+        : {}),
       updatedAt: new Date(),
     })
     .where(eq(t.guests.id, id))

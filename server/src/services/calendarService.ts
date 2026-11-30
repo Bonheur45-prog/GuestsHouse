@@ -12,7 +12,13 @@ import { photoToken } from './views';
  * The reservation calendar (tape chart): every room down the side, the days across the
  * top, and every stay touching those days as a bar. One request draws the whole chart.
  */
-export async function calendar(tx: Tx, actor: Actor, propertyId: string, from: string, days: number): Promise<CalendarView> {
+export async function calendar(
+  tx: Tx,
+  actor: Actor,
+  propertyId: string,
+  from: string,
+  days: number,
+): Promise<CalendarView> {
   assertCan(actor, 'frontdesk:view', propertyId);
   await getProperty(tx, propertyId);
   if (days < 1 || days > 62) fail('bad_request', { days: 'Show between 1 and 62 days' });
@@ -22,8 +28,22 @@ export async function calendar(tx: Tx, actor: Actor, propertyId: string, from: s
     .from(t.rooms)
     .where(and(eq(t.rooms.propertyId, propertyId), isNull(t.rooms.archivedAt)));
   const types = await tx.select().from(t.roomTypes).where(eq(t.roomTypes.propertyId, propertyId));
-  const buildings = await tx.select().from(t.buildings).where(eq(t.buildings.propertyId, propertyId)).orderBy(asc(t.buildings.sortOrder));
-  const wings = buildings.length ? await tx.select().from(t.wings).where(inArray(t.wings.buildingId, buildings.map((b) => b.id))) : [];
+  const buildings = await tx
+    .select()
+    .from(t.buildings)
+    .where(eq(t.buildings.propertyId, propertyId))
+    .orderBy(asc(t.buildings.sortOrder));
+  const wings = buildings.length
+    ? await tx
+        .select()
+        .from(t.wings)
+        .where(
+          inArray(
+            t.wings.buildingId,
+            buildings.map((b) => b.id),
+          ),
+        )
+    : [];
   const stays = await tx
     .select()
     .from(t.stays)
@@ -43,7 +63,11 @@ export async function calendar(tx: Tx, actor: Actor, propertyId: string, from: s
     to: addDays(to, -1),
     today: companyToday(actor),
     rooms: rooms
-      .sort((a, b) => (order.get(a.buildingId) ?? 0) - (order.get(b.buildingId) ?? 0) || a.number.localeCompare(b.number, undefined, { numeric: true }))
+      .sort(
+        (a, b) =>
+          (order.get(a.buildingId) ?? 0) - (order.get(b.buildingId) ?? 0) ||
+          a.number.localeCompare(b.number, undefined, { numeric: true }),
+      )
       .map((r) => {
         const type = types.find((x) => x.id === r.roomTypeId);
         return {
@@ -70,4 +94,3 @@ export async function calendar(tx: Tx, actor: Actor, propertyId: string, from: s
     })),
   };
 }
-

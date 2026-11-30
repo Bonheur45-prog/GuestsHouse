@@ -42,7 +42,10 @@ async function view(tx: Tx, a: AccountRow): Promise<AccountView> {
 }
 
 export async function listAccounts(tx: Tx, actor: Actor): Promise<AccountView[]> {
-  if (!actor.access.everywhere.includes('frontdesk:view') && !Object.values(actor.access.byProperty).some((p) => p.includes('frontdesk:view'))) {
+  if (
+    !actor.access.everywhere.includes('frontdesk:view') &&
+    !Object.values(actor.access.byProperty).some((p) => p.includes('frontdesk:view'))
+  ) {
     assertCan(actor, 'money:reports');
   }
   const rows = await tx.select().from(t.accounts).orderBy(asc(t.accounts.name));
@@ -73,32 +76,64 @@ export async function createAccount(tx: Tx, actor: Actor, body: z.infer<typeof a
     paymentTermsDays: body.paymentTermsDays,
     notes: body.notes ?? null,
   });
-  await audit(tx, actor, { action: 'account.created', entity: 'account', entityId: id, summary: `Company account "${body.name}" opened` });
+  await audit(tx, actor, {
+    action: 'account.created',
+    entity: 'account',
+    entityId: id,
+    summary: `Company account "${body.name}" opened`,
+  });
   return view(tx, await row(tx, id));
 }
 
-export async function updateAccount(tx: Tx, actor: Actor, id: string, body: z.infer<typeof accountPatchBody>): Promise<AccountView> {
+export async function updateAccount(
+  tx: Tx,
+  actor: Actor,
+  id: string,
+  body: z.infer<typeof accountPatchBody>,
+): Promise<AccountView> {
   assertCan(actor, 'frontdesk:discount');
   const a = await row(tx, id);
-  if (body.archived && (await accountOwes(tx, id)) > 0) fail('bad_request', { archived: 'The account still owes money' });
+  if (body.archived && (await accountOwes(tx, id)) > 0)
+    fail('bad_request', { archived: 'The account still owes money' });
   const { archived, ...rest } = body;
   await tx
     .update(t.accounts)
-    .set({ ...rest, ...(archived !== undefined ? { archivedAt: archived ? new Date() : null } : {}), updatedAt: new Date() })
+    .set({
+      ...rest,
+      ...(archived !== undefined ? { archivedAt: archived ? new Date() : null } : {}),
+      updatedAt: new Date(),
+    })
     .where(eq(t.accounts.id, id));
   if (body.creditLimit !== undefined && body.creditLimit !== a.creditLimit) {
-    await audit(tx, actor, { action: 'account.limit', entity: 'account', entityId: id, summary: `${a.name}: credit limit ${a.creditLimit} to ${body.creditLimit}` });
+    await audit(tx, actor, {
+      action: 'account.limit',
+      entity: 'account',
+      entityId: id,
+      summary: `${a.name}: credit limit ${a.creditLimit} to ${body.creditLimit}`,
+    });
   }
   return view(tx, await row(tx, id));
 }
 
 export async function statement(tx: Tx, actor: Actor, id: string): Promise<AccountStatement> {
-  if (!actor.access.everywhere.includes('frontdesk:view') && !Object.values(actor.access.byProperty).some((p) => p.includes('frontdesk:view'))) {
+  if (
+    !actor.access.everywhere.includes('frontdesk:view') &&
+    !Object.values(actor.access.byProperty).some((p) => p.includes('frontdesk:view'))
+  ) {
     assertCan(actor, 'money:reports');
   }
   const a = await row(tx, id);
   const bills = await tx
-    .select({ id: t.payments.id, day: t.payments.day, amount: t.payments.amount, voidedAt: t.payments.voidedAt, guest: t.guests.fullName, room: t.rooms.number, arrival: t.stays.arrival, departure: t.stays.departure })
+    .select({
+      id: t.payments.id,
+      day: t.payments.day,
+      amount: t.payments.amount,
+      voidedAt: t.payments.voidedAt,
+      guest: t.guests.fullName,
+      room: t.rooms.number,
+      arrival: t.stays.arrival,
+      departure: t.stays.departure,
+    })
     .from(t.payments)
     .innerJoin(t.stays, eq(t.stays.id, t.payments.stayId))
     .innerJoin(t.guests, eq(t.guests.id, t.stays.guestId))
@@ -106,8 +141,22 @@ export async function statement(tx: Tx, actor: Actor, id: string): Promise<Accou
     .where(eq(t.payments.accountId, id));
   const pays = await tx.select().from(t.accountPayments).where(eq(t.accountPayments.accountId, id));
   const lines: Omit<AccountStatementLine, 'balance'>[] = [
-    ...bills.map((b) => ({ id: b.id, day: b.day, kind: 'bill' as const, description: `${b.guest}, room ${b.room}, ${b.arrival} to ${b.departure}`, amount: b.amount, voided: Boolean(b.voidedAt) })),
-    ...pays.map((p) => ({ id: p.id, day: p.day, kind: 'payment' as const, description: `Payment${p.reference ? `, ref ${p.reference}` : ''}`, amount: p.amount, voided: Boolean(p.voidedAt) })),
+    ...bills.map((b) => ({
+      id: b.id,
+      day: b.day,
+      kind: 'bill' as const,
+      description: `${b.guest}, room ${b.room}, ${b.arrival} to ${b.departure}`,
+      amount: b.amount,
+      voided: Boolean(b.voidedAt),
+    })),
+    ...pays.map((p) => ({
+      id: p.id,
+      day: p.day,
+      kind: 'payment' as const,
+      description: `Payment${p.reference ? `, ref ${p.reference}` : ''}`,
+      amount: p.amount,
+      voided: Boolean(p.voidedAt),
+    })),
   ].sort((x, y) => x.day.localeCompare(y.day) || (x.kind === 'bill' ? -1 : 1));
   let running = 0;
   const withBalance = lines.map((l) => {
@@ -117,10 +166,18 @@ export async function statement(tx: Tx, actor: Actor, id: string): Promise<Accou
   return { account: await view(tx, a), lines: withBalance };
 }
 
-export async function recordAccountPayment(tx: Tx, actor: Actor, id: string, body: z.infer<typeof accountPaymentBody>): Promise<AccountStatement> {
+export async function recordAccountPayment(
+  tx: Tx,
+  actor: Actor,
+  id: string,
+  body: z.infer<typeof accountPaymentBody>,
+): Promise<AccountStatement> {
   assertCan(actor, 'money:take_payment', body.propertyId);
   const a = await row(tx, id);
-  const [again] = await tx.select({ id: t.accountPayments.id }).from(t.accountPayments).where(eq(t.accountPayments.id, body.id));
+  const [again] = await tx
+    .select({ id: t.accountPayments.id })
+    .from(t.accountPayments)
+    .where(eq(t.accountPayments.id, body.id));
   if (!again) {
     const owes = await accountOwes(tx, id);
     if (body.amount > owes) fail('overpayment', { amount: `The account owes ${owes}` });
@@ -150,19 +207,37 @@ export async function recordAccountPayment(tx: Tx, actor: Actor, id: string, bod
         { account: 'accounts', credit: body.amount },
       ],
     });
-    await audit(tx, actor, { action: 'account.paid', entity: 'account', entityId: id, summary: `${a.name} paid ${body.amount} by ${body.method}` });
+    await audit(tx, actor, {
+      action: 'account.paid',
+      entity: 'account',
+      entityId: id,
+      summary: `${a.name} paid ${body.amount} by ${body.method}`,
+    });
   }
   return statement(tx, actor, id);
 }
 
-export async function voidAccountPayment(tx: Tx, actor: Actor, paymentId: string, reason: string): Promise<AccountStatement> {
+export async function voidAccountPayment(
+  tx: Tx,
+  actor: Actor,
+  paymentId: string,
+  reason: string,
+): Promise<AccountStatement> {
   const [p] = await tx.select().from(t.accountPayments).where(eq(t.accountPayments.id, paymentId)).for('update');
   if (!p) fail('not_found');
   assertCan(actor, 'money:refund', p.propertyId);
   if (p.voidedAt) fail('already_voided');
   const day = await businessDay(tx, actor, p.propertyId);
-  await tx.update(t.accountPayments).set({ voidedAt: new Date(), voidedBy: actor.userId, voidReason: reason }).where(eq(t.accountPayments.id, paymentId));
+  await tx
+    .update(t.accountPayments)
+    .set({ voidedAt: new Date(), voidedBy: actor.userId, voidReason: reason })
+    .where(eq(t.accountPayments.id, paymentId));
   await reverse(tx, paymentId, day, `Account payment cancelled (${reason})`);
-  await audit(tx, actor, { action: 'account.payment_voided', entity: 'account', entityId: p.accountId, summary: `Account payment of ${p.amount} cancelled: ${reason}` });
+  await audit(tx, actor, {
+    action: 'account.payment_voided',
+    entity: 'account',
+    entityId: p.accountId,
+    summary: `Account payment of ${p.amount} cancelled: ${reason}`,
+  });
   return statement(tx, actor, p.accountId);
 }

@@ -19,13 +19,34 @@ import { z } from 'zod';
 import { parse } from '../lib/validate';
 import { AppError } from '../lib/errors';
 import { anyCompanyUser, actorOf, requirePermission } from '../middleware/requirePermission';
-import { createAccount, listAccounts, recordAccountPayment, statement, updateAccount, voidAccountPayment } from '../services/accountService';
-import { bookingView, checkInBooking, checkOutBooking, createBooking, listBookings, payBooking } from '../services/bookingService';
+import {
+  createAccount,
+  listAccounts,
+  recordAccountPayment,
+  statement,
+  updateAccount,
+  voidAccountPayment,
+} from '../services/accountService';
+import {
+  bookingView,
+  checkInBooking,
+  checkOutBooking,
+  createBooking,
+  listBookings,
+  payBooking,
+} from '../services/bookingService';
 import { calendar } from '../services/calendarService';
 import { companyToday } from '../services/context';
 import { mayUploadKind, readPicture, removePicture, savePicture } from '../services/fileService';
 import { setGuestFlags } from '../services/guestService';
-import { createRatePlan, deleteRatePeriod, listRates, quote, saveRatePeriod, updateRatePlan } from '../services/rateService';
+import {
+  createRatePlan,
+  deleteRatePeriod,
+  listRates,
+  quote,
+  saveRatePeriod,
+  updateRatePlan,
+} from '../services/rateService';
 import { FILE_KINDS, MAX_PICTURE_BYTES, type FileKind } from '../storage/storage';
 import { pId, qId, query, work } from './helpers';
 
@@ -154,13 +175,19 @@ export function filesRouter(): Router {
     res.setHeader('Cache-Control', 'private, max-age=86400');
     res.send(file.bytes);
   });
-  r.post('/:kind/:id', anyCompanyUser(), checkKind, express.raw({ type: () => true, limit: MAX_PICTURE_BYTES }), async (req, res) => {
-    const kind = kindOf(req.params.kind);
-    const bytes = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
-    if (!bytes.length) throw new AppError('bad_request', { file: 'Choose a picture' });
-    const key = await work(req, (tx, a) => savePicture(tx, a, kind, pId(req), bytes));
-    res.status(201).json({ ok: true, photo: key.slice(key.lastIndexOf('-') + 1, key.lastIndexOf('.')) });
-  });
+  r.post(
+    '/:kind/:id',
+    anyCompanyUser(),
+    checkKind,
+    express.raw({ type: () => true, limit: MAX_PICTURE_BYTES }),
+    async (req, res) => {
+      const kind = kindOf(req.params.kind);
+      const bytes = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+      if (!bytes.length) throw new AppError('bad_request', { file: 'Choose a picture' });
+      const key = await work(req, (tx, a) => savePicture(tx, a, kind, pId(req), bytes));
+      res.status(201).json({ ok: true, photo: key.slice(key.lastIndexOf('-') + 1, key.lastIndexOf('.')) });
+    },
+  );
   r.delete('/:kind/:id', anyCompanyUser(), async (req, res) => {
     const kind = kindOf(req.params.kind);
     await work(req, (tx, a) => removePicture(tx, a, kind, pId(req)));

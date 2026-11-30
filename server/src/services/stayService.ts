@@ -50,21 +50,49 @@ export async function getStayRow(tx: Tx, id: string, lock = false): Promise<Stay
 export async function summaries(tx: Tx, rows: StayRow[]): Promise<StaySummary[]> {
   if (!rows.length) return [];
   const uniq = <T>(xs: (T | null)[]) => [...new Set(xs.filter((x): x is T => x !== null))];
-  const roomRows = await tx.select({ id: t.rooms.id, number: t.rooms.number }).from(t.rooms).where(inArray(t.rooms.id, uniq(rows.map((r) => r.roomId))));
+  const roomRows = await tx
+    .select({ id: t.rooms.id, number: t.rooms.number })
+    .from(t.rooms)
+    .where(inArray(t.rooms.id, uniq(rows.map((r) => r.roomId))));
   const guestRows = await tx
-    .select({ id: t.guests.id, fullName: t.guests.fullName, phone: t.guests.phone, photoKey: t.guests.photoKey, vip: t.guests.vip })
+    .select({
+      id: t.guests.id,
+      fullName: t.guests.fullName,
+      phone: t.guests.phone,
+      photoKey: t.guests.photoKey,
+      vip: t.guests.vip,
+    })
     .from(t.guests)
     .where(inArray(t.guests.id, uniq(rows.map((r) => r.guestId))));
   const bookingIds = uniq(rows.map((r) => r.bookingId));
-  const bookingRows = bookingIds.length ? await tx.select({ id: t.bookings.id, name: t.bookings.name }).from(t.bookings).where(inArray(t.bookings.id, bookingIds)) : [];
+  const bookingRows = bookingIds.length
+    ? await tx
+        .select({ id: t.bookings.id, name: t.bookings.name })
+        .from(t.bookings)
+        .where(inArray(t.bookings.id, bookingIds))
+    : [];
   const accountIds = uniq(rows.map((r) => r.accountId));
-  const accountRows = accountIds.length ? await tx.select({ id: t.accounts.id, name: t.accounts.name }).from(t.accounts).where(inArray(t.accounts.id, accountIds)) : [];
+  const accountRows = accountIds.length
+    ? await tx
+        .select({ id: t.accounts.id, name: t.accounts.name })
+        .from(t.accounts)
+        .where(inArray(t.accounts.id, accountIds))
+    : [];
   const planIds = uniq(rows.map((r) => r.ratePlanId));
-  const planRows = planIds.length ? await tx.select({ id: t.ratePlans.id, name: t.ratePlans.name }).from(t.ratePlans).where(inArray(t.ratePlans.id, planIds)) : [];
-  const balances = await balancesOf(tx, rows.map((r) => r.id));
+  const planRows = planIds.length
+    ? await tx
+        .select({ id: t.ratePlans.id, name: t.ratePlans.name })
+        .from(t.ratePlans)
+        .where(inArray(t.ratePlans.id, planIds))
+    : [];
+  const balances = await balancesOf(
+    tx,
+    rows.map((r) => r.id),
+  );
   const roomBy = new Map(roomRows.map((r) => [r.id, r.number]));
   const guestBy = new Map(guestRows.map((g) => [g.id, g]));
-  const name = (list: { id: string; name: string }[], id: string | null) => (id ? (list.find((x) => x.id === id)?.name ?? null) : null);
+  const name = (list: { id: string; name: string }[], id: string | null) =>
+    id ? (list.find((x) => x.id === id)?.name ?? null) : null;
   return rows.map((s) => {
     const g = guestBy.get(s.guestId);
     return {
@@ -122,7 +150,10 @@ export async function stayDetail(tx: Tx, actor: Actor, id: string): Promise<Stay
     folio,
     movedFrom: moves.map((m) => ({ roomNumber: m.from, at: m.at.toISOString(), reason: m.reason })),
     currency: stay.currency,
-    nightPrices: nightsOf(stay.arrival, stay.departure).map((night) => ({ night, amount: posted.get(night) ?? prices.get(night) ?? stay.nightlyRate })),
+    nightPrices: nightsOf(stay.arrival, stay.departure).map((night) => ({
+      night,
+      amount: posted.get(night) ?? prices.get(night) ?? stay.nightlyRate,
+    })),
     roomTypeName: rt?.name ?? '',
     roomPhoto: photoToken(room.photoKey ?? rt?.photoKey),
   };
@@ -142,7 +173,12 @@ export interface NewStayOptions {
 }
 
 /** A walk-in check-in, or a reservation for later. */
-export async function createStay(tx: Tx, actor: Actor, body: z.infer<typeof stayBody>, options: NewStayOptions = {}): Promise<StayDetail> {
+export async function createStay(
+  tx: Tx,
+  actor: Actor,
+  body: z.infer<typeof stayBody>,
+  options: NewStayOptions = {},
+): Promise<StayDetail> {
   // A repeated offline request: the stay already exists, so answer with it.
   const [already] = await tx.select({ id: t.stays.id }).from(t.stays).where(eq(t.stays.id, body.id));
   if (already) return stayDetail(tx, actor, body.id);
@@ -154,22 +190,28 @@ export async function createStay(tx: Tx, actor: Actor, body: z.infer<typeof stay
   const today = await businessDay(tx, actor, room.propertyId);
 
   if (body.departure <= body.arrival) fail('bad_request', { departure: 'Leaving must be after arriving' });
-  if (daysBetween(body.arrival, body.departure) > 365) fail('bad_request', { departure: 'A stay can be at most a year' });
+  if (daysBetween(body.arrival, body.departure) > 365)
+    fail('bad_request', { departure: 'A stay can be at most a year' });
   if (body.checkInNow) {
     // A guest checking in now arrives today; a stay that began last night (after midnight) may start yesterday.
-    if (body.arrival > today || body.arrival < addDays(today, -1)) fail('bad_request', { arrival: 'A guest checking in now arrives today' });
+    if (body.arrival > today || body.arrival < addDays(today, -1))
+      fail('bad_request', { arrival: 'A guest checking in now arrives today' });
     if (room.status === 'out_of_order') fail('room_out_of_order');
   } else if (body.arrival < companyToday(actor)) {
     fail('bad_request', { arrival: 'A reservation can not start in the past' });
   }
 
   const [roomType] = await tx.select().from(t.roomTypes).where(eq(t.roomTypes.id, room.roomTypeId));
-  if (body.adults + body.children > roomType!.maxGuests + 2) fail('bad_request', { adults: `This room takes ${roomType!.maxGuests} guests` });
+  if (body.adults + body.children > roomType!.maxGuests + 2)
+    fail('bad_request', { adults: `This room takes ${roomType!.maxGuests} guests` });
 
-  const plan = body.ratePlanId ? await ratePlanOf(tx, body.ratePlanId, room.propertyId) : await defaultPlan(tx, room.propertyId);
+  const plan = body.ratePlanId
+    ? await ratePlanOf(tx, body.ratePlanId, room.propertyId)
+    : await defaultPlan(tx, room.propertyId);
   const priced = await priceNights(tx, room.roomTypeId, plan, nightsOf(body.arrival, body.departure));
   const mayDiscount = can(actor.access, 'frontdesk:discount', room.propertyId);
-  if (priced.nights.length < priced.minNights && !mayDiscount) fail('min_stay', { departure: `At least ${priced.minNights} nights` });
+  if (priced.nights.length < priced.minNights && !mayDiscount)
+    fail('min_stay', { departure: `At least ${priced.minNights} nights` });
   const firstPrice = priced.nights[0]?.amount ?? roomType!.nightlyRate;
   const manual = body.nightlyRate !== undefined && priced.nights.some((n) => n.amount !== body.nightlyRate);
   if (manual) assertCan(actor, 'frontdesk:discount', room.propertyId);
@@ -184,7 +226,8 @@ export async function createStay(tx: Tx, actor: Actor, body: z.infer<typeof stay
   if (body.checkInNow && settings.depositRequired) {
     // The deposit rule from Settings: part of the first night paid with the check-in.
     const deposit = Math.ceil(((manual ? nightlyRate : firstPrice) * settings.depositPercent) / 100);
-    if ((body.payment?.amount ?? 0) < deposit && !accountId) fail('deposit_required', { payment: `At least ${deposit}` });
+    if ((body.payment?.amount ?? 0) < deposit && !accountId)
+      fail('deposit_required', { payment: `At least ${deposit}` });
   }
 
   const now = new Date();
@@ -243,18 +286,25 @@ export async function checkIn(tx: Tx, actor: Actor, id: string, idNumber?: strin
   if (stay.status === 'in_house') return stayDetail(tx, actor, id);
   if (stay.status !== 'reserved') fail('stay_wrong_status');
   const today = await businessDay(tx, actor, stay.propertyId);
-  if (stay.arrival > today) fail('bad_request', { arrival: 'This reservation starts on a later day. Change its dates first.' });
+  if (stay.arrival > today)
+    fail('bad_request', { arrival: 'This reservation starts on a later day. Change its dates first.' });
   const room = await getRoom(tx, stay.roomId);
   if (room.status === 'out_of_order') fail('room_out_of_order');
   const settings = await settingsAt(tx, actor, stay.propertyId);
   const [guest] = await tx.select().from(t.guests).where(eq(t.guests.id, stay.guestId));
   if (guest!.blocked) fail('guest_blocked');
   if (idNumber && !guest!.idNumber) {
-    await tx.update(t.guests).set({ idNumber, idType: guest!.idType ?? 'national_id', updatedAt: new Date() }).where(eq(t.guests.id, guest!.id));
+    await tx
+      .update(t.guests)
+      .set({ idNumber, idType: guest!.idType ?? 'national_id', updatedAt: new Date() })
+      .where(eq(t.guests.id, guest!.id));
   } else if (settings.requireGuestId && !guest!.idNumber) {
     fail('guest_id_required', { idNumber: "Enter the guest's ID number" });
   }
-  await tx.update(t.stays).set({ status: 'in_house', checkedInAt: new Date(), checkedInBy: actor.userId, updatedAt: new Date() }).where(eq(t.stays.id, id));
+  await tx
+    .update(t.stays)
+    .set({ status: 'in_house', checkedInAt: new Date(), checkedInBy: actor.userId, updatedAt: new Date() })
+    .where(eq(t.stays.id, id));
   await postDueNights(tx, actor, { ...stay, status: 'in_house' }, today);
   return stayDetail(tx, actor, id);
 }
@@ -266,21 +316,35 @@ export async function extendStay(tx: Tx, actor: Actor, id: string, departure: st
   if (departure <= stay.arrival) fail('bad_request', { departure: 'Leaving must be after arriving' });
   if (daysBetween(stay.arrival, departure) > 365) fail('bad_request', { departure: 'A stay can be at most a year' });
   const today = companyToday(actor);
-  if (stay.status === 'in_house' && departure < today) fail('bad_request', { departure: 'Use check-out for a guest leaving today' });
+  if (stay.status === 'in_house' && departure < today)
+    fail('bad_request', { departure: 'Use check-out for a guest leaving today' });
   // Nights already on the bill stay on it; shortening never removes a posted night.
   await tx.update(t.stays).set({ departure, updatedAt: new Date() }).where(eq(t.stays.id, id));
   await writeStayNights(tx, actor, { ...stay, departure }, departure < stay.departure ? departure : stay.departure);
-  await audit(tx, actor, { action: 'stay.dates', entity: 'stay', entityId: id, summary: `Departure changed from ${stay.departure} to ${departure}` });
+  await audit(tx, actor, {
+    action: 'stay.dates',
+    entity: 'stay',
+    entityId: id,
+    summary: `Departure changed from ${stay.departure} to ${departure}`,
+  });
   return stayDetail(tx, actor, id);
 }
 
-export async function moveStay(tx: Tx, actor: Actor, id: string, roomId: string, reason: string, keepRate: boolean): Promise<StayDetail> {
+export async function moveStay(
+  tx: Tx,
+  actor: Actor,
+  id: string,
+  roomId: string,
+  reason: string,
+  keepRate: boolean,
+): Promise<StayDetail> {
   const stay = await getStayRow(tx, id, true);
   assertCan(actor, 'frontdesk:checkin', stay.propertyId);
   if (stay.status !== 'in_house' && stay.status !== 'reserved') fail('stay_wrong_status');
   if (roomId === stay.roomId) return stayDetail(tx, actor, id);
   const to = await getRoom(tx, roomId);
-  if (to.propertyId !== stay.propertyId || to.archivedAt) fail('bad_request', { roomId: 'Choose a room in the same property' });
+  if (to.propertyId !== stay.propertyId || to.archivedAt)
+    fail('bad_request', { roomId: 'Choose a room in the same property' });
   if (to.status === 'out_of_order') fail('room_out_of_order');
   await tx.update(t.stays).set({ roomId, updatedAt: new Date() }).where(eq(t.stays.id, id));
   if (!keepRate && !stay.manualRate) {
@@ -288,12 +352,28 @@ export async function moveStay(tx: Tx, actor: Actor, id: string, roomId: string,
     const from = stay.status === 'in_house' ? await businessDay(tx, actor, stay.propertyId) : stay.arrival;
     await writeStayNights(tx, actor, { ...stay, roomId }, from);
   }
-  await tx.insert(t.stayMoves).values({ id: crypto.randomUUID(), companyId: actor.companyId, stayId: id, fromRoomId: stay.roomId, toRoomId: roomId, reason, byUserId: actor.userId });
+  await tx
+    .insert(t.stayMoves)
+    .values({
+      id: crypto.randomUUID(),
+      companyId: actor.companyId,
+      stayId: id,
+      fromRoomId: stay.roomId,
+      toRoomId: roomId,
+      reason,
+      byUserId: actor.userId,
+    });
   if (stay.status === 'in_house') await setRoomStatus(tx, actor, stay.roomId, 'dirty', 'Guest moved to another room');
   return stayDetail(tx, actor, id);
 }
 
-export async function changeRate(tx: Tx, actor: Actor, id: string, nightlyRate: number, reason: string): Promise<StayDetail> {
+export async function changeRate(
+  tx: Tx,
+  actor: Actor,
+  id: string,
+  nightlyRate: number,
+  reason: string,
+): Promise<StayDetail> {
   const stay = await getStayRow(tx, id, true);
   assertCan(actor, 'frontdesk:discount', stay.propertyId);
   if (stay.status !== 'in_house' && stay.status !== 'reserved') fail('stay_wrong_status');
@@ -314,11 +394,18 @@ export async function changeRate(tx: Tx, actor: Actor, id: string, nightlyRate: 
  * A drag on the calendar: a reservation to another room and/or other dates, or a guest in
  * the house to another room and/or a new leaving day (their arrival can not change).
  */
-export async function reschedule(tx: Tx, actor: Actor, id: string, body: z.infer<typeof rescheduleBody>): Promise<StayDetail> {
+export async function reschedule(
+  tx: Tx,
+  actor: Actor,
+  id: string,
+  body: z.infer<typeof rescheduleBody>,
+): Promise<StayDetail> {
   const stay = await getStayRow(tx, id, true);
   if (stay.status === 'in_house') {
-    if (body.arrival !== stay.arrival) fail('bad_request', { arrival: 'A guest already in the house keeps their arrival day' });
-    if (body.roomId !== stay.roomId) await moveStay(tx, actor, id, body.roomId, body.reason || 'Moved on the calendar', true);
+    if (body.arrival !== stay.arrival)
+      fail('bad_request', { arrival: 'A guest already in the house keeps their arrival day' });
+    if (body.roomId !== stay.roomId)
+      await moveStay(tx, actor, id, body.roomId, body.reason || 'Moved on the calendar', true);
     if (body.departure !== stay.departure) await extendStay(tx, actor, id, body.departure);
     return stayDetail(tx, actor, id);
   }
@@ -327,14 +414,18 @@ export async function reschedule(tx: Tx, actor: Actor, id: string, body: z.infer
   if (body.departure <= body.arrival) fail('bad_request', { departure: 'Leaving must be after arriving' });
   if (body.arrival < companyToday(actor)) fail('bad_request', { arrival: 'A reservation can not start in the past' });
   const room = await getRoom(tx, body.roomId);
-  if (room.propertyId !== stay.propertyId || room.archivedAt) fail('bad_request', { roomId: 'Choose a room in the same property' });
+  if (room.propertyId !== stay.propertyId || room.archivedAt)
+    fail('bad_request', { roomId: 'Choose a room in the same property' });
   if (room.status === 'out_of_order' && body.arrival <= companyToday(actor)) fail('room_out_of_order');
   const plan = stay.ratePlanId ? await ratePlanOf(tx, stay.ratePlanId, stay.propertyId) : null;
   const priced = await priceNights(tx, room.roomTypeId, plan, nightsOf(body.arrival, body.departure));
   if (priced.nights.length < priced.minNights && !can(actor.access, 'frontdesk:discount', stay.propertyId)) {
     fail('min_stay', { departure: `At least ${priced.minNights} nights` });
   }
-  await tx.update(t.stays).set({ roomId: body.roomId, arrival: body.arrival, departure: body.departure, updatedAt: new Date() }).where(eq(t.stays.id, id));
+  await tx
+    .update(t.stays)
+    .set({ roomId: body.roomId, arrival: body.arrival, departure: body.departure, updatedAt: new Date() })
+    .where(eq(t.stays.id, id));
   const next = { ...stay, roomId: body.roomId, arrival: body.arrival, departure: body.departure };
   if (!stay.manualRate) {
     const first = priced.nights[0]?.amount ?? stay.nightlyRate;
@@ -342,7 +433,17 @@ export async function reschedule(tx: Tx, actor: Actor, id: string, body: z.infer
   }
   await writeStayNights(tx, actor, next, body.arrival);
   if (body.roomId !== stay.roomId) {
-    await tx.insert(t.stayMoves).values({ id: crypto.randomUUID(), companyId: actor.companyId, stayId: id, fromRoomId: stay.roomId, toRoomId: body.roomId, reason: body.reason || 'Moved on the calendar', byUserId: actor.userId });
+    await tx
+      .insert(t.stayMoves)
+      .values({
+        id: crypto.randomUUID(),
+        companyId: actor.companyId,
+        stayId: id,
+        fromRoomId: stay.roomId,
+        toRoomId: body.roomId,
+        reason: body.reason || 'Moved on the calendar',
+        byUserId: actor.userId,
+      });
   }
   await audit(tx, actor, {
     action: 'stay.rescheduled',
@@ -354,7 +455,12 @@ export async function reschedule(tx: Tx, actor: Actor, id: string, body: z.infer
 }
 
 /** Gives a stay another guest (for example a group room booked under the organiser's name). */
-export async function setStayGuest(tx: Tx, actor: Actor, id: string, body: z.infer<typeof stayGuestBody>): Promise<StayDetail> {
+export async function setStayGuest(
+  tx: Tx,
+  actor: Actor,
+  id: string,
+  body: z.infer<typeof stayGuestBody>,
+): Promise<StayDetail> {
   const stay = await getStayRow(tx, id, true);
   assertCan(actor, 'frontdesk:checkin', stay.propertyId);
   if (stay.status !== 'reserved' && stay.status !== 'in_house') fail('stay_wrong_status');
@@ -386,10 +492,22 @@ export async function billToAccount(tx: Tx, actor: Actor, stay: StayRow, amount:
   }
   const [guest] = await tx.select({ name: t.guests.fullName }).from(t.guests).where(eq(t.guests.id, stay.guestId));
   const room = await getRoom(tx, stay.roomId);
-  await moveToAccount(tx, actor, stay, stay.accountId, amount, `${guest?.name ?? 'Guest'}, room ${room.number}, ${stay.arrival} to ${stay.departure}`);
+  await moveToAccount(
+    tx,
+    actor,
+    stay,
+    stay.accountId,
+    amount,
+    `${guest?.name ?? 'Guest'}, room ${room.number}, ${stay.arrival} to ${stay.departure}`,
+  );
 }
 
-export async function checkOut(tx: Tx, actor: Actor, id: string, body: z.infer<typeof checkoutBody>): Promise<StayDetail> {
+export async function checkOut(
+  tx: Tx,
+  actor: Actor,
+  id: string,
+  body: z.infer<typeof checkoutBody>,
+): Promise<StayDetail> {
   const stay = await getStayRow(tx, id, true);
   assertCan(actor, 'frontdesk:checkout', stay.propertyId);
   if (stay.status === 'checked_out') return stayDetail(tx, actor, id);
@@ -425,20 +543,39 @@ export async function checkOut(tx: Tx, actor: Actor, id: string, body: z.infer<t
     if (!body.allowBalance) fail('balance_due', { balance: String(balance) });
     assertCan(actor, 'frontdesk:discount', stay.propertyId);
     if (!body.reason) fail('bad_request', { reason: 'Say why the guest may leave owing money' });
-    await audit(tx, actor, { action: 'stay.left_owing', entity: 'stay', entityId: id, summary: `Guest left owing ${balance}: ${body.reason}`, details: { balance } });
+    await audit(tx, actor, {
+      action: 'stay.left_owing',
+      entity: 'stay',
+      entityId: id,
+      summary: `Guest left owing ${balance}: ${body.reason}`,
+      details: { balance },
+    });
   }
-  await tx.update(t.stays).set({ status: 'checked_out', checkedOutAt: new Date(), checkedOutBy: actor.userId, updatedAt: new Date() }).where(eq(t.stays.id, id));
+  await tx
+    .update(t.stays)
+    .set({ status: 'checked_out', checkedOutAt: new Date(), checkedOutBy: actor.userId, updatedAt: new Date() })
+    .where(eq(t.stays.id, id));
   await setRoomStatus(tx, actor, stay.roomId, 'dirty', 'Guest checked out');
   return stayDetail(tx, actor, id);
 }
 
-export async function cancelStay(tx: Tx, actor: Actor, id: string, body: z.infer<typeof cancelStayBody>): Promise<StayDetail> {
+export async function cancelStay(
+  tx: Tx,
+  actor: Actor,
+  id: string,
+  body: z.infer<typeof cancelStayBody>,
+): Promise<StayDetail> {
   const stay = await getStayRow(tx, id, true);
   assertCan(actor, 'frontdesk:reserve', stay.propertyId);
   if (stay.status !== 'reserved') fail('stay_wrong_status');
   await tx
     .update(t.stays)
-    .set({ status: body.noShow ? 'no_show' : 'cancelled', cancelledAt: new Date(), cancelReason: body.reason, updatedAt: new Date() })
+    .set({
+      status: body.noShow ? 'no_show' : 'cancelled',
+      cancelledAt: new Date(),
+      cancelReason: body.reason,
+      updatedAt: new Date(),
+    })
     .where(eq(t.stays.id, id));
   await audit(tx, actor, {
     action: body.noShow ? 'stay.no_show' : 'stay.cancelled',
@@ -450,13 +587,29 @@ export async function cancelStay(tx: Tx, actor: Actor, id: string, body: z.infer
 }
 
 /** Changes a room's cleaning state and keeps a record of who did it. */
-export async function setRoomStatus(tx: Tx, actor: Actor, roomId: string, status: string, note: string | null): Promise<void> {
+export async function setRoomStatus(
+  tx: Tx,
+  actor: Actor,
+  roomId: string,
+  status: string,
+  note: string | null,
+): Promise<void> {
   // Without the Housekeeping module nobody marks rooms clean, so rooms are not marked dirty.
   if (status === 'dirty' && !actor.access.modules.includes('housekeeping')) return;
   const room = await getRoom(tx, roomId);
   if (room.status === status) return;
   await tx.update(t.rooms).set({ status, updatedAt: new Date() }).where(eq(t.rooms.id, roomId));
-  await tx.insert(t.roomStatusLog).values({ id: crypto.randomUUID(), companyId: actor.companyId, roomId, fromStatus: room.status, toStatus: status, note, byUserId: actor.userId });
+  await tx
+    .insert(t.roomStatusLog)
+    .values({
+      id: crypto.randomUUID(),
+      companyId: actor.companyId,
+      roomId,
+      fromStatus: room.status,
+      toStatus: status,
+      note,
+      byUserId: actor.userId,
+    });
 }
 
 /** Whether a late check-out fee would apply right now, for the check-out panel. */
@@ -480,7 +633,13 @@ export async function addManualCharge(
   if (stay.status !== 'in_house') fail('stay_wrong_status');
   const [again] = await tx.select({ id: t.charges.id }).from(t.charges).where(eq(t.charges.id, body.id));
   if (!again) {
-    await addChargeLine(tx, actor, stay, { id: body.id, kind: body.kind, description: body.description, quantity: body.quantity, unitPrice: body.unitAmount });
+    await addChargeLine(tx, actor, stay, {
+      id: body.id,
+      kind: body.kind,
+      description: body.description,
+      quantity: body.quantity,
+      unitPrice: body.unitAmount,
+    });
   }
   return stayDetail(tx, actor, stay.id);
 }
@@ -492,7 +651,13 @@ export async function addManualCharge(
 export async function payStay(
   tx: Tx,
   actor: Actor,
-  body: { id: string; stayId?: string | undefined; method: PaymentMethod; amount: number; reference?: string | undefined },
+  body: {
+    id: string;
+    stayId?: string | undefined;
+    method: PaymentMethod;
+    amount: number;
+    reference?: string | undefined;
+  },
 ): Promise<StayDetail> {
   const [again] = await tx.select({ id: t.payments.id }).from(t.payments).where(eq(t.payments.id, body.id));
   if (again) return stayDetail(tx, actor, body.stayId!);
@@ -539,5 +704,8 @@ export async function listStays(
     )
     .orderBy(status === 'reserved' ? asc(t.stays.arrival) : desc(t.stays.arrival))
     .limit(200);
-  return summaries(tx, rows.map((r) => r.stay));
+  return summaries(
+    tx,
+    rows.map((r) => r.stay),
+  );
 }

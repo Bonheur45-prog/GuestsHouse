@@ -26,23 +26,31 @@ interface Target {
 }
 
 const anyone = (a: Actor) => a.access.modules.length > 0;
-const at = (p: Permission) => (a: Actor, propertyId: string | null) => (propertyId ? can(a.access, p, propertyId) : canSomewhere(a.access, p));
+const at = (p: Permission) => (a: Actor, propertyId: string | null) =>
+  propertyId ? can(a.access, p, propertyId) : canSomewhere(a.access, p);
 
 const TARGETS: Record<FileKind, Target> = {
   'room-type': {
     write: at('admin:properties'),
     read: anyone,
     find: async (tx, id) => {
-      const [r] = await tx.select({ key: t.roomTypes.photoKey, propertyId: t.roomTypes.propertyId }).from(t.roomTypes).where(eq(t.roomTypes.id, id));
+      const [r] = await tx
+        .select({ key: t.roomTypes.photoKey, propertyId: t.roomTypes.propertyId })
+        .from(t.roomTypes)
+        .where(eq(t.roomTypes.id, id));
       return r ?? null;
     },
-    save: async (tx, id, key) => void (await tx.update(t.roomTypes).set({ photoKey: key }).where(eq(t.roomTypes.id, id))),
+    save: async (tx, id, key) =>
+      void (await tx.update(t.roomTypes).set({ photoKey: key }).where(eq(t.roomTypes.id, id))),
   },
   room: {
     write: at('admin:properties'),
     read: anyone,
     find: async (tx, id) => {
-      const [r] = await tx.select({ key: t.rooms.photoKey, propertyId: t.rooms.propertyId }).from(t.rooms).where(eq(t.rooms.id, id));
+      const [r] = await tx
+        .select({ key: t.rooms.photoKey, propertyId: t.rooms.propertyId })
+        .from(t.rooms)
+        .where(eq(t.rooms.id, id));
       return r ?? null;
     },
     save: async (tx, id, key) => void (await tx.update(t.rooms).set({ photoKey: key }).where(eq(t.rooms.id, id))),
@@ -54,7 +62,8 @@ const TARGETS: Record<FileKind, Target> = {
       const [g] = await tx.select({ key: t.guests.photoKey }).from(t.guests).where(eq(t.guests.id, id));
       return g ? { key: g.key, propertyId: null } : null;
     },
-    save: async (tx, id, key) => void (await tx.update(t.guests).set({ photoKey: key, updatedAt: new Date() }).where(eq(t.guests.id, id))),
+    save: async (tx, id, key) =>
+      void (await tx.update(t.guests).set({ photoKey: key, updatedAt: new Date() }).where(eq(t.guests.id, id))),
   },
   'guest-id': {
     write: at('frontdesk:guest_id'),
@@ -63,7 +72,8 @@ const TARGETS: Record<FileKind, Target> = {
       const [g] = await tx.select({ key: t.guests.idPhotoKey }).from(t.guests).where(eq(t.guests.id, id));
       return g ? { key: g.key, propertyId: null } : null;
     },
-    save: async (tx, id, key) => void (await tx.update(t.guests).set({ idPhotoKey: key, updatedAt: new Date() }).where(eq(t.guests.id, id))),
+    save: async (tx, id, key) =>
+      void (await tx.update(t.guests).set({ idPhotoKey: key, updatedAt: new Date() }).where(eq(t.guests.id, id))),
   },
   'menu-item': {
     write: at('restaurant:menu'),
@@ -72,7 +82,8 @@ const TARGETS: Record<FileKind, Target> = {
       const [m] = await tx.select({ key: t.menuItems.photoKey }).from(t.menuItems).where(eq(t.menuItems.id, id));
       return m ? { key: m.key, propertyId: null } : null;
     },
-    save: async (tx, id, key) => void (await tx.update(t.menuItems).set({ photoKey: key }).where(eq(t.menuItems.id, id))),
+    save: async (tx, id, key) =>
+      void (await tx.update(t.menuItems).set({ photoKey: key }).where(eq(t.menuItems.id, id))),
   },
   person: {
     write: (a, _p) => canSomewhere(a.access, 'admin:people'),
@@ -81,7 +92,8 @@ const TARGETS: Record<FileKind, Target> = {
       const [u] = await tx.select({ key: t.users.photoKey }).from(t.users).where(eq(t.users.id, id));
       return u ? { key: u.key, propertyId: null } : null;
     },
-    save: async (tx, id, key) => void (await tx.update(t.users).set({ photoKey: key, updatedAt: new Date() }).where(eq(t.users.id, id))),
+    save: async (tx, id, key) =>
+      void (await tx.update(t.users).set({ photoKey: key, updatedAt: new Date() }).where(eq(t.users.id, id))),
   },
 };
 
@@ -97,17 +109,26 @@ export async function savePicture(tx: Tx, actor: Actor, kind: FileKind, id: stri
   if (!found) fail('not_found');
   const self = kind === 'person' && id === actor.userId;
   if (!self && !target.write(actor, found.propertyId)) fail('forbidden');
-  if (bytes.length > MAX_PICTURE_BYTES) throw new AppError('bad_request', { file: 'The picture is too large (3 MB at most)' });
+  if (bytes.length > MAX_PICTURE_BYTES)
+    throw new AppError('bad_request', { file: 'The picture is too large (3 MB at most)' });
   const type = detectImage(bytes);
   if (!type) throw new AppError('bad_request', { file: 'Send a JPEG, PNG or WebP picture' });
   const key = newKey(actor.companyId, kind, id, type.ext);
   await storage().put(key, bytes, type.contentType);
   await target.save(tx, id, key);
-  if (kind === 'guest-id') await audit(tx, actor, { action: 'guest.id_photo', entity: 'guest', entityId: id, summary: 'ID document picture added' });
+  if (kind === 'guest-id')
+    await audit(tx, actor, {
+      action: 'guest.id_photo',
+      entity: 'guest',
+      entityId: id,
+      summary: 'ID document picture added',
+    });
   if (found.key) {
     const old = found.key;
     // The record no longer points at it, so a failure here only leaves an unused file.
-    storage().remove(old).catch((error: unknown) => logger.warn({ err: error }, 'Old picture not removed'));
+    storage()
+      .remove(old)
+      .catch((error: unknown) => logger.warn({ err: error }, 'Old picture not removed'));
   }
   return key;
 }
@@ -119,7 +140,10 @@ export async function removePicture(tx: Tx, actor: Actor, kind: FileKind, id: st
   const self = kind === 'person' && id === actor.userId;
   if (!self && !target.write(actor, found.propertyId)) fail('forbidden');
   await target.save(tx, id, null);
-  if (found.key) storage().remove(found.key).catch((error: unknown) => logger.warn({ err: error }, 'Picture not removed'));
+  if (found.key)
+    storage()
+      .remove(found.key)
+      .catch((error: unknown) => logger.warn({ err: error }, 'Picture not removed'));
 }
 
 export async function readPicture(tx: Tx, actor: Actor, kind: FileKind, id: string) {

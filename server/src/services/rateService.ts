@@ -23,14 +23,16 @@ export function isWeekendNight(night: string): boolean {
 
 export function adjust(base: number, plan: Pick<PlanRow, 'adjustmentKind' | 'adjustment'> | null): number {
   if (!plan || plan.adjustmentKind === 'none') return base;
-  const out = plan.adjustmentKind === 'percent' ? base + Math.round((base * plan.adjustment) / 100) : base + plan.adjustment;
+  const out =
+    plan.adjustmentKind === 'percent' ? base + Math.round((base * plan.adjustment) / 100) : base + plan.adjustment;
   return Math.max(0, out);
 }
 
 export async function ratePlanOf(tx: Tx, id: string | null | undefined, propertyId: string): Promise<PlanRow | null> {
   if (!id) return null;
   const [plan] = await tx.select().from(t.ratePlans).where(eq(t.ratePlans.id, id));
-  if (!plan || plan.propertyId !== propertyId || plan.archivedAt) fail('bad_request', { ratePlanId: 'Choose a rate of this property' });
+  if (!plan || plan.propertyId !== propertyId || plan.archivedAt)
+    fail('bad_request', { ratePlanId: 'Choose a rate of this property' });
   return plan;
 }
 
@@ -38,7 +40,9 @@ export async function defaultPlan(tx: Tx, propertyId: string): Promise<PlanRow |
   const [plan] = await tx
     .select()
     .from(t.ratePlans)
-    .where(and(eq(t.ratePlans.propertyId, propertyId), eq(t.ratePlans.isDefault, true), isNull(t.ratePlans.archivedAt)));
+    .where(
+      and(eq(t.ratePlans.propertyId, propertyId), eq(t.ratePlans.isDefault, true), isNull(t.ratePlans.archivedAt)),
+    );
   return plan ?? null;
 }
 
@@ -55,7 +59,13 @@ export async function priceNights(
   const periods = await tx
     .select()
     .from(t.ratePeriods)
-    .where(and(eq(t.ratePeriods.roomTypeId, roomTypeId), lte(t.ratePeriods.startDay, nights.at(-1)!), gte(t.ratePeriods.endDay, nights[0]!)));
+    .where(
+      and(
+        eq(t.ratePeriods.roomTypeId, roomTypeId),
+        lte(t.ratePeriods.startDay, nights.at(-1)!),
+        gte(t.ratePeriods.endDay, nights[0]!),
+      ),
+    );
   const span = (p: (typeof periods)[number]) => Date.parse(p.endDay) - Date.parse(p.startDay);
   const covering = (night: string) =>
     periods
@@ -73,7 +83,13 @@ export async function priceNights(
 export async function quote(
   tx: Tx,
   actor: Actor,
-  input: { roomId?: string | undefined; roomTypeId?: string | undefined; ratePlanId?: string | undefined; arrival: string; departure: string },
+  input: {
+    roomId?: string | undefined;
+    roomTypeId?: string | undefined;
+    ratePlanId?: string | undefined;
+    arrival: string;
+    departure: string;
+  },
 ): Promise<QuoteView> {
   let roomTypeId = input.roomTypeId;
   let propertyId: string | null = null;
@@ -88,13 +104,16 @@ export async function quote(
   if (!rt) fail('not_found');
   propertyId ??= rt.propertyId;
   assertCan(actor, 'frontdesk:view', propertyId);
-  const plan = input.ratePlanId ? await ratePlanOf(tx, input.ratePlanId, propertyId) : await defaultPlan(tx, propertyId);
+  const plan = input.ratePlanId
+    ? await ratePlanOf(tx, input.ratePlanId, propertyId)
+    : await defaultPlan(tx, propertyId);
   const nights = nightsOf(input.arrival, input.departure);
   if (nights.length > 365) fail('bad_request', { departure: 'A stay can be at most a year' });
   const priced = await priceNights(tx, roomTypeId, plan, nights);
   let problem: string | null = null;
   if (!nights.length) problem = 'Leaving must be after arriving.';
-  else if (nights.length < priced.minNights) problem = `These dates need a stay of at least ${priced.minNights} nights.`;
+  else if (nights.length < priced.minNights)
+    problem = `These dates need a stay of at least ${priced.minNights} nights.`;
   if (!problem && input.roomId) {
     const [busy] = await tx
       .select({ id: t.stays.id })
@@ -133,7 +152,12 @@ export async function writeStayNights(tx: Tx, actor: Actor, stay: StayRow, from:
   // Nights outside the stay, or not yet billed from `from` on, are worked out again.
   await tx
     .delete(t.stayNights)
-    .where(and(eq(t.stayNights.stayId, stay.id), sql`(${t.stayNights.night} >= ${from} or ${t.stayNights.night} < ${stay.arrival} or ${t.stayNights.night} >= ${stay.departure})`));
+    .where(
+      and(
+        eq(t.stayNights.stayId, stay.id),
+        sql`(${t.stayNights.night} >= ${from} or ${t.stayNights.night} < ${stay.arrival} or ${t.stayNights.night} >= ${stay.departure})`,
+      ),
+    );
   const nights = nightsOf(from < stay.arrival ? stay.arrival : from, stay.departure).filter((n) => !done.has(n));
   if (!nights.length) return;
   let prices: { night: string; amount: number }[];
@@ -146,14 +170,23 @@ export async function writeStayNights(tx: Tx, actor: Actor, stay: StayRow, from:
   for (const p of prices) {
     await tx
       .insert(t.stayNights)
-      .values({ id: crypto.randomUUID(), companyId: actor.companyId, stayId: stay.id, night: p.night, amount: p.amount })
+      .values({
+        id: crypto.randomUUID(),
+        companyId: actor.companyId,
+        stayId: stay.id,
+        night: p.night,
+        amount: p.amount,
+      })
       .onConflictDoUpdate({ target: [t.stayNights.stayId, t.stayNights.night], set: { amount: p.amount } });
   }
 }
 
 /** Fixed prices of a stay's nights, by night. */
 export async function nightPrices(tx: Tx, stayId: string): Promise<Map<string, number>> {
-  const rows = await tx.select({ night: t.stayNights.night, amount: t.stayNights.amount }).from(t.stayNights).where(eq(t.stayNights.stayId, stayId));
+  const rows = await tx
+    .select({ night: t.stayNights.night, amount: t.stayNights.amount })
+    .from(t.stayNights)
+    .where(eq(t.stayNights.stayId, stayId));
   return new Map(rows.map((r) => [r.night, r.amount]));
 }
 
@@ -181,10 +214,23 @@ export interface RatesView {
 
 export async function listRates(tx: Tx, actor: Actor, propertyId: string): Promise<RatesView> {
   assertCan(actor, 'frontdesk:view', propertyId);
-  const plans = await tx.select().from(t.ratePlans).where(eq(t.ratePlans.propertyId, propertyId)).orderBy(asc(t.ratePlans.createdAt));
+  const plans = await tx
+    .select()
+    .from(t.ratePlans)
+    .where(eq(t.ratePlans.propertyId, propertyId))
+    .orderBy(asc(t.ratePlans.createdAt));
   const types = await tx.select({ id: t.roomTypes.id }).from(t.roomTypes).where(eq(t.roomTypes.propertyId, propertyId));
   const periods = types.length
-    ? await tx.select().from(t.ratePeriods).where(inArray(t.ratePeriods.roomTypeId, types.map((x) => x.id))).orderBy(asc(t.ratePeriods.startDay))
+    ? await tx
+        .select()
+        .from(t.ratePeriods)
+        .where(
+          inArray(
+            t.ratePeriods.roomTypeId,
+            types.map((x) => x.id),
+          ),
+        )
+        .orderBy(asc(t.ratePeriods.startDay))
     : [];
   return {
     plans: plans.map(planView),
@@ -212,7 +258,10 @@ export async function createRatePlan(tx: Tx, actor: Actor, body: z.infer<typeof 
   assertCan(actor, 'admin:properties', body.propertyId);
   await getProperty(tx, body.propertyId);
   const id = body.id ?? crypto.randomUUID();
-  const existing = await tx.select({ id: t.ratePlans.id }).from(t.ratePlans).where(and(eq(t.ratePlans.propertyId, body.propertyId), isNull(t.ratePlans.archivedAt)));
+  const existing = await tx
+    .select({ id: t.ratePlans.id })
+    .from(t.ratePlans)
+    .where(and(eq(t.ratePlans.propertyId, body.propertyId), isNull(t.ratePlans.archivedAt)));
   const isDefault = body.isDefault ?? existing.length === 0;
   await tx.insert(t.ratePlans).values({
     id,
@@ -227,11 +276,21 @@ export async function createRatePlan(tx: Tx, actor: Actor, body: z.infer<typeof 
     isDefault,
   });
   if (isDefault) await onlyDefault(tx, body.propertyId, id);
-  await audit(tx, actor, { action: 'rate.plan_created', entity: 'rate_plan', entityId: id, summary: `Rate "${body.name}" created` });
+  await audit(tx, actor, {
+    action: 'rate.plan_created',
+    entity: 'rate_plan',
+    entityId: id,
+    summary: `Rate "${body.name}" created`,
+  });
   return listRates(tx, actor, body.propertyId);
 }
 
-export async function updateRatePlan(tx: Tx, actor: Actor, id: string, body: z.infer<typeof ratePlanPatchBody>): Promise<RatesView> {
+export async function updateRatePlan(
+  tx: Tx,
+  actor: Actor,
+  id: string,
+  body: z.infer<typeof ratePlanPatchBody>,
+): Promise<RatesView> {
   const [plan] = await tx.select().from(t.ratePlans).where(eq(t.ratePlans.id, id));
   if (!plan) fail('not_found');
   assertCan(actor, 'admin:properties', plan.propertyId);
@@ -251,15 +310,27 @@ export async function updateRatePlan(tx: Tx, actor: Actor, id: string, body: z.i
     })
     .where(eq(t.ratePlans.id, id));
   if (body.isDefault) await onlyDefault(tx, plan.propertyId, id);
-  await audit(tx, actor, { action: 'rate.plan_changed', entity: 'rate_plan', entityId: id, summary: `Rate "${plan.name}" changed`, details: body });
+  await audit(tx, actor, {
+    action: 'rate.plan_changed',
+    entity: 'rate_plan',
+    entityId: id,
+    summary: `Rate "${plan.name}" changed`,
+    details: body,
+  });
   return listRates(tx, actor, plan.propertyId);
 }
 
-export async function saveRatePeriod(tx: Tx, actor: Actor, body: z.infer<typeof ratePeriodBody>, id?: string): Promise<RatesView> {
+export async function saveRatePeriod(
+  tx: Tx,
+  actor: Actor,
+  body: z.infer<typeof ratePeriodBody>,
+  id?: string,
+): Promise<RatesView> {
   const [rt] = await tx.select().from(t.roomTypes).where(eq(t.roomTypes.id, body.roomTypeId));
   if (!rt) fail('bad_request', { roomTypeId: 'Choose a room type' });
   assertCan(actor, 'admin:properties', rt.propertyId);
-  if (addDays(body.startDay, 400) < body.endDay) fail('bad_request', { endDay: 'A price period can be at most about a year' });
+  if (addDays(body.startDay, 400) < body.endDay)
+    fail('bad_request', { endDay: 'A price period can be at most about a year' });
   const values = {
     roomTypeId: body.roomTypeId,
     name: body.name,
@@ -274,7 +345,9 @@ export async function saveRatePeriod(tx: Tx, actor: Actor, body: z.infer<typeof 
     if (!p) fail('not_found');
     await tx.update(t.ratePeriods).set(values).where(eq(t.ratePeriods.id, id));
   } else {
-    await tx.insert(t.ratePeriods).values({ id: body.id ?? crypto.randomUUID(), companyId: actor.companyId, ...values });
+    await tx
+      .insert(t.ratePeriods)
+      .values({ id: body.id ?? crypto.randomUUID(), companyId: actor.companyId, ...values });
   }
   await audit(tx, actor, {
     action: 'rate.period',
@@ -292,6 +365,11 @@ export async function deleteRatePeriod(tx: Tx, actor: Actor, id: string): Promis
   assertCan(actor, 'admin:properties', rt!.propertyId);
   // Prices already fixed on stays are kept; only new bookings stop using this period.
   await tx.delete(t.ratePeriods).where(eq(t.ratePeriods.id, id));
-  await audit(tx, actor, { action: 'rate.period_removed', entity: 'room_type', entityId: rt!.id, summary: `Price period "${p.name}" removed` });
+  await audit(tx, actor, {
+    action: 'rate.period_removed',
+    entity: 'room_type',
+    entityId: rt!.id,
+    summary: `Price period "${p.name}" removed`,
+  });
   return listRates(tx, actor, rt!.propertyId);
 }

@@ -17,3 +17,4 @@ const adminDb = new URL(admin.toString());
 adminDb.pathname = `/${TEST_DB}`;
 /** A superuser connection to the test database, for checks that must see every company. */
 process.env.TEST_ADMIN_DB_URL = adminDb.toString();
+process.env.STORAGE_DIR = '/tmp/gh-test-storage';

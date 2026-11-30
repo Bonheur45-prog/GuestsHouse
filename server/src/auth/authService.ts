@@ -72,7 +72,9 @@ export async function register(body: z.infer<typeof registerBody>, userAgent: st
     const propertyId = newId();
     await tx.insert(t.properties).values({ id: propertyId, companyId, name: body.propertyName });
     await tx.insert(t.buildings).values({ id: newId(), companyId, propertyId, name: 'Main building' });
-    await tx.insert(t.ratePlans).values({ id: newId(), companyId, propertyId, name: 'Standard rate', breakfastIncluded: true, isDefault: true });
+    await tx
+      .insert(t.ratePlans)
+      .values({ id: newId(), companyId, propertyId, name: 'Standard rate', breakfastIncluded: true, isDefault: true });
     await tx.insert(t.users).values({
       id: userId,
       companyId,
