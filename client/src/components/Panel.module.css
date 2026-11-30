@@ -47,6 +47,7 @@
   padding: var(--space-5);
   display: grid;
   align-content: start;
+  grid-auto-rows: max-content;
   gap: var(--space-5);
 }
 .foot {

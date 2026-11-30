@@ -323,7 +323,7 @@
   overflow-x: auto;
   scrollbar-width: none;
   border-bottom: 1px solid var(--line);
-  margin-bottom: var(--space-4);
+  margin-top: calc(-1 * var(--space-2));
   min-width: 0;
 }
 .view {

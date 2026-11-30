@@ -1,7 +1,8 @@
-import { ROOM_STATUS_LABEL, type BoardRoom, type RoomStatus } from '@gh/contracts';
+import { ROOM_STATUS_LABEL, type BoardRoom, type PropertyView, type RoomStatus } from '@gh/contracts';
 import { CalendarPlus, UserPlus } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Panel } from '../../components/Panel';
+import { Picture } from '../../components/Picture';
 import { useToast } from '../../components/Toast';
 import { Badge, Banner, Button, Section, Segmented } from '../../components/ui';
 import { write } from '../../lib/api';
@@ -10,12 +11,14 @@ import { useMe } from '../../lib/session';
 /** A free room: give it to a guest, reserve it, or change its cleaning state. */
 export function RoomPanel({
   r,
+  property,
   onClose,
   onChanged,
   onCheckIn,
   onReserve,
 }: {
   r: BoardRoom;
+  property: PropertyView | null;
   onClose: () => void;
   onChanged: () => void;
   onCheckIn: () => void;
@@ -23,6 +26,7 @@ export function RoomPanel({
 }) {
   const me = useMe();
   const toast = useToast();
+  const typePhoto = property?.roomTypes.find((x) => x.id === r.room.roomTypeId)?.photo ?? null;
   const [status, setStatus] = useState<RoomStatus>(r.room.status);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -37,6 +41,15 @@ export function RoomPanel({
       subtitle={[r.typeName, r.buildingName, r.wingName].filter(Boolean).join(', ')}
       onClose={onClose}
     >
+      {r.room.photo || typePhoto ? (
+        <Picture
+          kind={r.room.photo ? 'room' : 'room-type'}
+          id={r.room.photo ? r.room.id : r.room.roomTypeId}
+          token={r.room.photo ?? typePhoto}
+          alt={`Room ${r.room.number}`}
+          style={{ width: '100%', aspectRatio: '16 / 9', borderRadius: 'var(--radius-md)' }}
+        />
+      ) : null}
       <div>
         <Badge tone={r.room.status === 'out_of_order' ? 'danger' : r.room.status === 'dirty' ? 'ochre' : 'leaf'}>
           {ROOM_STATUS_LABEL[r.room.status]}

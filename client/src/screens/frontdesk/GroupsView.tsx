@@ -36,9 +36,12 @@ import { useResource } from '../../lib/useResource';
 export function GroupsView({
   property,
   onOpenStay,
+  refresh = 0,
 }: {
   property: PropertyView | null;
   onOpenStay: (id: string) => void;
+  /** Changes when a stay was changed elsewhere on the screen, so the group is read again. */
+  refresh?: number;
 }) {
   const me = useMe();
   const list = useResource<BookingView[]>(
@@ -121,6 +124,7 @@ export function GroupsView({
       {open ? (
         <GroupPanel
           id={open}
+          refresh={refresh}
           onClose={() => setOpen(null)}
           onOpenStay={onOpenStay}
           onChanged={() => void list.reload()}
@@ -319,11 +323,13 @@ function NewGroupPanel({
 
 function GroupPanel({
   id,
+  refresh,
   onClose,
   onOpenStay,
   onChanged,
 }: {
   id: string;
+  refresh: number;
   onClose: () => void;
   onOpenStay: (id: string) => void;
   onChanged: () => void;
@@ -331,6 +337,10 @@ function GroupPanel({
   const me = useMe();
   const toast = useToast();
   const res = useResource<BookingView>(`/api/bookings/${id}`);
+  const reload = res.reload;
+  useEffect(() => {
+    if (refresh) void reload();
+  }, [refresh, reload]);
   const [results, setResults] = useState<{ roomNumber: string; ok: boolean; reason: string | null }[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const b = res.data;
@@ -404,7 +414,9 @@ function GroupPanel({
       </p>
       {results ? (
         <Banner tone={results.every((r) => r.ok) ? 'ok' : 'warn'}>
-          {results.map((r) => `Room ${r.roomNumber}: ${r.ok ? 'done' : r.reason}`).join('. ')}
+          {results
+            .map((r) => `Room ${r.roomNumber}: ${(r.ok ? 'done' : (r.reason ?? 'not done')).replace(/\.$/, '')}.`)
+            .join(' ')}
         </Banner>
       ) : null}
       {me.can('money:take_payment') && b.balance > 0 ? (

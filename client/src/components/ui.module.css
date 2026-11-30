@@ -170,6 +170,7 @@ textarea.input {
 /* Segmented control */
 .segmented {
   display: inline-flex;
+  flex-shrink: 0;
   padding: 3px;
   background: var(--surface-sunk);
   border-radius: var(--radius-sm);

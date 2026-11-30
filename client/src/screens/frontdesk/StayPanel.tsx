@@ -1,6 +1,10 @@
 import {
   CHARGE_KIND_LABEL,
   daysBetween,
+  ID_TYPE_LABEL,
+  ID_TYPES,
+  type GuestView,
+  type IdType,
   effectiveSettings,
   MANUAL_CHARGE_KINDS,
   newId,
@@ -351,6 +355,9 @@ export function StayPanel({
           </Banner>
         ) : null}
         <GuestIdCard guest={stay.guest} number={`Room ${stay.roomNumber}`} />
+        {live && !offlineCopy && !me.offline && me.can('frontdesk:checkin') ? (
+          <WhoIsStaying stay={stay} onDone={after} />
+        ) : null}
         {!offlineCopy && !me.offline && me.canSomewhere('frontdesk:guests') ? (
           <PictureUpload
             kind="guest-photo"
@@ -424,6 +431,133 @@ export function StayPanel({
       ) : null}
       {printing ? <Receipt stay={stay} onDone={() => setPrinting(false)} /> : null}
     </Panel>
+  );
+}
+
+/**
+ * Put the real guest on a stay: in a group, every room starts under the organiser's name
+ * until each guest arrives and shows their ID.
+ */
+function WhoIsStaying({
+  stay,
+  onDone,
+}: {
+  stay: StayDetail;
+  onDone: (r: { ok: boolean; error?: string; data?: unknown }, done: string) => string | null;
+}) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const [matches, setMatches] = useState<GuestView[]>([]);
+  const [g, setG] = useState({
+    fullName: '',
+    phone: '',
+    idType: 'national_id' as IdType,
+    idNumber: '',
+    nationality: '',
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const send = async (body: object, who: string) => {
+    setBusy(true);
+    const r = await api.post<StayDetail>(`/api/stays/${stay.id}/guest`, body);
+    setBusy(false);
+    const problem = onDone(
+      r.ok ? r : { ok: false, error: r.fields ? `${r.error} ${Object.values(r.fields).join(' ')}` : r.error },
+      `${who} is now the guest in room ${stay.roomNumber}`,
+    );
+    setError(problem);
+    if (!problem) setOpen(false);
+  };
+  if (!open)
+    return (
+      <Button size="small" onClick={() => setOpen(true)}>
+        {stay.bookingId ? 'Name the guest in this room' : 'Someone else is staying'}
+      </Button>
+    );
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gap: 'var(--space-3)',
+        padding: 'var(--space-4)',
+        border: '1px solid var(--line)',
+        borderRadius: 'var(--radius-md)',
+      }}
+    >
+      <strong>Who is staying in room {stay.roomNumber}?</strong>
+      {error ? <Banner tone="error">{error}</Banner> : null}
+      <TextField
+        label="Returning guest?"
+        placeholder="Search by name or phone"
+        value={search}
+        onChange={async (e) => {
+          setSearch(e.target.value);
+          const term = e.target.value.trim();
+          if (term.length < 2) return setMatches([]);
+          const r = await api.get<GuestView[]>(`/api/guests?q=${encodeURIComponent(term)}`);
+          if (r.ok) setMatches(r.data.slice(0, 5));
+        }}
+      />
+      {matches.length ? (
+        <Rows>
+          {matches.map((m) => (
+            <Row
+              key={m.id}
+              title={m.fullName}
+              sub={m.phone ?? undefined}
+              onClick={() => void send({ guestId: m.id }, m.fullName)}
+            />
+          ))}
+        </Rows>
+      ) : null}
+      <TextField label="Full name" value={g.fullName} onChange={(e) => setG({ ...g, fullName: e.target.value })} />
+      <Grid2>
+        <TextField
+          label="Phone (optional)"
+          type="tel"
+          value={g.phone}
+          onChange={(e) => setG({ ...g, phone: e.target.value })}
+        />
+        <TextField
+          label="Nationality (optional)"
+          value={g.nationality}
+          onChange={(e) => setG({ ...g, nationality: e.target.value })}
+        />
+      </Grid2>
+      <Grid2>
+        <SelectField
+          label="ID document"
+          value={g.idType}
+          onChange={(e) => setG({ ...g, idType: e.target.value as IdType })}
+          options={ID_TYPES.map((x) => ({ value: x, label: ID_TYPE_LABEL[x] }))}
+        />
+        <TextField label="ID number" value={g.idNumber} onChange={(e) => setG({ ...g, idNumber: e.target.value })} />
+      </Grid2>
+      <div style={{ display: 'flex', gap: 'var(--space-2)', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+        <Button onClick={() => setOpen(false)}>Back</Button>
+        <Button
+          variant="primary"
+          busy={busy}
+          disabled={g.fullName.trim().length < 2}
+          onClick={() =>
+            void send(
+              {
+                guest: {
+                  id: newId(),
+                  fullName: g.fullName.trim(),
+                  ...(g.phone.trim() ? { phone: g.phone.trim() } : {}),
+                  ...(g.nationality.trim() ? { nationality: g.nationality.trim() } : {}),
+                  ...(g.idNumber.trim() ? { idType: g.idType, idNumber: g.idNumber.trim() } : {}),
+                },
+              },
+              g.fullName.trim(),
+            )
+          }
+        >
+          Save guest
+        </Button>
+      </div>
+    </div>
   );
 }
 

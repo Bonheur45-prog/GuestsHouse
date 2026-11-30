@@ -12,15 +12,17 @@ Tick an item only when it is built, tested and pushed.
 
 ## Stage 1 — Operations core, made premium
 
-- [ ] 1.1 Menu layout choice per person (side menu or bottom bar on phones), saved with the account
-- [ ] 1.2 File storage: one storage module, Cloudflare R2 in production, local folder in development and tests; pictures checked by their first bytes, shrunk on the device, private, served only through checked routes
-- [ ] 1.3 Photos: room types and rooms, guests (portrait and ID document), staff, menu items
-- [ ] 1.4 Rich cards: guest ID card (photo, name, ID, nationality, stays, spend, balance), horizontal stay cards and room cards with photos
-- [ ] 1.5 Reservation calendar (tape chart): rooms by dates, stays as bars, drag to move or change dates, tap an empty night to book, 7/14/30-day views
-- [ ] 1.6 Rate plans and seasons: per room type, prices by date range and by weekday, minimum stay, prices fixed per night on each stay
-- [ ] 1.7 Group bookings: several rooms under one booking, one payer, check in/out the group, one group bill
-- [ ] 1.8 Company accounts (direct billing): corporate clients, stays charged to their account, account statement, payments against the account
+- [x] 1.1 Menu layout choice per person (side menu or bottom bar on phones), saved with the account
+- [x] 1.2 File storage: one storage module, Cloudflare R2 in production, local folder in development and tests; pictures checked by their first bytes, shrunk on the device, private, served only through checked routes
+- [x] 1.3 Photos: room types and rooms, guests (portrait and ID document), staff, menu items
+- [x] 1.4 Rich cards: guest ID card (photo, name, ID, nationality, stays, spend, balance), horizontal stay cards and room cards with photos
+- [x] 1.5 Reservation calendar (tape chart): rooms by dates, stays as bars, drag to move or change dates, tap an empty night to book, 7/14/30-day views
+- [x] 1.6 Rate plans and seasons: per room type, prices by date range and by weekday, minimum stay, prices fixed per night on each stay
+- [x] 1.7 Group bookings: several rooms under one booking, one payer, check in/out the group, one group bill
+- [x] 1.8 Company accounts (direct billing): corporate clients, stays charged to their account, account statement, payments against the account
 - [ ] 1.9 Tests: server tests for every rule above; browser tests for the receptionist and owner flows; tenancy fixtures for new tables
+  - Done: server tests for every rule (`test/db/stage1.test.ts`), tenancy fixtures for the six new tables, every screen walked through in a browser at 390px and 1440px (calendar booking, group booking, payment and check-in, company-account check-out, statement and payment, rate plans, seasons, menu layout).
+  - Still to do: an automated browser suite in CI (Playwright), so these walks run on every pull request. Planned at the start of Stage 2.
 
 ## Stage 2 — A space for every role
 

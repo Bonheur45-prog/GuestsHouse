@@ -108,7 +108,11 @@ export default function FrontDeskScreen() {
     return true;
   });
   const groups = groupRooms(rooms);
-  const done = () => void board.reload();
+  const [bump, setBump] = useState(0);
+  const done = () => {
+    void board.reload();
+    setBump((n) => n + 1);
+  };
 
   if (!propertyId)
     return (
@@ -168,7 +172,9 @@ export default function FrontDeskScreen() {
         />
       ) : null}
       {view === 'guests' ? <GuestsView onOpenStay={(id) => setOpen({ kind: 'stay', id })} /> : null}
-      {view === 'groups' ? <GroupsView property={property} onOpenStay={(id) => setOpen({ kind: 'stay', id })} /> : null}
+      {view === 'groups' ? (
+        <GroupsView property={property} refresh={bump} onOpenStay={(id) => setOpen({ kind: 'stay', id })} />
+      ) : null}
       {view === 'accounts' ? <AccountsView /> : null}
 
       {view === 'rooms' && board.staleSince ? (
@@ -338,6 +344,7 @@ export default function FrontDeskScreen() {
       {open?.kind === 'room' ? (
         <RoomPanel
           r={open.room}
+          property={property}
           onClose={() => setOpen(null)}
           onChanged={done}
           onCheckIn={() => setOpen({ kind: 'new', checkInNow: true, roomId: open.room.room.id })}

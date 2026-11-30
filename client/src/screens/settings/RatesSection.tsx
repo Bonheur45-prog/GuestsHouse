@@ -281,12 +281,12 @@ function PlanPanel({
       {f.adjustmentKind !== 'none' ? (
         <Grid2>
           <SelectField
-            label="Change"
+            label="Than the room price"
             value={f.direction}
             onChange={(e) => setF({ ...f, direction: e.target.value as 'less' | 'more' })}
             options={[
-              { value: 'less', label: 'Less than the room price' },
-              { value: 'more', label: 'More than the room price' },
+              { value: 'less', label: 'Cheaper' },
+              { value: 'more', label: 'More expensive' },
             ]}
           />
           {f.adjustmentKind === 'percent' ? (

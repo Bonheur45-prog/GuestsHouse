@@ -292,6 +292,13 @@ describe('company accounts', () => {
       })
     ).body as AccountView;
     expect(account.owes).toBe(0);
+    // Fields left empty are stored as nothing, and can be cleared again.
+    const blank = (
+      await api(c.token).post('/api/accounts', { name: 'Blank Ltd', contactName: '', taxNumber: '', notes: '' })
+    ).body as AccountView;
+    expect([blank.contactName, blank.taxNumber, blank.notes]).toEqual([null, null, null]);
+    const cleared = (await api(c.token).patch(`/api/accounts/${account.id}`, { contactName: '' })).body as AccountView;
+    expect(cleared.contactName).toBeNull();
     const desk = await person(c, 'receptionist');
     // Only managers open company accounts.
     expect((await api(desk).post('/api/accounts', { name: 'Mine' })).body.code).toBe('forbidden');

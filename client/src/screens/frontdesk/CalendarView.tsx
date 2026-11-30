@@ -207,8 +207,10 @@ export function CalendarView({
                 onPointerCancel={() => setDrag(null)}
               >
                 {st.bookingId ? <span className={s.group} aria-hidden /> : null}
-                {st.vip ? '★ ' : ''}
-                {st.guestName}
+                <span className={s.barName}>
+                  {st.vip ? '★ ' : ''}
+                  {st.guestName}
+                </span>
                 {st.status !== 'checked_out' ? (
                   <span className={s.handle} onPointerDown={(e) => beginDrag(e, st, 'resize')} aria-hidden />
                 ) : null}

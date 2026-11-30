@@ -1,3 +1,4 @@
+import { shortDay } from '@gh/contracts';
 import { type AccountStatement, type AccountStatementLine, type AccountView } from '@gh/contracts';
 import type { accountBody, accountPatchBody, accountPaymentBody } from '@gh/contracts';
 import type { z } from 'zod';
@@ -67,14 +68,14 @@ export async function createAccount(tx: Tx, actor: Actor, body: z.infer<typeof a
     id,
     companyId: actor.companyId,
     name: body.name,
-    contactName: body.contactName ?? null,
+    contactName: body.contactName || null,
     phone: body.phone ?? null,
     email: body.email ?? null,
-    taxNumber: body.taxNumber ?? null,
-    address: body.address ?? null,
+    taxNumber: body.taxNumber || null,
+    address: body.address || null,
     creditLimit: body.creditLimit,
     paymentTermsDays: body.paymentTermsDays,
-    notes: body.notes ?? null,
+    notes: body.notes || null,
   });
   await audit(tx, actor, {
     action: 'account.created',
@@ -95,7 +96,9 @@ export async function updateAccount(
   const a = await row(tx, id);
   if (body.archived && (await accountOwes(tx, id)) > 0)
     fail('bad_request', { archived: 'The account still owes money' });
-  const { archived, ...rest } = body;
+  const { archived, ...fields } = body;
+  // A field sent empty is cleared, not saved as empty text.
+  const rest = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v === '' ? null : v]));
   await tx
     .update(t.accounts)
     .set({
@@ -145,7 +148,7 @@ export async function statement(tx: Tx, actor: Actor, id: string): Promise<Accou
       id: b.id,
       day: b.day,
       kind: 'bill' as const,
-      description: `${b.guest}, room ${b.room}, ${b.arrival} to ${b.departure}`,
+      description: `${b.guest}, room ${b.room}, ${shortDay(b.arrival)} to ${shortDay(b.departure)}`,
       amount: b.amount,
       voided: Boolean(b.voidedAt),
     })),

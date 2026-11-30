@@ -95,6 +95,9 @@
   white-space: nowrap;
 }
 .cell {
+  appearance: none;
+  border: 0;
+  border-radius: 0;
   border-left: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   background: transparent;
@@ -131,6 +134,12 @@
   touch-action: none;
   z-index: 1;
   border: 1px solid transparent;
+}
+.barName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 6px;
 }
 .bar:focus-visible {
   box-shadow: var(--focus);

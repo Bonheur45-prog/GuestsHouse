@@ -34,13 +34,13 @@
 }
 .idBody {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
-  gap: var(--space-4);
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: var(--space-3);
   padding: var(--space-4);
 }
 .portrait {
-  width: 104px;
-  height: 132px;
+  width: 92px;
+  height: 118px;
   border-radius: var(--radius-md);
   border: 1px solid var(--line);
 }
@@ -68,7 +68,7 @@
 }
 .idStats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 0.7fr) minmax(0, 1.3fr) minmax(0, 1.3fr);
   border-top: 1px dashed var(--line-strong);
   background: var(--surface-sunk);
 }
