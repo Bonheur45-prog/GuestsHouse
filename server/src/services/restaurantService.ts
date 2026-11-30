@@ -85,14 +85,12 @@ export async function saveCategory(
       .where(eq(t.menuCategories.id, id));
   } else {
     const [count] = await tx.select({ n: sql<number>`count(*)::int` }).from(t.menuCategories);
-    await tx
-      .insert(t.menuCategories)
-      .values({
-        id: body.id ?? newId(),
-        companyId: actor.companyId,
-        name: body.name,
-        sortOrder: body.sortOrder ?? count?.n ?? 0,
-      });
+    await tx.insert(t.menuCategories).values({
+      id: body.id ?? newId(),
+      companyId: actor.companyId,
+      name: body.name,
+      sortOrder: body.sortOrder ?? count?.n ?? 0,
+    });
   }
   return getMenu(tx, actor);
 }

@@ -1,0 +1,454 @@
+import {
+  addDays,
+  daysBetween,
+  effectiveSettings,
+  ID_TYPE_LABEL,
+  ID_TYPES,
+  newId,
+  PAYMENT_METHOD_LABEL,
+  STAY_SOURCE_LABEL,
+  STAY_SOURCES,
+  stayBody,
+  type BoardView,
+  type GuestView,
+  type IdType,
+  type PaymentMethod,
+  type PropertyView,
+  type StayDetail,
+  type StaySource,
+} from '@gh/contracts';
+import { Minus, Plus, UserCircle } from '@phosphor-icons/react';
+import { useEffect, useMemo, useState } from 'react';
+import { Panel } from '../../components/Panel';
+import { useToast } from '../../components/Toast';
+import {
+  Badge,
+  Banner,
+  Button,
+  Check,
+  Grid2,
+  MoneyField,
+  Row,
+  Rows,
+  Section,
+  SelectField,
+  Segmented,
+  TextArea,
+  TextField,
+} from '../../components/ui';
+import { api, query, write } from '../../lib/api';
+import { dayLabel, money, nightsLabel } from '../../lib/format';
+import { useMe } from '../../lib/session';
+
+/**
+ * Check in a guest who is here now, or reserve a room for later. One form, top to bottom:
+ * who, which room, which nights, the price, and (optionally) money taken now.
+ */
+export function NewStayPanel({
+  checkInNow,
+  roomId: presetRoom,
+  property,
+  board,
+  onClose,
+  onDone,
+}: {
+  checkInNow: boolean;
+  roomId?: string | undefined;
+  property: PropertyView | null;
+  board: BoardView;
+  onClose: () => void;
+  onDone: (stayId: string | null) => void;
+}) {
+  const me = useMe();
+  const toast = useToast();
+  const settings = effectiveSettings(me.view.company?.settings, me.property?.settings);
+  const today = board.day;
+  const [stayId] = useState(newId);
+  const [guestId] = useState(newId);
+  const [existing, setExisting] = useState<GuestView | null>(null);
+  const [guestSearch, setGuestSearch] = useState('');
+  const [matches, setMatches] = useState<GuestView[]>([]);
+  const [guest, setGuest] = useState({
+    fullName: '',
+    phone: '',
+    email: '',
+    idType: 'national_id' as IdType,
+    idNumber: '',
+    nationality: '',
+  });
+  const [arrival, setArrival] = useState(today);
+  const [nights, setNights] = useState(1);
+  const [roomId, setRoomId] = useState(presetRoom ?? '');
+  const [freeIds, setFreeIds] = useState<string[] | null>(null);
+  const [adults, setAdults] = useState(1);
+  const [children, setChildren] = useState(0);
+  const [breakfast, setBreakfast] = useState(settings.breakfastIncluded);
+  const [source, setSource] = useState<StaySource>(checkInNow ? 'walk_in' : 'phone');
+  const [notes, setNotes] = useState('');
+  const [rate, setRate] = useState<number | ''>('');
+  const [payNow, setPayNow] = useState(false);
+  const [payMethod, setPayMethod] = useState<PaymentMethod>(settings.paymentMethods[0] ?? 'cash');
+  const [payAmount, setPayAmount] = useState<number | ''>('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const departure = addDays(arrival, nights);
+
+  // Rooms free for the chosen nights; with no connection, today's free rooms on the board.
+  useEffect(() => {
+    let live = true;
+    void api
+      .get<string[]>(`/api/frontdesk/free-rooms${query({ propertyId: me.propertyId, arrival, departure })}`)
+      .then((res) => {
+        if (!live) return;
+        if (res.ok) setFreeIds(res.data);
+        else
+          setFreeIds(
+            board.rooms.filter((r) => !r.stay && !r.arriving && r.room.status !== 'out_of_order').map((r) => r.room.id),
+          );
+      });
+    return () => {
+      live = false;
+    };
+  }, [arrival, departure, me.propertyId, board.rooms]);
+
+  useEffect(() => {
+    const term = guestSearch.trim();
+    if (term.length < 2) {
+      setMatches([]);
+      return;
+    }
+    const t = setTimeout(() => {
+      void api
+        .get<GuestView[]>(`/api/guests${query({ q: term })}`)
+        .then((res) => res.ok && setMatches(res.data.slice(0, 5)));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [guestSearch]);
+
+  const rooms = useMemo(() => property?.rooms.filter((r) => !r.archivedAt) ?? [], [property]);
+  const room = rooms.find((r) => r.id === roomId) ?? null;
+  const roomType = property?.roomTypes.find((t) => t.id === room?.roomTypeId) ?? null;
+  const listRate = roomType?.nightlyRate ?? 0;
+  const nightly = rate === '' ? listRate : rate;
+  const total = nightly * nights;
+  const canDiscount = me.can('frontdesk:discount');
+  const roomOptions = useMemo(() => {
+    const free = new Set(freeIds ?? []);
+    return rooms
+      .filter((r) => free.has(r.id) || r.id === presetRoom)
+      .map((r) => {
+        const t = property?.roomTypes.find((x) => x.id === r.roomTypeId);
+        return {
+          value: r.id,
+          label: `${r.number}, ${t?.name ?? ''} (${money(t?.nightlyRate ?? 0, me.currency)})${r.status === 'dirty' ? ', needs cleaning' : ''}`,
+        };
+      });
+  }, [freeIds, rooms, property, presetRoom, me.currency]);
+
+  async function submit() {
+    setError(null);
+    const body = {
+      id: stayId,
+      roomId,
+      ...(existing
+        ? {
+            guestId: existing.id,
+            ...(guest.idNumber && !existing.idNumber && !existing.idNumberHidden
+              ? { guest: { fullName: existing.fullName, idType: guest.idType, idNumber: guest.idNumber } }
+              : {}),
+          }
+        : {
+            guest: {
+              id: guestId,
+              fullName: guest.fullName,
+              ...(guest.phone ? { phone: guest.phone } : {}),
+              ...(guest.email ? { email: guest.email } : {}),
+              ...(guest.idNumber ? { idType: guest.idType, idNumber: guest.idNumber } : {}),
+              ...(guest.nationality ? { nationality: guest.nationality } : {}),
+            },
+          }),
+      arrival,
+      departure,
+      adults,
+      children,
+      breakfastIncluded: breakfast,
+      source,
+      checkInNow,
+      ...(notes.trim() ? { notes: notes.trim() } : {}),
+      ...(rate !== '' && rate !== listRate ? { nightlyRate: rate } : {}),
+      ...(payNow && payAmount ? { payment: { id: newId(), method: payMethod, amount: payAmount } } : {}),
+    };
+    const local: Record<string, string> = {};
+    if (!roomId) local.roomId = 'Choose a room';
+    if (!existing && !guest.fullName.trim()) local['guest.fullName'] = "Enter the guest's name";
+    if (
+      checkInNow &&
+      settings.requireGuestId &&
+      !(existing?.idNumber || existing?.idNumberHidden || guest.idNumber.trim())
+    )
+      local['guest.idNumber'] = "Enter the guest's ID number";
+    if (payNow && payAmount && payAmount > total) local.payment = `At most ${money(total, me.currency)}`;
+    const parsed = stayBody.safeParse(body);
+    if (!parsed.success) for (const i of parsed.error.issues) local[i.path.join('.')] ??= i.message;
+    setErrors(local);
+    if (Object.keys(local).length) return;
+    setBusy(true);
+    const label = `${checkInNow ? 'Check-in' : 'Reservation'}: ${existing?.fullName ?? guest.fullName}, room ${room?.number ?? ''}`;
+    const res = await write<StayDetail>('stay.create', label, 'POST', '/api/stays', parsed.data);
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.error);
+      setErrors(res.fields ?? {});
+      return;
+    }
+    if (res.queued) {
+      toast('Saved on this device. It will be sent when the connection returns.', 'queued');
+      onDone(null);
+      return;
+    }
+    toast(
+      checkInNow
+        ? `${res.data.guestName} checked in to room ${res.data.roomNumber}`
+        : `Reservation saved for ${res.data.guestName}`,
+    );
+    onDone(res.data.id);
+  }
+
+  return (
+    <Panel
+      title={checkInNow ? 'Check in a guest' : 'New reservation'}
+      subtitle={checkInNow ? `Arriving today, ${dayLabel(today)}` : 'The room is held for these nights'}
+      onClose={onClose}
+      footer={
+        <Button variant="primary" busy={busy} onClick={() => void submit()}>
+          {checkInNow ? `Check in${room ? ` to room ${room.number}` : ''}` : 'Save reservation'}
+        </Button>
+      }
+    >
+      {error ? <Banner tone="error">{error}</Banner> : null}
+
+      <Section title="Guest">
+        {existing ? (
+          <Row
+            lead={<UserCircle size={32} weight="duotone" color="var(--brand)" />}
+            title={existing.fullName}
+            sub={[
+              existing.phone,
+              existing.stays ? `${existing.stays} earlier stay${existing.stays === 1 ? '' : 's'}` : null,
+            ]
+              .filter(Boolean)
+              .join(', ')}
+            end={
+              <Button size="small" variant="ghost" onClick={() => setExisting(null)}>
+                Change
+              </Button>
+            }
+          />
+        ) : (
+          <>
+            <TextField
+              label="Returning guest?"
+              placeholder="Search by name or phone"
+              value={guestSearch}
+              onChange={(e) => setGuestSearch(e.target.value)}
+            />
+            {matches.length ? (
+              <Rows>
+                {matches.map((g) => (
+                  <Row
+                    key={g.id}
+                    title={g.fullName}
+                    sub={[g.phone, g.lastStay ? `Last stay ${dayLabel(g.lastStay)}` : null].filter(Boolean).join(', ')}
+                    onClick={() => {
+                      setExisting(g);
+                      setMatches([]);
+                      setGuestSearch('');
+                    }}
+                  />
+                ))}
+              </Rows>
+            ) : null}
+            <TextField
+              label="Full name"
+              value={guest.fullName}
+              onChange={(e) => setGuest({ ...guest, fullName: e.target.value })}
+              error={errors['guest.fullName']}
+            />
+            <Grid2>
+              <TextField
+                label="Phone"
+                type="tel"
+                value={guest.phone}
+                onChange={(e) => setGuest({ ...guest, phone: e.target.value })}
+                error={errors['guest.phone']}
+              />
+              <TextField
+                label="Nationality"
+                value={guest.nationality}
+                onChange={(e) => setGuest({ ...guest, nationality: e.target.value })}
+              />
+            </Grid2>
+          </>
+        )}
+        {!existing || (!existing.idNumber && !existing.idNumberHidden) ? (
+          <Grid2>
+            <SelectField
+              label="ID document"
+              value={guest.idType}
+              onChange={(e) => setGuest({ ...guest, idType: e.target.value as IdType })}
+              options={ID_TYPES.map((t) => ({ value: t, label: ID_TYPE_LABEL[t] }))}
+            />
+            <TextField
+              label={checkInNow && settings.requireGuestId ? 'ID number' : 'ID number (optional)'}
+              value={guest.idNumber}
+              onChange={(e) => setGuest({ ...guest, idNumber: e.target.value })}
+              error={errors['guest.idNumber']}
+            />
+          </Grid2>
+        ) : null}
+      </Section>
+
+      <Section title="Stay">
+        <Grid2>
+          {checkInNow ? (
+            <TextField label="Arriving" value={dayLabel(arrival, true)} readOnly />
+          ) : (
+            <TextField
+              label="Arriving"
+              type="date"
+              min={today}
+              value={arrival}
+              onChange={(e) => e.target.value && setArrival(e.target.value)}
+              error={errors.arrival}
+            />
+          )}
+          <div>
+            <span style={{ fontWeight: 700, fontSize: 'var(--text-sm)' }}>Nights</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginTop: 4 }}>
+              <Button iconOnly icon={<Minus size={18} />} onClick={() => setNights((n) => Math.max(1, n - 1))}>
+                One night fewer
+              </Button>
+              <span
+                className="num"
+                style={{ minWidth: 40, textAlign: 'center', fontSize: 'var(--text-lg)', fontWeight: 700 }}
+              >
+                {nights}
+              </span>
+              <Button iconOnly icon={<Plus size={18} />} onClick={() => setNights((n) => Math.min(365, n + 1))}>
+                One night more
+              </Button>
+            </div>
+            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+              Leaving {dayLabel(departure)}
+            </span>
+          </div>
+        </Grid2>
+        <SelectField
+          label="Room"
+          value={roomId}
+          onChange={(e) => {
+            setRoomId(e.target.value);
+            setRate('');
+          }}
+          options={[
+            {
+              value: '',
+              label:
+                freeIds === null
+                  ? 'Finding free rooms'
+                  : roomOptions.length
+                    ? 'Choose a room'
+                    : 'No room is free for these nights',
+            },
+            ...roomOptions,
+          ]}
+          error={errors.roomId}
+        />
+        <Grid2>
+          <SelectField
+            label="Adults"
+            value={String(adults)}
+            onChange={(e) => setAdults(Number(e.target.value))}
+            options={Array.from({ length: 8 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
+          />
+          <SelectField
+            label="Children"
+            value={String(children)}
+            onChange={(e) => setChildren(Number(e.target.value))}
+            options={Array.from({ length: 7 }, (_, i) => ({ value: String(i), label: String(i) }))}
+          />
+        </Grid2>
+        <Check
+          label="Breakfast included"
+          checked={breakfast}
+          onChange={setBreakfast}
+          hint={settings.breakfastIncluded ? 'Included by default in Settings' : 'Not included by default in Settings'}
+        />
+        <SelectField
+          label="How they booked"
+          value={source}
+          onChange={(e) => setSource(e.target.value as StaySource)}
+          options={STAY_SOURCES.map((x) => ({ value: x, label: STAY_SOURCE_LABEL[x] }))}
+        />
+        <TextArea
+          label="Notes (optional)"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="Late arrival, extra bed, special requests"
+        />
+      </Section>
+
+      <Section title="Price" action={room ? <Badge tone="brand">{nightsLabel(nights)}</Badge> : undefined}>
+        {canDiscount && room ? (
+          <MoneyField
+            label="Price a night"
+            currency={me.currency}
+            value={rate === '' ? listRate : rate}
+            onChange={setRate}
+            hint={`List price ${money(listRate, me.currency)}. A different price is recorded with your name.`}
+            error={errors.nightlyRate}
+          />
+        ) : null}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <span style={{ color: 'var(--text-muted)' }}>
+            {room ? `${money(nightly, me.currency)} × ${nightsLabel(nights)}` : 'Choose a room to see the price'}
+          </span>
+          <strong className="num" style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-xl)' }}>
+            {money(total, me.currency)}
+          </strong>
+        </div>
+        {me.can('money:take_payment') ? (
+          <>
+            <Check
+              label={checkInNow ? 'Take payment now' : 'Take a deposit now'}
+              checked={payNow}
+              onChange={(v) => {
+                setPayNow(v);
+                if (v && payAmount === '') setPayAmount(checkInNow ? total : nightly);
+              }}
+            />
+            {payNow ? (
+              <>
+                <Segmented
+                  label="Payment method"
+                  value={payMethod}
+                  onChange={setPayMethod}
+                  options={settings.paymentMethods.map((m) => ({ value: m, label: PAYMENT_METHOD_LABEL[m] }))}
+                />
+                <MoneyField
+                  label="Amount received"
+                  currency={me.currency}
+                  value={payAmount}
+                  onChange={setPayAmount}
+                  error={errors.payment}
+                />
+              </>
+            ) : null}
+          </>
+        ) : null}
+        {daysBetween(today, arrival) < 0 ? <Banner tone="warn">The arrival day is in the past.</Banner> : null}
+      </Section>
+    </Panel>
+  );
+}

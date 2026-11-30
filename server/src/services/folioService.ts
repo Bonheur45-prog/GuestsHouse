@@ -1,5 +1,6 @@
 import {
   newId,
+  shortDay,
   type ChargeKind,
   type ChargeView,
   type FolioView,
@@ -223,7 +224,7 @@ export async function postDueNights(tx: Tx, actor: Actor, stay: StayRow, upTo: s
     const day = (await isDayClosed(tx, stay.propertyId, night)) ? fallbackDay : night;
     await addChargeLine(tx, actor, stay, {
       kind: 'room',
-      description: `Room ${room?.number ?? ''}, night of ${night}${stay.breakfastIncluded ? ', breakfast included' : ''}`,
+      description: `Room ${room?.number ?? ''}, night of ${shortDay(night)}${stay.breakfastIncluded ? ', with breakfast' : ''}`,
       quantity: 1,
       unitPrice: stay.nightlyRate,
       night,

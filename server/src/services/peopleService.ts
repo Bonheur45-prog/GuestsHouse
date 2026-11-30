@@ -220,15 +220,13 @@ export async function listRoles(tx: Tx, actor: Actor): Promise<RoleView[]> {
 export async function createRole(tx: Tx, actor: Actor, body: z.infer<typeof roleBody>): Promise<RoleView[]> {
   assertCan(actor, 'admin:roles');
   const id = newId();
-  await tx
-    .insert(t.roles)
-    .values({
-      id,
-      companyId: actor.companyId,
-      name: body.name,
-      description: body.description ?? null,
-      permissions: [...new Set(body.permissions)],
-    });
+  await tx.insert(t.roles).values({
+    id,
+    companyId: actor.companyId,
+    name: body.name,
+    description: body.description ?? null,
+    permissions: [...new Set(body.permissions)],
+  });
   await audit(tx, actor, {
     action: 'role.created',
     entity: 'role',

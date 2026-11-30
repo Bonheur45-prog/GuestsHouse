@@ -1,0 +1,79 @@
+/*
+ * Design tokens. Every colour, space, radius and shadow in the app comes from here.
+ *
+ * The palette comes from where the product was born: Lake Kivu's water (the action colour),
+ * the dark volcanic basalt of its shore (ink and the navigation rail), and the ochre of
+ * imigongo panels (attention: arrivals, money owed). Type: Bricolage Grotesque for room
+ * numbers and headings, Atkinson Hyperlegible for everything people read at the desk,
+ * chosen to stay legible on small, dim phone screens.
+ */
+:root {
+  --ink: #16232a;
+  --ink-raised: #213640;
+  --ink-line: #2d4651;
+  --on-ink: #f4f6f5;
+  --on-ink-muted: #9fb4b8;
+
+  --brand: #1d6b70;
+  --brand-strong: #15555a;
+  --brand-soft: #e1efee;
+  --brand-contrast: #ffffff;
+
+  --ochre: #a96a08;
+  --ochre-strong: #8a5503;
+  --ochre-soft: #fbf0d9;
+
+  --leaf: #2b7247;
+  --leaf-soft: #e2f1e7;
+
+  --danger: #b3261e;
+  --danger-soft: #fbe9e7;
+
+  --bg: #f4f6f5;
+  --surface: #ffffff;
+  --surface-sunk: #eef2f1;
+  --line: #dce2e1;
+  --line-strong: #bfc9c8;
+  --text: #16232a;
+  --text-muted: #566a70;
+  --text-faint: #7b8d92;
+
+  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-md: 1rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Small for controls, larger for panels: the radius says how big a thing is. */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --shadow-panel: 0 24px 48px -12px rgb(22 35 42 / 0.28), 0 2px 6px rgb(22 35 42 / 0.08);
+  --shadow-raised: 0 1px 2px rgb(22 35 42 / 0.08), 0 4px 12px -4px rgb(22 35 42 / 0.12);
+  --focus: 0 0 0 3px rgb(29 107 112 / 0.35);
+
+  --control: 44px;
+  --rail: 232px;
+  --panel: 460px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Charts: one lake blue for single-series bars (validated: chroma and contrast on white). */
+  --chart-1: #0b7fa0;
+  --chart-grid: #e8eded;
+}

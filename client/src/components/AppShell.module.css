@@ -1,0 +1,219 @@
+.shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+}
+.rail {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  background: var(--ink);
+  color: var(--on-ink);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-5) var(--space-3);
+  gap: var(--space-5);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-2);
+}
+.brandMark {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+.brandText {
+  display: grid;
+  min-width: 0;
+}
+.brandName {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-lg);
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.brandSub {
+  color: var(--on-ink-muted);
+  font-size: var(--text-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.propertySelect {
+  width: 100%;
+  min-height: var(--control);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--ink-line);
+  background: var(--ink-raised);
+  color: var(--on-ink);
+  padding: 0 var(--space-3);
+  font-weight: 700;
+}
+.nav {
+  display: grid;
+  gap: 2px;
+}
+.navLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--on-ink-muted);
+  text-decoration: none;
+  font-weight: 700;
+}
+.navLink:hover {
+  color: var(--on-ink);
+  background: var(--ink-raised);
+}
+.navLink[aria-current='page'] {
+  color: var(--on-ink);
+  background: var(--ink-raised);
+  box-shadow: inset 3px 0 0 var(--brand-soft);
+}
+.railFoot {
+  margin-top: auto;
+  display: grid;
+  gap: var(--space-2);
+}
+.user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 0;
+  color: var(--on-ink);
+  cursor: pointer;
+  text-align: left;
+  min-height: var(--control);
+  width: 100%;
+}
+.user:hover {
+  background: var(--ink-raised);
+}
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--brand);
+  display: grid;
+  place-items: center;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  flex: none;
+}
+.main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.topbar {
+  display: none;
+}
+.tabs {
+  display: none;
+}
+.sync {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 0;
+  font-weight: 700;
+  font-size: var(--text-xs);
+  cursor: pointer;
+  background: var(--ink-raised);
+  color: var(--on-ink-muted);
+}
+.syncDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--leaf-soft);
+}
+.sync_waiting .syncDot {
+  background: var(--ochre-soft);
+}
+.sync_attention {
+  background: var(--ochre);
+  color: var(--brand-contrast);
+}
+.sync_attention .syncDot {
+  background: var(--brand-contrast);
+}
+.sync_offline .syncDot {
+  background: var(--on-ink-muted);
+}
+.offlineBar {
+  background: var(--ochre-soft);
+  color: var(--ochre-strong);
+  padding: var(--space-2) var(--space-5);
+  font-weight: 700;
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 900px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rail {
+    display: none;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: calc(var(--space-2) + env(safe-area-inset-top)) var(--space-4) var(--space-2);
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .topbar .propertySelect {
+    flex: 1;
+    min-width: 0;
+  }
+  .main {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+  .tabs {
+    position: fixed;
+    z-index: 30;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tab {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    min-height: 64px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+  .tab[aria-current='page'] {
+    color: var(--brand-strong);
+  }
+}
