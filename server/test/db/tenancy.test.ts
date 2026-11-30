@@ -1,0 +1,137 @@
+import type { StayDetail } from '@gh/contracts';
+import pg from 'pg';
+import { describe, expect, it } from 'vitest';
+import { inCompany, t } from '../../src/data';
+import { addDays, api, newCompany, newId, openShift, today, withRooms } from './helpers';
+
+/**
+ * BUILD RULE: COMPANIES NEVER SEE EACH OTHER.
+ * Every table with a company_id is protected by row-level security, and every one is
+ * tested by reading it as another company.
+ */
+
+async function adminQuery<T extends pg.QueryResultRow>(sql: string): Promise<T[]> {
+  const client = new pg.Client({ connectionString: process.env.TEST_ADMIN_DB_URL });
+  await client.connect();
+  try {
+    return (await client.query<T>(sql)).rows;
+  } finally {
+    await client.end();
+  }
+}
+
+describe('tenancy', () => {
+  it('protects every company table with forced row-level security and a policy', async () => {
+    const tables = await adminQuery<{ relname: string; rls: boolean; forced: boolean; policies: number }>(`
+      select c.relname, c.relrowsecurity as rls, c.relforcerowsecurity as forced,
+        (select count(*)::int from pg_policy p where p.polrelid = c.oid) as policies
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'r'
+        and (exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'company_id' and not a.attisdropped)
+             or c.relname = 'companies')`);
+    expect(tables.length).toBeGreaterThan(20);
+    for (const table of tables) {
+      expect({ table: table.relname, rls: table.rls, forced: table.forced, policy: table.policies > 0 }).toEqual({
+        table: table.relname,
+        rls: true,
+        forced: true,
+        policy: true,
+      });
+    }
+  });
+
+  it('shows another company nothing, table by table', async () => {
+    const a = await newCompany('Alpha');
+    const b = await newCompany('Beta');
+    const property = await withRooms(a, 2);
+    const day = await today(a);
+    const stayId = newId();
+    await api(a.token).post('/api/stays', {
+      id: stayId,
+      roomId: property.rooms[0]!.id,
+      guest: { fullName: 'A guest', idNumber: '1' },
+      arrival: day,
+      departure: addDays(day, 1),
+      checkInNow: true,
+    });
+    await openShift(a);
+    await api(a.token).post('/api/payments', { id: newId(), stayId, method: 'cash', amount: 1000 });
+    await api(a.token).post('/api/expenses', {
+      id: newId(),
+      propertyId: a.propertyId,
+      category: 'cleaning',
+      description: 'Soap',
+      amount: 2000,
+      method: 'cash',
+    });
+    const cat = await api(a.token).post('/api/restaurant/menu/categories', { name: 'Mains' });
+    await api(a.token).post('/api/restaurant/menu/items', {
+      categoryId: cat.body.categories[0].id,
+      name: 'Brochette',
+      price: 3000,
+    });
+
+    // Every company table, read inside company B: none of A's rows.
+    const companyB = b.session.company!.id;
+    const companyA = a.session.company!.id;
+    const tables = Object.entries(t).filter(([, table]) => typeof table === 'object' && table && 'companyId' in table);
+    expect(tables.length).toBeGreaterThan(20);
+    await inCompany(companyB, async (tx) => {
+      for (const [name, table] of tables) {
+        const rows = (await tx.select().from(table as typeof t.stays)) as { companyId: string }[];
+        expect({ name, foreign: rows.filter((r) => r.companyId === companyA).length }).toEqual({ name, foreign: 0 });
+      }
+    });
+    // And inside company A, they are there.
+    await inCompany(companyA, async (tx) => {
+      expect((await tx.select().from(t.stays)).length).toBe(1);
+      expect((await tx.select().from(t.journalLines)).length).toBeGreaterThan(0);
+    });
+
+    // Through the API, A's stay does not exist for B.
+    const peek = await api(b.token).get(`/api/stays/${stayId}`);
+    expect(peek.status).toBe(404);
+    const board = await api(b.token).get(`/api/frontdesk/board?propertyId=${a.propertyId}`);
+    expect(board.status).toBe(404);
+    const pay = await api(b.token).post('/api/payments', { id: newId(), stayId, method: 'mtn_momo', amount: 1 });
+    expect(pay.status).toBe(404);
+  });
+
+  it('refuses to write a row for another company even if the code tried', async () => {
+    const a = await newCompany('Gamma');
+    const b = await newCompany('Delta');
+    await expect(
+      inCompany(b.session.company!.id, (tx) =>
+        tx.insert(t.guests).values({ id: newId(), companyId: a.session.company!.id, fullName: 'Smuggled' }),
+      ),
+    ).rejects.toThrow();
+  });
+
+  it('keeps the audit log and the accounts append-only', async () => {
+    const a = await newCompany('Epsilon');
+    await expect(
+      inCompany(a.session.company!.id, (tx) => tx.update(t.auditLog).set({ summary: 'changed' })),
+    ).rejects.toThrow();
+  });
+
+  it('never sends an ID number to someone without the right to see it', async () => {
+    const a = await newCompany('Zeta');
+    const property = await withRooms(a, 1);
+    const day = await today(a);
+    const stayId = newId();
+    await api(a.token).post('/api/stays', {
+      id: stayId,
+      roomId: property.rooms[0]!.id,
+      guest: { fullName: 'Private', idNumber: 'SECRET-123' },
+      arrival: day,
+      departure: addDays(day, 1),
+      checkInNow: true,
+    });
+    const { person } = await import('./helpers');
+    const accountant = await person(a, 'accountant');
+    const seen = (await api(accountant).get(`/api/stays/${stayId}`)).body as StayDetail;
+    expect(seen.guest.idNumber).toBeNull();
+    expect(seen.guest.idNumberHidden).toBe(true);
+    expect(JSON.stringify(seen)).not.toContain('SECRET-123');
+  });
+});

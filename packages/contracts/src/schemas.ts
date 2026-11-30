@@ -1,0 +1,315 @@
+import { z } from 'zod';
+import { UUID_PATTERN } from './ids';
+import {
+  CHARGE_KINDS,
+  EXPENSE_CATEGORIES,
+  ID_TYPES,
+  MANUAL_CHARGE_KINDS,
+  MENU_STATIONS,
+  ORDER_SERVICES,
+  ROOM_STATUSES,
+  STAY_SOURCES,
+} from './domain';
+import { MODULES } from './modules';
+import { ALL_PERMISSIONS, type Permission } from './permissions';
+import { PAYMENT_METHODS, propertySettingsSchema, settingsPatchSchema } from './settings';
+
+/**
+ * The shape of every request body. The server checks each body with these before using
+ * it; screens use the same ones to check forms before sending. Unknown fields are refused.
+ */
+
+export const id = z.string().regex(UUID_PATTERN, 'Not a valid id');
+export const calendarDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12-01');
+export const amount = z.number().int('Use a whole number').min(1, 'Must be more than 0').max(1_000_000_000);
+export const amountOrZero = z.number().int('Use a whole number').min(0).max(1_000_000_000);
+const name = (max = 120) => z.string().trim().min(1, 'Required').max(max);
+const optionalText = (max = 300) => z.string().trim().max(max).optional();
+const reason = z.string().trim().min(3, 'Say why, in a few words').max(300);
+export const email = z.string().trim().toLowerCase().email('Not a valid email').max(200);
+export const password = z.string().min(8, 'At least 8 characters').max(200);
+const phone = z
+  .string()
+  .trim()
+  .max(30)
+  .regex(/^[+0-9 ()-]*$/, 'Use only digits, spaces and +')
+  .optional();
+
+// ---------------------------------------------------------------- auth
+
+export const registerBody = z.strictObject({
+  companyName: name(),
+  propertyName: name(),
+  ownerName: name(),
+  email,
+  phone,
+  password,
+});
+
+export const loginBody = z.strictObject({ email, password: z.string().min(1).max(200) });
+
+export const changePasswordBody = z.strictObject({
+  currentPassword: z.string().min(1).max(200),
+  newPassword: password,
+});
+
+// ---------------------------------------------------------------- settings and modules
+
+export const settingsBody = z.strictObject({
+  name: name().optional(),
+  settings: settingsPatchSchema.optional(),
+});
+
+export const moduleSwitchBody = z.strictObject({ module: z.enum(MODULES), on: z.boolean() });
+
+// ---------------------------------------------------------------- properties and rooms
+
+export const propertyBody = z.strictObject({
+  id: id.optional(),
+  name: name(),
+  address: optionalText(),
+  phone,
+  settings: propertySettingsSchema.optional(),
+});
+export const propertyPatchBody = propertyBody.omit({ id: true }).partial().strict();
+
+export const buildingBody = z.strictObject({ id: id.optional(), propertyId: id, name: name(60) });
+export const buildingPatchBody = z.strictObject({
+  name: name(60).optional(),
+  sortOrder: z.number().int().min(0).max(999).optional(),
+});
+
+export const wingBody = z.strictObject({ id: id.optional(), buildingId: id, name: name(60) });
+export const wingPatchBody = z.strictObject({ name: name(60) });
+
+export const roomTypeBody = z.strictObject({
+  id: id.optional(),
+  propertyId: id,
+  name: name(60),
+  nightlyRate: amount,
+  maxGuests: z.number().int().min(1).max(20).default(2),
+  description: optionalText(),
+});
+// Patch shapes are written out: a partial of a shape with defaults would fill them in.
+export const roomTypePatchBody = z.strictObject({
+  name: name(60).optional(),
+  nightlyRate: amount.optional(),
+  maxGuests: z.number().int().min(1).max(20).optional(),
+  description: optionalText(),
+});
+
+/** Adds one room, or a run of rooms such as 101 to 110. */
+export const roomsBody = z
+  .strictObject({
+    buildingId: id,
+    wingId: id.nullable().optional(),
+    roomTypeId: id,
+    floor: z.number().int().min(-5).max(200).optional(),
+    number: z.string().trim().min(1).max(12).optional(),
+    from: z.number().int().min(0).max(99999).optional(),
+    to: z.number().int().min(0).max(99999).optional(),
+  })
+  .refine(
+    (b) =>
+      b.number !== undefined || (b.from !== undefined && b.to !== undefined && b.to >= b.from && b.to - b.from < 200),
+    {
+      message: 'Give a room number, or a range of at most 200 rooms',
+    },
+  );
+
+export const roomPatchBody = z.strictObject({
+  number: z.string().trim().min(1).max(12).optional(),
+  roomTypeId: id.optional(),
+  wingId: id.nullable().optional(),
+  buildingId: id.optional(),
+  floor: z.number().int().min(-5).max(200).nullable().optional(),
+  notes: optionalText(),
+});
+
+// ---------------------------------------------------------------- people and roles
+
+export const personBody = z.strictObject({
+  name: name(),
+  email,
+  phone,
+  /** A first password the person changes after logging in. */
+  password,
+  roles: z
+    .array(z.strictObject({ roleId: id, propertyId: id.nullable() }))
+    .min(1, 'Give at least one role')
+    .max(20),
+});
+export const personPatchBody = z.strictObject({
+  name: name().optional(),
+  phone,
+  status: z.enum(['active', 'suspended']).optional(),
+  roles: personBody.shape.roles.optional(),
+});
+export const resetPasswordBody = z.strictObject({ password });
+
+export const roleBody = z.strictObject({
+  name: name(60),
+  description: optionalText(),
+  permissions: z.array(z.enum(ALL_PERMISSIONS as [Permission, ...Permission[]])).max(ALL_PERMISSIONS.length),
+});
+export const rolePatchBody = z.strictObject({
+  name: name(60).optional(),
+  description: optionalText(),
+  permissions: roleBody.shape.permissions.optional(),
+});
+
+// ---------------------------------------------------------------- guests and stays
+
+export const guestBody = z.strictObject({
+  id: id.optional(),
+  fullName: name(),
+  phone,
+  email: email.optional().or(z.literal('').transform(() => undefined)),
+  idType: z.enum(ID_TYPES).optional(),
+  idNumber: z.string().trim().max(40).optional(),
+  nationality: z.string().trim().max(60).optional(),
+  notes: optionalText(500),
+});
+export const guestPatchBody = guestBody.omit({ id: true }).partial().strict();
+
+export const paymentInline = z.strictObject({
+  id,
+  method: z.enum(PAYMENT_METHODS),
+  amount,
+  reference: optionalText(80),
+});
+
+/** A walk-in check-in or a reservation. The device makes the stay's id. */
+export const stayBody = z.strictObject({
+  id,
+  roomId: id,
+  /** An existing guest, or the details of a new one. */
+  guestId: id.optional(),
+  guest: guestBody.optional(),
+  arrival: calendarDay,
+  departure: calendarDay,
+  adults: z.number().int().min(1).max(20).default(1),
+  children: z.number().int().min(0).max(20).default(0),
+  /** Only with the discount permission; otherwise the room type's rate is used. */
+  nightlyRate: amount.optional(),
+  breakfastIncluded: z.boolean().optional(),
+  source: z.enum(STAY_SOURCES).default('walk_in'),
+  /** True for a guest arriving now; false for a reservation. */
+  checkInNow: z.boolean(),
+  notes: optionalText(500),
+  payment: paymentInline.optional(),
+});
+
+export const extendBody = z.strictObject({ departure: calendarDay });
+export const moveBody = z.strictObject({ roomId: id, reason, keepRate: z.boolean().default(true) });
+export const rateBody = z.strictObject({ nightlyRate: amount, reason });
+export const checkoutBody = z.strictObject({
+  /** Add the late check-out fee from Settings. */
+  lateFee: z.boolean().default(false),
+  /** Let the guest leave owing money. Needs the discount permission. */
+  allowBalance: z.boolean().default(false),
+  reason: reason.optional(),
+});
+export const cancelStayBody = z.strictObject({ reason, noShow: z.boolean().default(false) });
+
+export const chargeBody = z.strictObject({
+  id,
+  kind: z.enum(MANUAL_CHARGE_KINDS as [(typeof CHARGE_KINDS)[number], ...(typeof CHARGE_KINDS)[number][]]),
+  description: name(120),
+  quantity: z.number().int().min(1).max(1000).default(1),
+  unitAmount: amount,
+});
+
+export const voidBody = z.strictObject({ reason });
+
+export const paymentBody = z
+  .strictObject({
+    id,
+    stayId: id.optional(),
+    orderId: id.optional(),
+    method: z.enum(PAYMENT_METHODS),
+    amount,
+    reference: optionalText(80),
+  })
+  .refine((b) => Boolean(b.stayId) !== Boolean(b.orderId), { message: 'Pay a stay or an order, not both' });
+
+// ---------------------------------------------------------------- money
+
+export const openShiftBody = z.strictObject({ id, propertyId: id, openingFloat: amountOrZero });
+export const closeShiftBody = z.strictObject({ countedCash: amountOrZero, note: optionalText(300) });
+
+export const expenseBody = z.strictObject({
+  id,
+  propertyId: id,
+  category: z.enum(EXPENSE_CATEGORIES),
+  description: name(200),
+  amount,
+  method: z.enum(PAYMENT_METHODS),
+  day: calendarDay.optional(),
+});
+
+export const closeDayBody = z.strictObject({ propertyId: id, day: calendarDay, note: optionalText(300) });
+
+// ---------------------------------------------------------------- restaurant
+
+export const menuCategoryBody = z.strictObject({
+  id: id.optional(),
+  name: name(60),
+  sortOrder: z.number().int().min(0).max(999).optional(),
+});
+export const menuItemBody = z.strictObject({
+  id: id.optional(),
+  categoryId: id,
+  name: name(80),
+  description: optionalText(200),
+  price: amount,
+  station: z.enum(MENU_STATIONS).default('kitchen'),
+  kind: z.enum(['food', 'drink']).default('food'),
+  available: z.boolean().default(true),
+});
+export const menuItemPatchBody = z.strictObject({
+  categoryId: id.optional(),
+  name: name(80).optional(),
+  description: optionalText(200),
+  price: amount.optional(),
+  station: z.enum(MENU_STATIONS).optional(),
+  kind: z.enum(['food', 'drink']).optional(),
+  available: z.boolean().optional(),
+});
+
+export const orderLineInput = z.strictObject({
+  id,
+  menuItemId: id,
+  quantity: z.number().int().min(1).max(100),
+  note: optionalText(120),
+});
+
+export const orderBody = z.strictObject({
+  id,
+  propertyId: id,
+  service: z.enum(ORDER_SERVICES),
+  stayId: id.optional(),
+  tableLabel: z.string().trim().max(30).optional(),
+  lines: z.array(orderLineInput).min(1).max(60),
+  sendToKitchen: z.boolean().default(true),
+});
+
+export const orderAddBody = z.strictObject({
+  lines: z.array(orderLineInput).min(1).max(60),
+  sendToKitchen: z.boolean().default(true),
+});
+export const orderLineStatusBody = z.strictObject({ status: z.enum(['ready', 'served']) });
+export const orderChargeBody = z.strictObject({ stayId: id });
+
+// ---------------------------------------------------------------- housekeeping
+
+export const housekeepingBody = z.strictObject({ status: z.enum(ROOM_STATUSES), note: optionalText(200) });
+
+// ---------------------------------------------------------------- platform
+
+export const platformCompanyPatchBody = z.strictObject({
+  status: z.enum(['trial', 'active', 'suspended']).optional(),
+  planModules: z.array(z.enum(MODULES)).optional(),
+  trialEndsAt: calendarDay.optional(),
+  plan: z.string().trim().max(40).optional(),
+});

@@ -1,0 +1,196 @@
+import { canSomewhere, type Permission } from '@gh/contracts';
+import { Bed, Broom, ChartLineUp, ForkKnife, GearSix, SignOut, type Icon } from '@phosphor-icons/react';
+import { useState, type ReactNode } from 'react';
+import { NavLink } from 'react-router-dom';
+import { initials } from '../lib/format';
+import { useMe } from '../lib/session';
+import { OutboxPanel } from './OutboxPanel';
+import { Dialog } from './Panel';
+import { Button } from './ui';
+import s from './AppShell.module.css';
+
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: Icon;
+  any: Permission[];
+}
+
+export const NAV: NavItem[] = [
+  { to: '/', label: 'Front desk', icon: Bed, any: ['frontdesk:view'] },
+  {
+    to: '/restaurant',
+    label: 'Restaurant',
+    icon: ForkKnife,
+    any: ['restaurant:order', 'restaurant:kitchen', 'restaurant:menu'],
+  },
+  { to: '/housekeeping', label: 'Housekeeping', icon: Broom, any: ['housekeeping:view'] },
+  {
+    to: '/money',
+    label: 'Money',
+    icon: ChartLineUp,
+    any: ['money:take_payment', 'money:shift', 'money:shifts_all', 'money:expenses', 'money:reports'],
+  },
+  {
+    to: '/settings',
+    label: 'Settings',
+    icon: GearSix,
+    any: ['admin:settings', 'admin:properties', 'admin:people', 'admin:roles', 'admin:audit', 'restaurant:menu'],
+  },
+];
+
+export function Mark({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 64 64" aria-hidden>
+      <rect width="64" height="64" rx="14" fill="var(--brand)" />
+      <path d="M20 12h24a4 4 0 0 1 4 4v26l-16 10-16-10V16a4 4 0 0 1 4-4z" fill="var(--on-ink)" />
+      <circle cx="32" cy="22" r="4" fill="var(--brand)" />
+      <path d="M24 34h16v4H24z" fill="var(--ink)" />
+    </svg>
+  );
+}
+
+function SyncButton({ onOpen, dark }: { onOpen: () => void; dark?: boolean }) {
+  const me = useMe();
+  const attention = me.outbox.filter((i) => i.status === 'attention').length;
+  const waiting = me.outbox.length - attention;
+  const tone = attention ? 'attention' : me.offline ? 'offline' : waiting ? 'waiting' : 'ok';
+  const text = attention
+    ? `${attention} need${attention === 1 ? 's' : ''} attention`
+    : waiting
+      ? `${waiting} waiting to send`
+      : me.offline
+        ? 'Offline'
+        : 'All saved';
+  return (
+    <button
+      type="button"
+      className={`${s.sync} ${s[`sync_${tone}`] ?? ''}`}
+      onClick={onOpen}
+      style={dark ? undefined : undefined}
+    >
+      <span className={s.syncDot} aria-hidden />
+      {text}
+    </button>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const me = useMe();
+  const [outboxOpen, setOutboxOpen] = useState(false);
+  const [leaving, setLeaving] = useState<number | null>(null);
+  const items = NAV.filter((n) => n.any.some((p) => canSomewhere(me.view.access, p)));
+
+  const logout = async (force = false) => {
+    const res = await me.logout(force);
+    if (!res.ok) setLeaving(res.waiting);
+  };
+
+  const propertyPicker =
+    me.view.properties.length > 1 ? (
+      <select
+        className={s.propertySelect}
+        value={me.propertyId ?? ''}
+        onChange={(e) => me.setPropertyId(e.target.value)}
+        aria-label="Property"
+      >
+        {me.view.properties.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}
+          </option>
+        ))}
+      </select>
+    ) : null;
+
+  return (
+    <div className={s.shell}>
+      <aside className={s.rail}>
+        <div className={s.brand}>
+          <Mark className={s.brandMark} />
+          <div className={s.brandText}>
+            <span className={s.brandName}>{me.view.company?.name ?? 'GuestsHouse'}</span>
+            <span className={s.brandSub}>
+              {me.view.properties.length > 1 ? `${me.view.properties.length} properties` : (me.property?.name ?? '')}
+            </span>
+          </div>
+        </div>
+        {propertyPicker}
+        <nav className={s.nav} aria-label="Main">
+          {items.map(({ to, label, icon: Icon }) => (
+            <NavLink key={to} to={to} end={to === '/'} className={s.navLink}>
+              <Icon size={22} weight="duotone" aria-hidden />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className={s.railFoot}>
+          <SyncButton onOpen={() => setOutboxOpen(true)} dark />
+          <button type="button" className={s.user} onClick={() => void logout()}>
+            <span className={s.avatar}>{initials(me.view.user.name)}</span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontWeight: 700 }}>{me.view.user.name}</span>
+              <span style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--on-ink-muted)' }}>
+                Log out
+              </span>
+            </span>
+            <SignOut size={18} aria-hidden />
+          </button>
+        </div>
+      </aside>
+      <div className={s.main}>
+        <header className={s.topbar}>
+          <Mark className={s.brandMark} />
+          {propertyPicker ?? (
+            <span className={s.brandName} style={{ flex: 1 }}>
+              {me.property?.name ?? me.view.company?.name}
+            </span>
+          )}
+          <SyncButton onOpen={() => setOutboxOpen(true)} />
+          <Button
+            variant="ghost"
+            iconOnly
+            icon={<SignOut size={20} color="var(--on-ink)" />}
+            onClick={() => void logout()}
+          >
+            Log out
+          </Button>
+        </header>
+        {me.offline ? (
+          <div className={s.offlineBar} role="status">
+            No connection. Check-ins, bills, payments and orders are saved on this device and sent when the connection
+            returns.
+          </div>
+        ) : null}
+        {children}
+      </div>
+      <nav className={s.tabs} aria-label="Main">
+        {items.map(({ to, label, icon: Icon }) => (
+          <NavLink key={to} to={to} end={to === '/'} className={s.tab}>
+            <Icon size={24} weight="duotone" aria-hidden />
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+      {outboxOpen ? <OutboxPanel onClose={() => setOutboxOpen(false)} /> : null}
+      {leaving !== null ? (
+        <Dialog
+          title="Some work has not been sent yet"
+          onClose={() => setLeaving(null)}
+          actions={
+            <>
+              <Button onClick={() => setLeaving(null)}>Stay logged in</Button>
+              <Button variant="danger" onClick={() => void logout(true)}>
+                Log out and lose it
+              </Button>
+            </>
+          }
+        >
+          <p>
+            {leaving} action{leaving === 1 ? ' is' : 's are'} saved only on this device. Stay logged in until the
+            connection returns and they are sent, or they will be lost.
+          </p>
+        </Dialog>
+      ) : null}
+    </div>
+  );
+}

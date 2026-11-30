@@ -1,0 +1,55 @@
+/**
+ * Error codes. The server answers every failure with `{ error, code }`; `error` is written
+ * for people and shown as it is. New codes go at the end.
+ */
+export const ERROR = {
+  bad_request: { status: 400, message: 'Some details are missing or not valid.' },
+  not_logged_in: { status: 401, message: 'Please log in again.' },
+  login_failed: { status: 401, message: 'That email and password do not match.' },
+  account_suspended: { status: 403, message: 'This account is suspended. Ask your manager.' },
+  company_suspended: { status: 403, message: 'This company is suspended. Contact support.' },
+  forbidden: { status: 403, message: 'You are not allowed to do this.' },
+  module_off: { status: 403, message: 'This part of the app is switched off for your company.' },
+  not_found: { status: 404, message: 'That was not found. It may have been removed.' },
+  email_taken: { status: 409, message: 'An account with this email already exists.' },
+  conflict: { status: 409, message: 'This was changed by someone else. Refresh and try again.' },
+  in_progress: { status: 409, message: 'This is already being saved. Wait a moment.' },
+  idempotency_reused: { status: 422, message: 'This request key was already used for something else.' },
+  room_taken: { status: 409, message: 'That room is already taken for those dates.' },
+  room_out_of_order: { status: 409, message: 'That room is out of order.' },
+  room_number_taken: { status: 409, message: 'Another room in this property already has that number.' },
+  stay_wrong_status: { status: 409, message: 'This stay can not do that in its current state.' },
+  balance_due: { status: 409, message: 'The guest still owes money. Take the payment first.' },
+  overpayment: { status: 409, message: 'That is more than the bill. Check the amount.' },
+  shift_required: { status: 409, message: 'Open your cash shift before taking cash.' },
+  shift_already_open: { status: 409, message: 'You already have an open cash shift.' },
+  shift_closed: { status: 409, message: 'This cash shift is already closed.' },
+  day_closed: { status: 409, message: 'That business day is closed. Use today instead.' },
+  already_voided: { status: 409, message: 'This was already cancelled.' },
+  owner_role_locked: { status: 409, message: 'The Owner role can not be changed or removed.' },
+  last_owner: { status: 409, message: 'The company must keep at least one active owner.' },
+  role_in_use: { status: 409, message: 'People still hold this role. Take it from them first.' },
+  guest_id_required: { status: 400, message: "Enter the guest's ID document number." },
+  meals_in_rooms_off: { status: 409, message: 'Meals in rooms are switched off in Settings.' },
+  charge_to_room_off: { status: 409, message: 'Charging meals to a room is switched off in Settings.' },
+  payment_method_off: { status: 400, message: 'That payment method is not accepted. Check Settings.' },
+  order_empty: { status: 409, message: 'Add something to the order first.' },
+  order_closed: { status: 409, message: 'This order is already closed.' },
+  too_many_attempts: { status: 429, message: 'Too many tries. Wait a few minutes and try again.' },
+  origin_refused: { status: 403, message: 'This address is not allowed to use the app.' },
+  server_error: { status: 500, message: 'Something went wrong on our side. Try again.' },
+  property_has_stays: { status: 409, message: 'Guests are staying here. Check them out first.' },
+  deposit_required: {
+    status: 409,
+    message: 'This guesthouse takes a deposit before check-in. Take the payment with the check-in.',
+  },
+} as const;
+
+export type ErrorCode = keyof typeof ERROR;
+
+export interface ApiErrorBody {
+  error: string;
+  code: ErrorCode;
+  /** For a bad request: which field was wrong, and why, in plain words. */
+  fields?: Record<string, string>;
+}

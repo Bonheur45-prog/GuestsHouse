@@ -1,0 +1,133 @@
+import { z } from 'zod';
+
+/**
+ * Company settings. Every company has its own, and every value has a default, so a new
+ * company works on its first day. A property may override the values in
+ * PROPERTY_OVERRIDABLE (for example a different check-out time in another town).
+ *
+ * Settings are read through `effectiveSettings(company, property)`; never read the raw
+ * JSON in a screen or a service.
+ */
+
+export const PAYMENT_METHODS = ['cash', 'mtn_momo', 'airtel_money', 'card', 'bank'] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
+  cash: 'Cash',
+  mtn_momo: 'MTN MoMo',
+  airtel_money: 'Airtel Money',
+  card: 'Card',
+  bank: 'Bank transfer',
+};
+
+export const ROOM_SERVICE_FEE_KINDS = ['none', 'fixed', 'percent'] as const;
+export type RoomServiceFeeKind = (typeof ROOM_SERVICE_FEE_KINDS)[number];
+
+const timeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time like 11:00');
+const money = z.number().int().min(0).max(100_000_000);
+
+export const settingsSchema = z.object({
+  // Stays
+  checkInTime: timeOfDay.default('14:00'),
+  checkOutTime: timeOfDay.default('11:00'),
+  /** Minutes after check-out time before the late check-out fee applies. */
+  lateCheckoutGraceMinutes: z.number().int().min(0).max(720).default(60),
+  /** Fee for a late check-out, in whole currency units. 0 means no fee. */
+  lateCheckoutFee: money.default(0),
+  /** Whether a guest must give an ID document number to check in. */
+  requireGuestId: z.boolean().default(true),
+  /** Whether a deposit must be paid before check-in, and how much of the first night. */
+  depositRequired: z.boolean().default(false),
+  depositPercent: z.number().int().min(1).max(100).default(100),
+
+  // Meals
+  /** Whether the room price includes breakfast unless the stay says otherwise. */
+  breakfastIncluded: z.boolean().default(true),
+  /** Whether guests may order meals to be served in their room. */
+  mealsInRooms: z.boolean().default(true),
+  roomServiceFeeKind: z.enum(ROOM_SERVICE_FEE_KINDS).default('none'),
+  /** A fixed amount, or a percent when the kind is "percent". */
+  roomServiceFee: z.number().int().min(0).max(10_000_000).default(0),
+  /** Whether a meal may be charged to a guest's room bill instead of paid at once. */
+  chargeMealsToRoom: z.boolean().default(true),
+
+  // Money
+  paymentMethods: z.array(z.enum(PAYMENT_METHODS)).min(1).default(['cash', 'mtn_momo', 'airtel_money']),
+  /** Whether each cashier opens and closes a cash shift and hands the cash over. */
+  cashShifts: z.boolean().default(true),
+  /** A difference in counted cash above this is flagged for the owner. */
+  cashDifferenceAlert: money.default(1000),
+
+  // Devices
+  /** How long a device may keep working with no connection before it must reconnect. */
+  offlineMaxHours: z.number().int().min(1).max(168).default(72),
+
+  // Receipts
+  receiptHeader: z.string().max(300).default(''),
+  receiptFooter: z.string().max(300).default('Thank you for staying with us.'),
+
+  // Tax (only used when the Tax module is on)
+  vatRatePercent: z.number().min(0).max(50).default(18),
+  pricesIncludeVat: z.boolean().default(true),
+  taxNumber: z.string().max(40).default(''),
+});
+
+export type Settings = z.infer<typeof settingsSchema>;
+
+/**
+ * The same fields with no defaults, each optional. (A partial of the schema above would
+ * fill in every default, and a change of one setting would reset all the others.)
+ */
+const bareShape = Object.fromEntries(
+  Object.entries(settingsSchema.shape).map(([key, field]) => [
+    key,
+    (field as unknown as { unwrap(): z.ZodType }).unwrap().optional(),
+  ]),
+) as {
+  [K in keyof typeof settingsSchema.shape]: z.ZodOptional<ReturnType<(typeof settingsSchema.shape)[K]['unwrap']>>;
+};
+
+/** What an owner sends to change settings: any subset of them. */
+export const settingsPatchSchema = z.strictObject(bareShape);
+export type SettingsPatch = z.infer<typeof settingsPatchSchema>;
+
+export const PROPERTY_OVERRIDABLE = [
+  'checkInTime',
+  'checkOutTime',
+  'lateCheckoutGraceMinutes',
+  'lateCheckoutFee',
+  'breakfastIncluded',
+  'mealsInRooms',
+  'roomServiceFeeKind',
+  'roomServiceFee',
+  'receiptHeader',
+  'receiptFooter',
+] as const satisfies readonly (keyof Settings)[];
+
+export type PropertyOverridable = (typeof PROPERTY_OVERRIDABLE)[number];
+
+export const propertySettingsSchema = settingsPatchSchema.pick(
+  Object.fromEntries(PROPERTY_OVERRIDABLE.map((k) => [k, true])) as { [K in PropertyOverridable]: true },
+);
+export type PropertySettings = z.infer<typeof propertySettingsSchema>;
+
+/** Fills in every default. Unknown or broken stored values fall back to the default. */
+export function readSettings(stored: unknown): Settings {
+  const parsed = settingsSchema.safeParse(stored ?? {});
+  if (parsed.success) return parsed.data;
+  // Keep every stored value that is still valid; default the rest.
+  const base = settingsSchema.parse({});
+  const raw = (typeof stored === 'object' && stored !== null ? stored : {}) as Record<string, unknown>;
+  const out: Record<string, unknown> = { ...base };
+  for (const key of Object.keys(base) as (keyof Settings)[]) {
+    const one = settingsSchema.shape[key].safeParse(raw[key]);
+    if (one.success && raw[key] !== undefined) out[key] = one.data;
+  }
+  return out as Settings;
+}
+
+/** The settings that apply at one property: the company's, with the property's overrides. */
+export function effectiveSettings(companyStored: unknown, propertyStored: unknown): Settings {
+  const company = readSettings(companyStored);
+  const overrides = propertySettingsSchema.safeParse(propertyStored ?? {});
+  return overrides.success ? { ...company, ...overrides.data } : company;
+}

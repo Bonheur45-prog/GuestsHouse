@@ -1,0 +1,121 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(22 35 42 / 0.36);
+  z-index: 40;
+  animation: fade 160ms var(--ease);
+}
+.panel {
+  position: fixed;
+  z-index: 41;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(var(--panel), 100vw);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  flex-direction: column;
+  animation: slide 220ms var(--ease);
+}
+.wide {
+  width: min(720px, 100vw);
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.headText {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.title {
+  font-size: var(--text-xl);
+}
+.subtitle {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-5);
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+}
+.foot {
+  padding: var(--space-4) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  background: var(--surface);
+}
+.foot > * {
+  flex: 1 1 auto;
+}
+.dialog {
+  position: fixed;
+  z-index: 51;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-panel);
+  padding: var(--space-6);
+  display: grid;
+  gap: var(--space-4);
+  animation: pop 180ms var(--ease);
+}
+.dialogBackdrop {
+  composes: backdrop;
+  z-index: 50;
+}
+.dialogActions {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slide {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    transform: translate(-50%, -48%);
+    opacity: 0;
+  }
+}
+@media (max-width: 640px) {
+  .panel {
+    top: auto;
+    height: 94vh;
+    width: 100vw;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    animation-name: rise;
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(32px);
+      opacity: 0;
+    }
+  }
+}

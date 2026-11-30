@@ -1,0 +1,73 @@
+import { changePasswordBody, loginBody, registerBody } from '@gh/contracts';
+import { Router, type Request, type Response } from 'express';
+import { env } from '../config/env';
+import { changePassword, login, logout, refresh, register, sessionView, type IssuedSession } from '../auth/authService';
+import { REFRESH_TOKEN_DAYS } from '../auth/tokens';
+import { AppError } from '../lib/errors';
+import { parse } from '../lib/validate';
+import { authLimit, loginEmailLimit } from '../middleware/rateLimits';
+import { anyUser } from '../middleware/requirePermission';
+import { authOf } from '../middleware/requireAuth';
+
+export const REFRESH_COOKIE = 'gh_refresh';
+
+function setRefreshCookie(res: Response, token: string): void {
+  const secure = env().COOKIE_SECURE;
+  res.cookie(REFRESH_COOKIE, token, {
+    httpOnly: true,
+    secure,
+    // The app and the API may live on different sites, so the cookie must travel across.
+    sameSite: secure ? 'none' : 'lax',
+    path: '/api/auth',
+    maxAge: REFRESH_TOKEN_DAYS * 86_400_000,
+  });
+}
+
+function reply(res: Response, issued: IssuedSession): void {
+  if (issued.refreshToken) setRefreshCookie(res, issued.refreshToken);
+  res.json(issued.view);
+}
+
+function cookieOf(req: Request): string | undefined {
+  const value = (req.cookies as Record<string, unknown> | undefined)?.[REFRESH_COOKIE];
+  return typeof value === 'string' && value.length < 200 ? value : undefined;
+}
+
+/** Public: sign-up, login, refresh, logout. The public list is closed: add nothing here. */
+export function publicAuthRouter(): Router {
+  const router = Router();
+  router.post('/register', authLimit, async (req, res) => {
+    const body = parse(registerBody, req.body);
+    reply(res, await register(body, req.get('user-agent') ?? null));
+  });
+  router.post('/login', authLimit, loginEmailLimit, async (req, res) => {
+    const body = parse(loginBody, req.body);
+    reply(res, await login(body, req.get('user-agent') ?? null));
+  });
+  router.post('/refresh', async (req, res) => {
+    const token = cookieOf(req);
+    if (!token) throw new AppError('not_logged_in');
+    reply(res, await refresh(token));
+  });
+  router.post('/logout', async (req, res) => {
+    await logout(cookieOf(req));
+    res.clearCookie(REFRESH_COOKIE, { path: '/api/auth' });
+    res.json({ ok: true });
+  });
+  return router;
+}
+
+/** Behind login: things a person does to their own account. */
+export function meRouter(): Router {
+  const router = Router();
+  router.get('/session', anyUser(), async (req, res) => {
+    const auth = authOf(req);
+    res.json(await sessionView(auth.userId, auth.companyId, auth.sessionId, auth.isPlatformAdmin));
+  });
+  router.post('/password', anyUser(), async (req, res) => {
+    const body = parse(changePasswordBody, req.body);
+    await changePassword(authOf(req).userId, body.currentPassword, body.newPassword);
+    res.json({ ok: true });
+  });
+  return router;
+}

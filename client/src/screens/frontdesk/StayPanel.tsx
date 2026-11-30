@@ -1,0 +1,802 @@
+import {
+  CHARGE_KIND_LABEL,
+  daysBetween,
+  effectiveSettings,
+  ID_TYPE_LABEL,
+  MANUAL_CHARGE_KINDS,
+  newId,
+  PAYMENT_METHOD_LABEL,
+  STAY_SOURCE_LABEL,
+  STAY_STATUS_LABEL,
+  type ChargeKind,
+  type PropertyView,
+  type StayDetail,
+  type StaySummary,
+} from '@gh/contracts';
+import { Printer, X } from '@phosphor-icons/react';
+import { useState } from 'react';
+import { Dialog, Panel } from '../../components/Panel';
+import { PaymentForm } from '../../components/PaymentForm';
+import { useToast } from '../../components/Toast';
+import {
+  Badge,
+  Banner,
+  Button,
+  Check,
+  Grid2,
+  MoneyField,
+  Row,
+  Rows,
+  Section,
+  Segmented,
+  SelectField,
+  Spinner,
+  TextField,
+} from '../../components/ui';
+import { api, write } from '../../lib/api';
+import { dateTimeLabel, dayLabel, money, nightsLabel } from '../../lib/format';
+import { useMe } from '../../lib/session';
+import { useResource } from '../../lib/useResource';
+import { Receipt } from './Receipt';
+
+type Tab = 'pay' | 'charge' | 'change';
+type Detail = StayDetail & { lateCheckoutDue?: boolean };
+
+/** One stay, start to finish: the bill, payments, extras, changes and check-out. */
+/**
+ * With no connection and no saved copy of this bill, the panel works from what the board
+ * knows, so a guest can still be checked in or out and pay; the server settles it later.
+ */
+function fromSummary(s: StaySummary, currency: string): Detail {
+  return {
+    ...s,
+    guest: {
+      id: s.guestId,
+      fullName: s.guestName,
+      phone: s.guestPhone,
+      email: null,
+      idType: null,
+      idNumber: null,
+      idNumberHidden: false,
+      nationality: null,
+      notes: null,
+    },
+    notes: null,
+    folio: {
+      charges: [],
+      payments: [],
+      totalCharges: Math.max(0, s.balance),
+      totalPaid: 0,
+      balance: s.balance,
+      expectedRoomTotal: 0,
+    },
+    movedFrom: [],
+    currency,
+  };
+}
+
+export function StayPanel({
+  stayId,
+  property,
+  onClose,
+  onChanged,
+  fallback,
+}: {
+  stayId: string;
+  property: PropertyView | null;
+  onClose: () => void;
+  onChanged: () => void;
+  fallback?: StaySummary | null;
+}) {
+  const me = useMe();
+  const toast = useToast();
+  const res = useResource<Detail>(`/api/stays/${stayId}`, { cacheKey: `stay:${stayId}` });
+  const [tab, setTab] = useState<Tab | null>(null);
+  const [dialog, setDialog] = useState<null | 'checkout' | 'cancel' | { voidCharge: string } | { voidPayment: string }>(
+    null,
+  );
+  const [printing, setPrinting] = useState(false);
+  const offlineCopy = !res.data && res.error && fallback ? fromSummary(fallback, me.currency) : null;
+  const stay = res.data ?? offlineCopy;
+
+  const after = (r: { ok: boolean; queued?: boolean; error?: string; data?: unknown }, done: string): string | null => {
+    if (!r.ok) return r.error ?? 'That did not work.';
+    if (r.queued) toast('Saved on this device. It will be sent when the connection returns.', 'queued');
+    else {
+      toast(done);
+      if (r.data) res.setData(r.data as Detail);
+    }
+    onChanged();
+    return null;
+  };
+
+  if (!stay) {
+    return (
+      <Panel title="Stay" onClose={onClose}>
+        {res.error ? <Banner tone="error">{res.error}</Banner> : <Spinner />}
+      </Panel>
+    );
+  }
+
+  const live = stay.status === 'in_house' || stay.status === 'reserved';
+  const nights = daysBetween(stay.arrival, stay.departure);
+  const owed = stay.folio.balance;
+  const stillToCome = stay.folio.expectedRoomTotal;
+  const settings = effectiveSettings(me.view.company?.settings, me.property?.settings);
+  const label = `${stay.guestName}, room ${stay.roomNumber}`;
+  // Open on what is most likely next: payment while money is owed, otherwise extras.
+  const activeTab: Tab =
+    tab ??
+    (me.can('money:take_payment') && owed + stillToCome > 0
+      ? 'pay'
+      : stay.status === 'in_house' && me.can('frontdesk:charge')
+        ? 'charge'
+        : 'change');
+
+  const footer =
+    stay.status === 'in_house' && me.can('frontdesk:checkout') ? (
+      <Button variant={owed > 0 ? 'secondary' : 'primary'} onClick={() => setDialog('checkout')}>
+        Check out
+      </Button>
+    ) : stay.status === 'reserved' && me.can('frontdesk:checkin') ? (
+      <CheckInButton stay={stay} onDone={(r) => after(r, `${stay.guestName} checked in`)} />
+    ) : null;
+
+  return (
+    <Panel
+      title={stay.guestName}
+      subtitle={`Room ${stay.roomNumber}, ${dayLabel(stay.arrival)} to ${dayLabel(stay.departure)} (${nightsLabel(nights)})`}
+      onClose={onClose}
+      headerExtra={
+        <Button variant="ghost" iconOnly icon={<Printer size={20} />} onClick={() => setPrinting(true)}>
+          Print the bill
+        </Button>
+      }
+      footer={footer}
+    >
+      {res.staleSince ? <Banner tone="warn">No connection: this is the bill as it was last seen.</Banner> : null}
+      {offlineCopy ? (
+        <Banner tone="warn">
+          No connection, and this bill was not opened on this device before. You can still check in, check out and take
+          payments; the full bill shows when the connection returns.
+        </Banner>
+      ) : null}
+      <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+        <Badge tone={stay.status === 'in_house' ? 'brand' : stay.status === 'reserved' ? 'ochre' : 'neutral'}>
+          {STAY_STATUS_LABEL[stay.status]}
+        </Badge>
+        <Badge>{STAY_SOURCE_LABEL[stay.source]}</Badge>
+        <Badge>
+          {stay.adults + stay.children} guest{stay.adults + stay.children === 1 ? '' : 's'}
+        </Badge>
+        {stay.breakfastIncluded ? <Badge tone="leaf">Breakfast included</Badge> : null}
+        {stay.lateCheckoutDue ? <Badge tone="ochre">Past check-out time</Badge> : null}
+      </div>
+
+      <section style={{ display: 'grid', gap: 'var(--space-2)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <span style={{ fontWeight: 700 }}>{owed > 0 ? 'Owes now' : owed < 0 ? 'Paid ahead' : 'Bill is settled'}</span>
+          <strong
+            className="num"
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 'var(--text-2xl)',
+              color: owed > 0 ? 'var(--ochre-strong)' : 'var(--leaf)',
+            }}
+          >
+            {money(Math.abs(owed), stay.currency)}
+          </strong>
+        </div>
+        {live && stillToCome > 0 ? (
+          <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>
+            Nights still to come add {money(stillToCome, stay.currency)} at {money(stay.nightlyRate, stay.currency)} a
+            night.
+          </p>
+        ) : null}
+      </section>
+
+      {live ? (
+        <section style={{ display: 'grid', gap: 'var(--space-4)' }}>
+          <Segmented<Tab>
+            label="Do"
+            value={activeTab}
+            onChange={setTab}
+            options={[
+              ...(me.can('money:take_payment') ? [{ value: 'pay' as Tab, label: 'Take payment' }] : []),
+              ...(me.can('frontdesk:charge') && stay.status === 'in_house'
+                ? [{ value: 'charge' as Tab, label: 'Add to bill' }]
+                : []),
+              { value: 'change' as Tab, label: 'Change stay' },
+            ]}
+          />
+          {activeTab === 'pay' && me.can('money:take_payment') ? (
+            <PaymentForm
+              due={Math.max(0, owed)}
+              allowMore={Math.max(0, owed + stillToCome)}
+              onPay={async (p) =>
+                after(
+                  await write<StayDetail>(
+                    'payment.create',
+                    `Payment ${money(p.amount, stay.currency)}: ${label}`,
+                    'POST',
+                    '/api/payments',
+                    { ...p, stayId: stay.id },
+                  ),
+                  `${money(p.amount, stay.currency)} received`,
+                )
+              }
+            />
+          ) : null}
+          {activeTab === 'charge' && stay.status === 'in_house' ? <ChargeForm stay={stay} onDone={after} /> : null}
+          {activeTab === 'change' ? (
+            <ChangeStay stay={stay} property={property} onDone={after} onCancel={() => setDialog('cancel')} />
+          ) : null}
+        </section>
+      ) : null}
+
+      <Section title="Bill">
+        <Rows>
+          {stay.folio.charges.map((c) => (
+            <Row
+              key={c.id}
+              title={<span style={{ textDecoration: c.voidedAt ? 'line-through' : undefined }}>{c.description}</span>}
+              sub={
+                c.voidedAt
+                  ? `Cancelled: ${c.voidReason}`
+                  : `${CHARGE_KIND_LABEL[c.kind]}, ${dayLabel(c.day)}${c.createdByName ? `, by ${c.createdByName}` : ''}`
+              }
+              end={
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <span style={{ color: c.voidedAt ? 'var(--text-faint)' : undefined }}>
+                    {money(c.amount, stay.currency)}
+                  </span>
+                  {!c.voidedAt && me.can('frontdesk:void_charge') && !me.offline ? (
+                    <Button
+                      size="small"
+                      variant="ghost"
+                      iconOnly
+                      icon={<X size={16} />}
+                      onClick={() => setDialog({ voidCharge: c.id })}
+                    >
+                      Cancel this charge
+                    </Button>
+                  ) : null}
+                </span>
+              }
+            />
+          ))}
+          {stay.folio.payments.map((p) => (
+            <Row
+              key={p.id}
+              title={
+                <span style={{ textDecoration: p.voidedAt ? 'line-through' : undefined }}>
+                  {PAYMENT_METHOD_LABEL[p.method]} payment
+                </span>
+              }
+              sub={
+                p.voidedAt
+                  ? `Cancelled: ${p.voidReason}`
+                  : `${dateTimeLabel(p.createdAt)}${p.reference ? `, ref ${p.reference}` : ''}${p.createdByName ? `, by ${p.createdByName}` : ''}`
+              }
+              end={
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    color: p.voidedAt ? 'var(--text-faint)' : 'var(--leaf)',
+                  }}
+                >
+                  −{money(p.amount, stay.currency)}
+                  {!p.voidedAt && me.can('money:refund') && !me.offline ? (
+                    <Button
+                      size="small"
+                      variant="ghost"
+                      iconOnly
+                      icon={<X size={16} />}
+                      onClick={() => setDialog({ voidPayment: p.id })}
+                    >
+                      Cancel this payment
+                    </Button>
+                  ) : null}
+                </span>
+              }
+            />
+          ))}
+          {!stay.folio.charges.length && !stay.folio.payments.length ? (
+            <p style={{ color: 'var(--text-muted)' }}>
+              Nothing on the bill yet. Nights are added from the day the guest arrives.
+            </p>
+          ) : null}
+        </Rows>
+        <div style={{ display: 'grid', gap: 4, fontSize: 'var(--text-sm)' }}>
+          <Line label="Charged" value={money(stay.folio.totalCharges, stay.currency)} />
+          <Line label="Paid" value={money(stay.folio.totalPaid, stay.currency)} />
+        </div>
+      </Section>
+
+      <Section title="Guest">
+        <Rows>
+          <Row title="Phone" end={stay.guest.phone ?? 'Not given'} />
+          <Row
+            title={stay.guest.idType ? ID_TYPE_LABEL[stay.guest.idType] : 'ID document'}
+            end={stay.guest.idNumberHidden ? 'Hidden' : (stay.guest.idNumber ?? 'Not given')}
+          />
+          {stay.guest.nationality ? <Row title="Nationality" end={stay.guest.nationality} /> : null}
+          {stay.notes ? <Row title="Notes" sub={stay.notes} /> : null}
+          {stay.movedFrom.map((m) => (
+            <Row key={m.at} title={`Moved from room ${m.roomNumber}`} sub={`${dateTimeLabel(m.at)}: ${m.reason}`} />
+          ))}
+        </Rows>
+      </Section>
+
+      {dialog === 'checkout' ? (
+        <CheckoutDialog
+          stay={stay}
+          lateFee={settings.lateCheckoutFee}
+          lateDue={Boolean(stay.lateCheckoutDue)}
+          onClose={() => setDialog(null)}
+          onDone={(r) => {
+            const problem = after(r, `${stay.guestName} checked out. Room ${stay.roomNumber} needs cleaning.`);
+            if (!problem) setDialog(null);
+            return problem;
+          }}
+        />
+      ) : null}
+      {dialog === 'cancel' ? (
+        <ReasonDialog
+          title="Cancel this reservation?"
+          confirm="Cancel reservation"
+          extra={(noShow, setNoShow) => (
+            <Check label="The guest did not come (no show)" checked={noShow} onChange={setNoShow} />
+          )}
+          onClose={() => setDialog(null)}
+          onConfirm={async (reason, noShow) =>
+            after(
+              await api.post<StayDetail>(`/api/stays/${stay.id}/cancel`, { reason, noShow }),
+              'Reservation cancelled',
+            )
+          }
+        />
+      ) : null}
+      {dialog && typeof dialog === 'object' && 'voidCharge' in dialog ? (
+        <ReasonDialog
+          title="Cancel this charge?"
+          confirm="Cancel charge"
+          onClose={() => setDialog(null)}
+          onConfirm={async (reason) =>
+            after(await api.post<StayDetail>(`/api/charges/${dialog.voidCharge}/void`, { reason }), 'Charge cancelled')
+          }
+        />
+      ) : null}
+      {dialog && typeof dialog === 'object' && 'voidPayment' in dialog ? (
+        <ReasonDialog
+          title="Cancel this payment?"
+          confirm="Cancel payment"
+          onClose={() => setDialog(null)}
+          onConfirm={async (reason) =>
+            after(
+              await api.post<StayDetail>(`/api/payments/${dialog.voidPayment}/void`, { reason }),
+              'Payment cancelled',
+            )
+          }
+        />
+      ) : null}
+      {printing ? <Receipt stay={stay} onDone={() => setPrinting(false)} /> : null}
+    </Panel>
+  );
+}
+
+function Line({ label, value }: { label: string; value: string }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+      <span style={{ color: 'var(--text-muted)' }}>{label}</span>
+      <span className="num">{value}</span>
+    </div>
+  );
+}
+
+function CheckInButton({
+  stay,
+  onDone,
+}: {
+  stay: StayDetail;
+  onDone: (r: { ok: boolean; queued?: boolean; error?: string; data?: unknown }) => string | null;
+}) {
+  const me = useMe();
+  const settings = effectiveSettings(me.view.company?.settings, me.property?.settings);
+  const needsId = settings.requireGuestId && !stay.guest.idNumber && !stay.guest.idNumberHidden;
+  const [asking, setAsking] = useState(false);
+  const [idNumber, setIdNumber] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    setBusy(true);
+    const r = await write<StayDetail>(
+      'stay.checkin',
+      `Check-in: ${stay.guestName}, room ${stay.roomNumber}`,
+      'POST',
+      `/api/stays/${stay.id}/checkin`,
+      idNumber ? { idNumber } : {},
+    );
+    setBusy(false);
+    const problem = onDone(r);
+    if (problem) setError(problem);
+    else setAsking(false);
+  };
+  return (
+    <>
+      <Button variant="primary" busy={busy} onClick={() => (needsId ? setAsking(true) : void go())}>
+        Check in
+      </Button>
+      {asking ? (
+        <Dialog
+          title="ID document"
+          onClose={() => setAsking(false)}
+          actions={
+            <>
+              <Button onClick={() => setAsking(false)}>Back</Button>
+              <Button variant="primary" busy={busy} disabled={!idNumber.trim()} onClick={() => void go()}>
+                Check in
+              </Button>
+            </>
+          }
+        >
+          <TextField
+            label={`${stay.guestName}'s ID number`}
+            value={idNumber}
+            autoFocus
+            onChange={(e) => setIdNumber(e.target.value)}
+          />
+          {error ? <Banner tone="error">{error}</Banner> : null}
+        </Dialog>
+      ) : null}
+    </>
+  );
+}
+
+function ChargeForm({
+  stay,
+  onDone,
+}: {
+  stay: StayDetail;
+  onDone: (r: { ok: boolean; queued?: boolean; error?: string; data?: unknown }, msg: string) => string | null;
+}) {
+  const me = useMe();
+  const [kind, setKind] = useState<ChargeKind>('food');
+  const [description, setDescription] = useState('');
+  const [quantity, setQuantity] = useState(1);
+  const [amount, setAmount] = useState<number | ''>('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <form
+      style={{ display: 'grid', gap: 'var(--space-4)' }}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!description.trim()) return setError('Say what it is for.');
+        if (amount === '' || amount <= 0) return setError('Enter the price.');
+        setBusy(true);
+        const r = await write<StayDetail>(
+          'charge.create',
+          `${description} on room ${stay.roomNumber}`,
+          'POST',
+          `/api/stays/${stay.id}/charges`,
+          {
+            id: newId(),
+            kind,
+            description: description.trim(),
+            quantity,
+            unitAmount: amount,
+          },
+        );
+        setBusy(false);
+        const problem = onDone(r, `${description.trim()} added to the bill`);
+        setError(problem);
+        if (!problem) {
+          setDescription('');
+          setAmount('');
+          setQuantity(1);
+        }
+      }}
+    >
+      <Segmented<ChargeKind>
+        label="Kind"
+        value={kind}
+        onChange={setKind}
+        options={MANUAL_CHARGE_KINDS.map((k) => ({ value: k, label: CHARGE_KIND_LABEL[k] }))}
+      />
+      <TextField
+        label="What for"
+        placeholder="Two bottles of water"
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+      />
+      <Grid2>
+        <SelectField
+          label="How many"
+          value={String(quantity)}
+          onChange={(e) => setQuantity(Number(e.target.value))}
+          options={Array.from({ length: 20 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
+        />
+        <MoneyField label="Price each" currency={me.currency} value={amount} onChange={setAmount} />
+      </Grid2>
+      {error ? <Banner tone="error">{error}</Banner> : null}
+      <Button type="submit" variant="primary" busy={busy}>
+        Add {amount ? money(Number(amount) * quantity, stay.currency) : ''} to the bill
+      </Button>
+    </form>
+  );
+}
+
+function ChangeStay({
+  stay,
+  property,
+  onDone,
+  onCancel,
+}: {
+  stay: StayDetail;
+  property: PropertyView | null;
+  onDone: (r: { ok: boolean; queued?: boolean; error?: string; data?: unknown }, msg: string) => string | null;
+  onCancel: () => void;
+}) {
+  const me = useMe();
+  const [departure, setDeparture] = useState(stay.departure);
+  const [roomId, setRoomId] = useState('');
+  const [reason, setReason] = useState('');
+  const [rate, setRate] = useState<number | ''>(stay.nightlyRate);
+  const [rateReason, setRateReason] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const run = async (
+    what: string,
+    call: () => Promise<{ ok: boolean; error?: string; data?: unknown }>,
+    msg: string,
+  ) => {
+    setBusy(what);
+    const r = await call();
+    setBusy(null);
+    setError(onDone(r, msg));
+  };
+  const rooms = (property?.rooms ?? []).filter(
+    (r) => !r.archivedAt && r.id !== stay.roomId && r.status !== 'out_of_order',
+  );
+  if (me.offline) return <Banner tone="warn">Changing dates, rooms or prices needs a connection.</Banner>;
+  return (
+    <div className="stack">
+      {error ? <Banner tone="error">{error}</Banner> : null}
+      <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
+        <TextField
+          label="Leaving on"
+          type="date"
+          min={stay.arrival}
+          value={departure}
+          onChange={(e) => setDeparture(e.target.value)}
+          hint={`Now ${dayLabel(stay.departure)}`}
+        />
+        <Button
+          busy={busy === 'dates'}
+          disabled={departure === stay.departure}
+          onClick={() =>
+            void run(
+              'dates',
+              () => api.post(`/api/stays/${stay.id}/extend`, { departure }),
+              departure > stay.departure ? 'Stay extended' : 'Stay shortened',
+            )
+          }
+        >
+          Change the leaving day
+        </Button>
+      </div>
+      {me.can('frontdesk:checkin') ? (
+        <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
+          <SelectField
+            label="Move to room"
+            value={roomId}
+            onChange={(e) => setRoomId(e.target.value)}
+            options={[{ value: '', label: 'Choose a room' }, ...rooms.map((r) => ({ value: r.id, label: r.number }))]}
+          />
+          <TextField
+            label="Why"
+            placeholder="Broken shower"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+          <Button
+            busy={busy === 'move'}
+            disabled={!roomId || reason.trim().length < 3}
+            onClick={() =>
+              void run(
+                'move',
+                () => api.post(`/api/stays/${stay.id}/move`, { roomId, reason: reason.trim(), keepRate: true }),
+                'Guest moved',
+              )
+            }
+          >
+            Move the guest
+          </Button>
+        </div>
+      ) : null}
+      {me.can('frontdesk:discount') ? (
+        <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
+          <MoneyField
+            label="Price a night"
+            currency={stay.currency}
+            value={rate}
+            onChange={setRate}
+            hint="Applies to nights not yet on the bill"
+          />
+          <TextField
+            label="Why"
+            placeholder="Long stay discount"
+            value={rateReason}
+            onChange={(e) => setRateReason(e.target.value)}
+          />
+          <Button
+            busy={busy === 'rate'}
+            disabled={rate === '' || rate === stay.nightlyRate || rateReason.trim().length < 3}
+            onClick={() =>
+              void run(
+                'rate',
+                () => api.post(`/api/stays/${stay.id}/rate`, { nightlyRate: rate, reason: rateReason.trim() }),
+                'Price changed',
+              )
+            }
+          >
+            Change the price
+          </Button>
+        </div>
+      ) : null}
+      {stay.status === 'reserved' && me.can('frontdesk:reserve') ? (
+        <Button variant="danger" onClick={onCancel}>
+          Cancel the reservation
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+function CheckoutDialog({
+  stay,
+  lateFee,
+  lateDue,
+  onClose,
+  onDone,
+}: {
+  stay: StayDetail;
+  lateFee: number;
+  lateDue: boolean;
+  onClose: () => void;
+  onDone: (r: { ok: boolean; queued?: boolean; error?: string; data?: unknown }) => string | null;
+}) {
+  const me = useMe();
+  const [addFee, setAddFee] = useState(lateDue && lateFee > 0);
+  const [allow, setAllow] = useState(false);
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const owes = stay.folio.balance + (addFee ? lateFee : 0);
+  return (
+    <Dialog
+      title={`Check out ${stay.guestName}?`}
+      onClose={onClose}
+      actions={
+        <>
+          <Button onClick={onClose}>Back</Button>
+          <Button
+            variant="primary"
+            busy={busy}
+            disabled={owes > 0 && !(allow && reason.trim().length >= 3)}
+            onClick={async () => {
+              setBusy(true);
+              const r = await write<StayDetail>(
+                'stay.checkout',
+                `Check-out: ${stay.guestName}, room ${stay.roomNumber}`,
+                'POST',
+                `/api/stays/${stay.id}/checkout`,
+                {
+                  lateFee: addFee,
+                  allowBalance: owes > 0 && allow,
+                  ...(owes > 0 && allow ? { reason: reason.trim() } : {}),
+                },
+              );
+              setBusy(false);
+              setError(onDone(r));
+            }}
+          >
+            Check out
+          </Button>
+        </>
+      }
+    >
+      {lateFee > 0 ? (
+        <Check
+          label={`Add the late check-out fee (${money(lateFee, stay.currency)})`}
+          checked={addFee}
+          onChange={setAddFee}
+          hint={lateDue ? 'The guest is past check-out time.' : undefined}
+        />
+      ) : null}
+      {owes > 0 ? (
+        <>
+          <Banner tone="warn">
+            The guest owes {money(owes, stay.currency)}. Take the payment first
+            {me.can('frontdesk:discount') ? ', or let them leave owing it.' : '.'}
+          </Banner>
+          {me.can('frontdesk:discount') ? (
+            <>
+              <Check label="Let the guest leave owing this" checked={allow} onChange={setAllow} />
+              {allow ? (
+                <TextField
+                  label="Why"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Company pays at the end of the month"
+                />
+              ) : null}
+            </>
+          ) : null}
+        </>
+      ) : (
+        <p>The bill is settled. The room will be marked for cleaning.</p>
+      )}
+      {error ? <Banner tone="error">{error}</Banner> : null}
+    </Dialog>
+  );
+}
+
+function ReasonDialog({
+  title,
+  confirm,
+  onClose,
+  onConfirm,
+  extra,
+}: {
+  title: string;
+  confirm: string;
+  onClose: () => void;
+  onConfirm: (reason: string, flag: boolean) => Promise<string | null>;
+  extra?: (flag: boolean, setFlag: (v: boolean) => void) => React.ReactNode;
+}) {
+  const [reason, setReason] = useState('');
+  const [flag, setFlag] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <Dialog
+      title={title}
+      onClose={onClose}
+      actions={
+        <>
+          <Button onClick={onClose}>Keep it</Button>
+          <Button
+            variant="danger"
+            busy={busy}
+            disabled={reason.trim().length < 3}
+            onClick={async () => {
+              setBusy(true);
+              const problem = await onConfirm(reason.trim(), flag);
+              setBusy(false);
+              if (problem) setError(problem);
+              else onClose();
+            }}
+          >
+            {confirm}
+          </Button>
+        </>
+      }
+    >
+      <TextField
+        label="Why"
+        hint="Recorded with your name"
+        value={reason}
+        autoFocus
+        onChange={(e) => setReason(e.target.value)}
+      />
+      {extra?.(flag, setFlag)}
+      {error ? <Banner tone="error">{error}</Banner> : null}
+    </Dialog>
+  );
+}
+
+export { ReasonDialog };

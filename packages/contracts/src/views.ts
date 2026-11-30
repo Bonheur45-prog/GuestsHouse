@@ -1,0 +1,399 @@
+import type { Module } from './modules';
+import type { Permission } from './permissions';
+import type { Settings } from './settings';
+import type {
+  ChargeKind,
+  CompanyStatus,
+  ExpenseCategory,
+  IdType,
+  MenuStation,
+  OrderLineStatus,
+  OrderService,
+  OrderStatus,
+  RoomStatus,
+  ShiftStatus,
+  StaySource,
+  StayStatus,
+} from './domain';
+import type { PaymentMethod, PropertySettings } from './settings';
+
+/** The shapes the server answers with. Dates are ISO strings; days are "YYYY-MM-DD". */
+
+export interface HeldRoleView {
+  roleId: string;
+  roleName: string;
+  /** null: the role applies to every property. */
+  propertyId: string | null;
+}
+
+export interface AccessView {
+  isOwner: boolean;
+  modules: Module[];
+  /** Permissions held on every property. */
+  everywhere: Permission[];
+  /** Permissions held on one property only, by property id. */
+  byProperty: Record<string, Permission[]>;
+}
+
+export interface SessionView {
+  accessToken: string;
+  user: { id: string; name: string; email: string; isPlatformAdmin: boolean; mustChangePassword: boolean };
+  company: {
+    id: string;
+    name: string;
+    status: CompanyStatus;
+    currency: string;
+    timezone: string;
+    trialEndsAt: string | null;
+    settings: Settings;
+    planModules: Module[];
+    disabledModules: Module[];
+  } | null;
+  access: AccessView | null;
+  properties: { id: string; name: string; settings: PropertySettings }[];
+  /** The server's clock, so a device can see if its own clock is wrong. */
+  serverTime: string;
+}
+
+export interface RoomTypeView {
+  id: string;
+  propertyId: string;
+  name: string;
+  nightlyRate: number;
+  maxGuests: number;
+  description: string | null;
+  archivedAt: string | null;
+}
+
+export interface RoomView {
+  id: string;
+  propertyId: string;
+  buildingId: string;
+  wingId: string | null;
+  roomTypeId: string;
+  number: string;
+  floor: number | null;
+  status: RoomStatus;
+  notes: string | null;
+  archivedAt: string | null;
+}
+
+export interface WingView {
+  id: string;
+  buildingId: string;
+  name: string;
+  archivedAt: string | null;
+}
+export interface BuildingView {
+  id: string;
+  propertyId: string;
+  name: string;
+  sortOrder: number;
+  archivedAt: string | null;
+}
+
+export interface PropertyView {
+  id: string;
+  name: string;
+  address: string | null;
+  phone: string | null;
+  settings: PropertySettings;
+  archivedAt: string | null;
+  buildings: BuildingView[];
+  wings: WingView[];
+  roomTypes: RoomTypeView[];
+  rooms: RoomView[];
+}
+
+export interface GuestView {
+  id: string;
+  fullName: string;
+  phone: string | null;
+  email: string | null;
+  idType: IdType | null;
+  /** Hidden (null) unless the caller may see ID numbers. */
+  idNumber: string | null;
+  idNumberHidden: boolean;
+  nationality: string | null;
+  notes: string | null;
+  stays?: number;
+  lastStay?: string | null;
+}
+
+export interface StaySummary {
+  id: string;
+  propertyId: string;
+  roomId: string;
+  roomNumber: string;
+  guestId: string;
+  guestName: string;
+  guestPhone: string | null;
+  status: StayStatus;
+  arrival: string;
+  departure: string;
+  adults: number;
+  children: number;
+  nightlyRate: number;
+  breakfastIncluded: boolean;
+  source: StaySource;
+  balance: number;
+  checkedInAt: string | null;
+  checkedOutAt: string | null;
+}
+
+export interface ChargeView {
+  id: string;
+  kind: ChargeKind;
+  description: string;
+  quantity: number;
+  unitAmount: number;
+  amount: number;
+  vatAmount: number;
+  night: string | null;
+  day: string;
+  createdAt: string;
+  createdByName: string | null;
+  voidedAt: string | null;
+  voidReason: string | null;
+}
+
+export interface PaymentView {
+  id: string;
+  method: PaymentMethod;
+  amount: number;
+  reference: string | null;
+  day: string;
+  createdAt: string;
+  createdByName: string | null;
+  voidedAt: string | null;
+  voidReason: string | null;
+  stayId: string | null;
+  orderId: string | null;
+}
+
+export interface FolioView {
+  charges: ChargeView[];
+  payments: PaymentView[];
+  totalCharges: number;
+  totalPaid: number;
+  balance: number;
+  /** Room nights still to come, at the current rate: what the guest will owe in total. */
+  expectedRoomTotal: number;
+}
+
+export interface StayDetail extends StaySummary {
+  guest: GuestView;
+  notes: string | null;
+  folio: FolioView;
+  movedFrom: { roomNumber: string; at: string; reason: string }[];
+  currency: string;
+}
+
+export interface BoardRoom {
+  room: RoomView;
+  typeName: string;
+  buildingName: string;
+  wingName: string | null;
+  /** The stay in the room on the board's day, if any. */
+  stay: StaySummary | null;
+  /** A reservation arriving on the board's day, if the room is free. */
+  arriving: StaySummary | null;
+}
+
+export interface BoardView {
+  day: string;
+  propertyId: string;
+  rooms: BoardRoom[];
+  arrivals: StaySummary[];
+  departures: StaySummary[];
+  inHouse: number;
+  occupancyPercent: number;
+  toClean: number;
+  outOfOrder: number;
+  upcoming: StaySummary[];
+}
+
+export interface ShiftView {
+  id: string;
+  propertyId: string;
+  userId: string;
+  userName: string;
+  status: ShiftStatus;
+  openedAt: string;
+  closedAt: string | null;
+  openingFloat: number;
+  cashIn: number;
+  cashOut: number;
+  expectedCash: number;
+  countedCash: number | null;
+  difference: number | null;
+  note: string | null;
+  confirmedByName: string | null;
+  byMethod: Record<string, number>;
+}
+
+export interface ExpenseView {
+  id: string;
+  propertyId: string;
+  category: ExpenseCategory;
+  description: string;
+  amount: number;
+  method: PaymentMethod;
+  day: string;
+  createdAt: string;
+  createdByName: string | null;
+  voidedAt: string | null;
+  voidReason: string | null;
+}
+
+export interface DayReport {
+  propertyId: string;
+  day: string;
+  closed: boolean;
+  closedAt: string | null;
+  closedByName: string | null;
+  income: { kind: ChargeKind; amount: number }[];
+  incomeTotal: number;
+  payments: { method: PaymentMethod; amount: number }[];
+  paymentsTotal: number;
+  expenses: { category: ExpenseCategory; amount: number }[];
+  expensesTotal: number;
+  roomsSold: number;
+  roomsTotal: number;
+  occupancyPercent: number;
+  averageRate: number;
+  arrivals: number;
+  departures: number;
+  unpaidInHouse: number;
+  shifts: ShiftView[];
+  voids: { what: 'charge' | 'payment'; description: string; amount: number; reason: string; byName: string | null }[];
+}
+
+export interface PeriodReport {
+  from: string;
+  to: string;
+  propertyId: string | null;
+  days: { day: string; income: number; payments: number; expenses: number; occupancyPercent: number }[];
+  incomeByKind: { kind: ChargeKind; amount: number }[];
+  paymentsByMethod: { method: PaymentMethod; amount: number }[];
+  expensesByCategory: { category: ExpenseCategory; amount: number }[];
+  incomeTotal: number;
+  vatTotal: number;
+  expensesTotal: number;
+  profit: number;
+  roomNightsSold: number;
+  roomNightsAvailable: number;
+  occupancyPercent: number;
+  averageRate: number;
+  revPar: number;
+}
+
+export interface AccountLine {
+  code: string;
+  name: string;
+  type: string;
+  debit: number;
+  credit: number;
+  balance: number;
+}
+
+export interface AccountsView {
+  from: string;
+  to: string;
+  lines: AccountLine[];
+  totalDebit: number;
+  totalCredit: number;
+}
+
+export interface MenuItemView {
+  id: string;
+  categoryId: string;
+  name: string;
+  description: string | null;
+  price: number;
+  station: MenuStation;
+  kind: 'food' | 'drink';
+  available: boolean;
+  archivedAt: string | null;
+}
+export interface MenuView {
+  categories: { id: string; name: string; sortOrder: number }[];
+  items: MenuItemView[];
+}
+
+export interface OrderLineView {
+  id: string;
+  menuItemId: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  amount: number;
+  note: string | null;
+  station: MenuStation;
+  status: OrderLineStatus;
+  sentAt: string | null;
+}
+
+export interface OrderView {
+  id: string;
+  number: number;
+  propertyId: string;
+  service: OrderService;
+  stayId: string | null;
+  roomNumber: string | null;
+  guestName: string | null;
+  tableLabel: string | null;
+  status: OrderStatus;
+  lines: OrderLineView[];
+  serviceFee: number;
+  total: number;
+  paid: number;
+  createdAt: string;
+  createdByName: string | null;
+}
+
+export interface PersonView {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  status: 'active' | 'suspended';
+  isOwner: boolean;
+  roles: HeldRoleView[];
+  lastLoginAt: string | null;
+}
+
+export interface RoleView {
+  id: string;
+  key: string | null;
+  name: string;
+  description: string | null;
+  permissions: Permission[];
+  locked: boolean;
+  holders: number;
+}
+
+export interface AuditView {
+  id: string;
+  at: string;
+  actorName: string | null;
+  action: string;
+  entity: string;
+  entityId: string | null;
+  summary: string;
+}
+
+export interface PlatformCompanyView {
+  id: string;
+  name: string;
+  status: CompanyStatus;
+  plan: string;
+  planModules: Module[];
+  trialEndsAt: string | null;
+  createdAt: string;
+  ownerEmail: string | null;
+  properties: number;
+  rooms: number;
+  people: number;
+  lastActivityAt: string | null;
+}
