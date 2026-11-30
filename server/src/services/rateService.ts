@@ -207,7 +207,6 @@ function planView(p: PlanRow): RatePlanView {
   };
 }
 
-
 export async function listRates(tx: Tx, actor: Actor, propertyId: string): Promise<RatesView> {
   assertCan(actor, 'frontdesk:view', propertyId);
   const plans = await tx

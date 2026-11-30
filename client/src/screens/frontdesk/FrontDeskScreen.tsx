@@ -1,21 +1,36 @@
 import { ROOM_STATUS_LABEL, type BoardRoom, type BoardView, type PropertyView, type StaySummary } from '@gh/contracts';
-import { CalendarPlus, CloudSlash, MagnifyingGlass, UserPlus } from '@phosphor-icons/react';
-import { useMemo, useState } from 'react';
+import {
+  Buildings,
+  CalendarDots,
+  CalendarPlus,
+  CloudSlash,
+  IdentificationCard,
+  Key,
+  MagnifyingGlass,
+  UserPlus,
+  UsersThree,
+} from '@phosphor-icons/react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Badge, Banner, Button, Empty, Row, Rows, Segmented, Spinner } from '../../components/ui';
 import { query } from '../../lib/api';
 import { ago, dayLabel, money } from '../../lib/format';
 import { useMe } from '../../lib/session';
 import { useResource } from '../../lib/useResource';
+import { AccountsView } from './AccountsView';
+import { CalendarView } from './CalendarView';
+import { GroupsView } from './GroupsView';
+import { GuestsView } from './GuestsView';
 import { NewStayPanel } from './NewStayPanel';
 import { RoomPanel } from './RoomPanel';
 import { StayPanel } from './StayPanel';
 import s from './FrontDesk.module.css';
 
+type View = 'rooms' | 'calendar' | 'guests' | 'groups' | 'accounts';
 type Filter = 'all' | 'free' | 'in' | 'arriving' | 'leaving' | 'clean';
 type Open =
   | { kind: 'stay'; id: string }
   | { kind: 'room'; room: BoardRoom }
-  | { kind: 'new'; checkInNow: boolean; roomId?: string }
+  | { kind: 'new'; checkInNow: boolean; roomId?: string; arrival?: string }
   | null;
 
 function stateOf(r: BoardRoom, day: string): 'in' | 'leaving' | 'arriving' | 'ooo' | 'dirty' | 'free' {
@@ -41,6 +56,29 @@ export default function FrontDeskScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<Open>(null);
+  const [view, setView] = useState<View>(() => {
+    const v = new URLSearchParams(location.search).get('view');
+    return v === 'calendar' || v === 'guests' || v === 'groups' || v === 'accounts' ? v : 'rooms';
+  });
+  const choose = (v: View) => {
+    setView(v);
+    const url = new URL(location.href);
+    if (v === 'rooms') url.searchParams.delete('view');
+    else url.searchParams.set('view', v);
+    history.replaceState(history.state, '', url);
+  };
+  const views: { value: View; label: string; icon: ReactNode; show: boolean }[] = [
+    { value: 'rooms', label: 'Rooms', icon: <Key size={18} />, show: true },
+    { value: 'calendar', label: 'Calendar', icon: <CalendarDots size={18} />, show: true },
+    {
+      value: 'guests',
+      label: 'Guests',
+      icon: <IdentificationCard size={18} />,
+      show: me.can('frontdesk:guests') || me.can('frontdesk:view'),
+    },
+    { value: 'groups', label: 'Groups', icon: <UsersThree size={18} />, show: me.can('frontdesk:reserve') },
+    { value: 'accounts', label: 'Company accounts', icon: <Buildings size={18} />, show: me.can('frontdesk:view') },
+  ];
   const b = board.data;
   const property = properties.data?.find((p) => p.id === propertyId) ?? null;
 
@@ -104,16 +142,45 @@ export default function FrontDeskScreen() {
         </div>
       </header>
 
-      {board.staleSince ? (
+      <nav className={s.views} aria-label="Front desk views">
+        {views
+          .filter((v) => v.show)
+          .map((v) => (
+            <button
+              key={v.value}
+              type="button"
+              className={s.view}
+              aria-current={view === v.value ? 'page' : undefined}
+              onClick={() => choose(v.value)}
+            >
+              {v.icon}
+              {v.label}
+            </button>
+          ))}
+      </nav>
+
+      {view === 'calendar' ? (
+        <CalendarView
+          onOpenStay={(id) => setOpen({ kind: 'stay', id })}
+          onBook={(roomId, arrival) =>
+            me.can('frontdesk:reserve') ? setOpen({ kind: 'new', checkInNow: false, roomId, arrival }) : undefined
+          }
+        />
+      ) : null}
+      {view === 'guests' ? <GuestsView onOpenStay={(id) => setOpen({ kind: 'stay', id })} /> : null}
+      {view === 'groups' ? <GroupsView property={property} onOpenStay={(id) => setOpen({ kind: 'stay', id })} /> : null}
+      {view === 'accounts' ? <AccountsView /> : null}
+
+      {view === 'rooms' && board.staleSince ? (
         <Banner tone="warn">
           <CloudSlash size={16} style={{ verticalAlign: '-3px' }} /> Showing the board as it was {ago(board.staleSince)}
           . It updates when the connection returns.
         </Banner>
       ) : null}
-      {board.error && !b ? <Banner tone="error">{board.error}</Banner> : null}
-      {!b && board.loading ? <Spinner /> : null}
+      {view === 'rooms' && board.error && !b ? <Banner tone="error">{board.error}</Banner> : null}
+      {view === 'rooms' && !b && board.loading ? <Spinner /> : null}
 
-      {b ? (
+      {b && view === 'rooms' ? (
         <>
           <div className={s.today} aria-label="Today">
             <button type="button" className={s.fact} onClick={() => setFilter('in')}>
@@ -281,6 +348,7 @@ export default function FrontDeskScreen() {
         <NewStayPanel
           checkInNow={open.checkInNow}
           roomId={open.roomId}
+          arrival={open.arrival}
           property={property}
           board={b}
           onClose={() => setOpen(null)}

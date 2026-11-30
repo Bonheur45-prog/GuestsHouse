@@ -28,12 +28,21 @@ type Pending = { stay: CalendarStay; roomId: string; arrival: string; departure:
  * or other days, drag its right edge to change the leaving day, tap an empty night to
  * book it. Every change is confirmed first and checked by the server.
  */
-export function CalendarView({ onOpenStay, onBook }: { onOpenStay: (id: string) => void; onBook: (roomId: string, arrival: string) => void }) {
+export function CalendarView({
+  onOpenStay,
+  onBook,
+}: {
+  onOpenStay: (id: string) => void;
+  onBook: (roomId: string, arrival: string) => void;
+}) {
   const me = useMe();
   const toast = useToast();
   const [span, setSpan] = useState<'7' | '14' | '30'>(window.innerWidth < 700 ? '7' : '14');
   const [from, setFrom] = useState<string | null>(null);
-  const cal = useResource<Cal>(me.propertyId ? `/api/frontdesk/calendar${query({ propertyId: me.propertyId, from, days: span })}` : null, { cacheKey: `cal:${me.propertyId}:${span}` });
+  const cal = useResource<Cal>(
+    me.propertyId ? `/api/frontdesk/calendar${query({ propertyId: me.propertyId, from, days: span })}` : null,
+    { cacheKey: `cal:${me.propertyId}:${span}` },
+  );
   const [drag, setDrag] = useState<Drag | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [reason, setReason] = useState('');
@@ -43,10 +52,14 @@ export function CalendarView({ onOpenStay, onBook }: { onOpenStay: (id: string) 
   const colW = days > 14 ? 44 : window.innerWidth < 700 ? 48 : 64;
   const c = cal.data;
   const start = c?.from ?? from ?? '';
-  const dayList = useMemo(() => (start ? Array.from({ length: days }, (_, i) => addDays(start, i)) : []), [start, days]);
+  const dayList = useMemo(
+    () => (start ? Array.from({ length: days }, (_, i) => addDays(start, i)) : []),
+    [start, days],
+  );
   const rowOf = useMemo(() => new Map((c?.rooms ?? []).map((r, i) => [r.id, i])), [c]);
 
-  const offset = (day: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000);
+  const offset = (day: string) =>
+    Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000);
 
   function beginDrag(e: ReactPointerEvent, stay: CalendarStay, mode: 'move' | 'resize') {
     if (stay.status === 'checked_out') return;
@@ -91,7 +104,9 @@ export function CalendarView({ onOpenStay, onBook }: { onOpenStay: (id: string) 
     });
     setBusy(false);
     if (!res.ok) return toast(res.error, 'error');
-    toast(`${res.data.guestName}: room ${res.data.roomNumber}, ${dayLabel(res.data.arrival)} to ${dayLabel(res.data.departure)}`);
+    toast(
+      `${res.data.guestName}: room ${res.data.roomNumber}, ${dayLabel(res.data.arrival)} to ${dayLabel(res.data.departure)}`,
+    );
     setPending(null);
     void cal.reload();
   }
@@ -114,16 +129,33 @@ export function CalendarView({ onOpenStay, onBook }: { onOpenStay: (id: string) 
         <span className={s.range}>
           {dayLabel(start)} to {dayLabel(c.to)}
         </span>
-        <Segmented<'7' | '14' | '30'> label="Days shown" value={span} onChange={setSpan} options={[{ value: '7', label: 'Week' }, { value: '14', label: '2 weeks' }, { value: '30', label: 'Month' }]} />
+        <Segmented<'7' | '14' | '30'>
+          label="Days shown"
+          value={span}
+          onChange={setSpan}
+          options={[
+            { value: '7', label: 'Week' },
+            { value: '14', label: '2 weeks' },
+            { value: '30', label: 'Month' },
+          ]}
+        />
       </div>
-      {cal.staleSince ? <Banner tone="warn">No connection: the calendar as it was last seen. Changes need a connection.</Banner> : null}
+      {cal.staleSince ? (
+        <Banner tone="warn">No connection: the calendar as it was last seen. Changes need a connection.</Banner>
+      ) : null}
       <div className={s.scroller} ref={scroller}>
-        <div className={s.grid} style={{ gridTemplateColumns: `120px repeat(${days}, ${colW}px)`, gridAutoRows: `${ROW}px` }}>
+        <div
+          className={s.grid}
+          style={{ gridTemplateColumns: `120px repeat(${days}, ${colW}px)`, gridAutoRows: `${ROW}px` }}
+        >
           <div className={s.corner}>Room</div>
           {dayList.map((d) => {
             const wd = new Date(`${d}T12:00:00Z`).getUTCDay();
             return (
-              <div key={d} className={`${s.dayHead} ${wd === 5 || wd === 6 ? s.weekend : ''} ${d === c.today ? s.today : ''}`}>
+              <div
+                key={d}
+                className={`${s.dayHead} ${wd === 5 || wd === 6 ? s.weekend : ''} ${d === c.today ? s.today : ''}`}
+              >
                 <span>{dayLabel(d).split(' ')[0]}</span>
                 <strong>{Number(d.slice(8))}</strong>
               </div>
@@ -153,7 +185,8 @@ export function CalendarView({ onOpenStay, onBook }: { onOpenStay: (id: string) 
             const a = Math.max(offset(st.arrival), -0.5);
             const b = Math.min(offset(st.departure), days + 0.5);
             const isDrag = drag?.stay.id === st.id;
-            const left = 120 + (a + 0.5) * colW + (isDrag && drag.mode === 'move' && st.status !== 'in_house' ? drag.dx : 0);
+            const left =
+              120 + (a + 0.5) * colW + (isDrag && drag.mode === 'move' && st.status !== 'in_house' ? drag.dx : 0);
             const width = Math.max(colW * 0.6, (b - a) * colW - 4 + (isDrag && drag.mode === 'resize' ? drag.dx : 0));
             const top = 52 + row * ROW + (ROW - 34) / 2 + (isDrag && drag.mode === 'move' ? drag.dy : 0);
             return (
@@ -166,20 +199,27 @@ export function CalendarView({ onOpenStay, onBook }: { onOpenStay: (id: string) 
                 aria-label={`${st.guestName}, ${dayLabel(st.arrival)} to ${dayLabel(st.departure)}. Drag to move, or press Enter to open.`}
                 onKeyDown={(e) => e.key === 'Enter' && onOpenStay(st.id)}
                 onPointerDown={(e) => beginDrag(e, st, 'move')}
-                onPointerMove={(e) => drag?.stay.id === st.id && setDrag({ ...drag, dx: e.clientX - drag.startX, dy: e.clientY - drag.startY })}
+                onPointerMove={(e) =>
+                  drag?.stay.id === st.id &&
+                  setDrag({ ...drag, dx: e.clientX - drag.startX, dy: e.clientY - drag.startY })
+                }
                 onPointerUp={endDrag}
                 onPointerCancel={() => setDrag(null)}
               >
                 {st.bookingId ? <span className={s.group} aria-hidden /> : null}
                 {st.vip ? '★ ' : ''}
                 {st.guestName}
-                {st.status !== 'checked_out' ? <span className={s.handle} onPointerDown={(e) => beginDrag(e, st, 'resize')} aria-hidden /> : null}
+                {st.status !== 'checked_out' ? (
+                  <span className={s.handle} onPointerDown={(e) => beginDrag(e, st, 'resize')} aria-hidden />
+                ) : null}
               </div>
             );
           })}
         </div>
       </div>
-      <p className={s.hint}>Drag a stay to move it, drag its right edge to change the leaving day, tap an empty night to book.</p>
+      <p className={s.hint}>
+        Drag a stay to move it, drag its right edge to change the leaving day, tap an empty night to book.
+      </p>
       {pending && pendingRoom ? (
         <Dialog
           title="Change this stay?"
@@ -194,11 +234,20 @@ export function CalendarView({ onOpenStay, onBook }: { onOpenStay: (id: string) 
           }
         >
           <p>
-            <strong>{pending.stay.guestName}</strong>: room {pendingRoom.number}, {dayLabel(pending.arrival)} to {dayLabel(pending.departure)} (
+            <strong>{pending.stay.guestName}</strong>: room {pendingRoom.number}, {dayLabel(pending.arrival)} to{' '}
+            {dayLabel(pending.departure)} (
             {nightsLabel(Math.round((Date.parse(pending.departure) - Date.parse(pending.arrival)) / 86_400_000))}).
           </p>
-          <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>Prices for the new nights are worked out again. Nights already on the bill stay as they are.</p>
-          {pending.roomId !== pending.stay.roomId ? <TextField label="Why the room changes (optional)" value={reason} onChange={(e) => setReason(e.target.value)} /> : null}
+          <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>
+            Prices for the new nights are worked out again. Nights already on the bill stay as they are.
+          </p>
+          {pending.roomId !== pending.stay.roomId ? (
+            <TextField
+              label="Why the room changes (optional)"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          ) : null}
         </Dialog>
       ) : null}
     </div>

@@ -116,7 +116,9 @@
 }
 button.hCard {
   cursor: pointer;
-  transition: border-color 120ms var(--ease), box-shadow 120ms var(--ease);
+  transition:
+    border-color 120ms var(--ease),
+    box-shadow 120ms var(--ease);
 }
 button.hCard:hover {
   border-color: var(--brand);

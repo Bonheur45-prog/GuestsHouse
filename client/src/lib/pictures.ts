@@ -10,7 +10,11 @@ export type PictureKind = 'room-type' | 'room' | 'guest-photo' | 'guest-id' | 'm
 
 const cache = new Map<string, string>();
 
-export function usePicture(kind: PictureKind, id: string | null | undefined, token: string | null | undefined): string | null {
+export function usePicture(
+  kind: PictureKind,
+  id: string | null | undefined,
+  token: string | null | undefined,
+): string | null {
   const key = id && token ? `${kind}:${id}:${token}` : null;
   const [url, setUrl] = useState<string | null>(key ? (cache.get(key) ?? null) : null);
   useEffect(() => {
@@ -53,5 +57,7 @@ export async function shrinkPicture(file: File, maxSide = 1600, quality = 0.82):
   if (!ctx) throw new Error('This device can not prepare pictures');
   ctx.drawImage(bitmap, 0, 0, w, h);
   bitmap.close();
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not prepare the picture'))), 'image/jpeg', quality));
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not prepare the picture'))), 'image/jpeg', quality),
+  );
 }

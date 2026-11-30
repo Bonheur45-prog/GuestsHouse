@@ -24,13 +24,20 @@ export function Picture({
   fallback?: ReactNode;
 }) {
   const url = usePicture(kind, id, token);
-  if (url) return <img src={url} alt={alt} className={className} style={{ objectFit: 'cover', display: 'block', ...style }} />;
+  if (url)
+    return <img src={url} alt={alt} className={className} style={{ objectFit: 'cover', display: 'block', ...style }} />;
   return (
     <div
       className={className}
       role="img"
       aria-label={token ? `${alt} (loading)` : `No picture of ${alt}`}
-      style={{ display: 'grid', placeItems: 'center', background: 'var(--surface-sunk)', color: 'var(--text-faint)', ...style }}
+      style={{
+        display: 'grid',
+        placeItems: 'center',
+        background: 'var(--surface-sunk)',
+        color: 'var(--text-faint)',
+        ...style,
+      }}
     >
       {fallback ?? <ImageSquare size={28} weight="duotone" aria-hidden />}
     </div>
@@ -72,7 +79,11 @@ export function PictureUpload({
           try {
             const blob = await shrinkPicture(file);
             const res = await sendPicture(`/api/files/${kind}/${id}`, blob);
-            if (!res.ok) toast(res.code === 'offline' ? 'Pictures need a connection. Try again when you are online.' : res.error, 'error');
+            if (!res.ok)
+              toast(
+                res.code === 'offline' ? 'Pictures need a connection. Try again when you are online.' : res.error,
+                'error',
+              );
             else {
               toast('Picture saved');
               onChanged(res.data.photo);

@@ -59,7 +59,10 @@ export function LoginScreen({ reason }: { reason?: string | undefined }) {
     <main className={s.page}>
       <section className={s.side}>
         <div>
-          <Mark className="" />
+          <span className={s.product}>
+            <Mark className="" />
+            GuestsHouse
+          </span>
           <h1>Every room, guest and franc, in one place.</h1>
           <p>Check guests in, keep their bills, take payments and run the kitchen, even when the internet drops.</p>
           <div className={s.tags} aria-hidden>
@@ -69,6 +72,9 @@ export function LoginScreen({ reason }: { reason?: string | undefined }) {
             <span className={`${s.tag} ${s.tagIn}`}>304</span>
           </div>
         </div>
+        <span className={s.maker}>
+          A product of <img src="/brand/brightlink.png" alt="BrightLink Technologies" width={108} height={41} />
+        </span>
       </section>
       <section className={s.formSide}>
         <form className={s.form} onSubmit={submit} noValidate>

@@ -105,7 +105,13 @@
   background: var(--brand-soft);
 }
 .cellOoo {
-  background: repeating-linear-gradient(-45deg, var(--surface-sunk), var(--surface-sunk) 6px, var(--surface) 6px, var(--surface) 12px);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--surface-sunk),
+    var(--surface-sunk) 6px,
+    var(--surface) 6px,
+    var(--surface) 12px
+  );
   cursor: not-allowed;
 }
 .bar {

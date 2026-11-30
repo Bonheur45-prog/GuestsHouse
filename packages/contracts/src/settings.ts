@@ -138,7 +138,7 @@ export const NAV_LAYOUTS = ['auto', 'side', 'bottom'] as const;
 export type NavLayout = (typeof NAV_LAYOUTS)[number];
 
 export const userPreferencesSchema = z.object({
-  /** On phones: a bottom bar, or a side menu opened from the top bar. "auto" is the bottom bar. */
+  /** On phones: a bottom bar, or a side menu opened from the top bar. "auto": the bottom bar for up to five screens, the side menu for more. */
   navLayout: z.enum(NAV_LAYOUTS).default('auto'),
 });
 export type UserPreferences = z.infer<typeof userPreferencesSchema>;

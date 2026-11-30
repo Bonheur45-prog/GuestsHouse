@@ -81,6 +81,7 @@
   --radius-lg: 16px;
   --radius-pill: 999px;
 
+  --scrim: rgb(13 42 99 / 0.32);
   --shadow-panel: 0 24px 48px -12px rgb(13 42 99 / 0.28), 0 2px 6px rgb(13 42 99 / 0.08);
   --shadow-raised: 0 1px 2px rgb(13 42 99 / 0.08), 0 4px 12px -4px rgb(13 42 99 / 0.12);
   --focus: 0 0 0 3px rgb(11 58 143 / 0.3);

@@ -23,6 +23,8 @@ import { api, type Result } from '../../lib/api';
 import { money } from '../../lib/format';
 import { useMe } from '../../lib/session';
 import { useResource } from '../../lib/useResource';
+import { PictureUpload } from '../../components/Picture';
+import { RatesSection } from './RatesSection';
 
 type Edit =
   | { kind: 'property'; property: PropertyView | null }
@@ -125,6 +127,8 @@ export function RoomsTab() {
                 ))}
             </Rows>
           </Section>
+
+          <RatesSection key={p.id} property={p} />
 
           <Section
             title="Buildings and rooms"
@@ -295,6 +299,10 @@ export function RoomsTab() {
             replace(x);
             setEdit(null);
           }}
+          onPicture={(x) => {
+            replace(x);
+            setEdit({ ...edit, property: x });
+          }}
         />
       ) : null}
       {edit?.kind === 'rooms' ? (
@@ -315,6 +323,10 @@ export function RoomsTab() {
           onSaved={(x) => {
             replace(x);
             setEdit(null);
+          }}
+          onPicture={(x) => {
+            replace(x);
+            setEdit({ ...edit, property: x, room: x.rooms.find((r) => r.id === edit.room.id) ?? edit.room });
           }}
         />
       ) : null}
@@ -458,11 +470,13 @@ function RoomTypePanel({
   id,
   onClose,
   onSaved,
+  onPicture,
 }: {
   property: PropertyView;
   id: string | null;
   onClose: () => void;
   onSaved: (p: PropertyView) => void;
+  onPicture: (p: PropertyView) => void;
 }) {
   const me = useMe();
   const current = property.roomTypes.find((t) => t.id === id) ?? null;
@@ -527,6 +541,22 @@ function RoomTypePanel({
           options={Array.from({ length: 8 }, (_, i) => ({ value: String(i + 1), label: `Up to ${i + 1}` }))}
         />
       </Grid2>
+      {current ? (
+        <Section title="Picture">
+          <PictureUpload
+            kind="room-type"
+            id={current.id}
+            token={current.photo}
+            label="picture of this room type"
+            onChanged={(photo) =>
+              onPicture({
+                ...property,
+                roomTypes: property.roomTypes.map((x) => (x.id === current.id ? { ...x, photo } : x)),
+              })
+            }
+          />
+        </Section>
+      ) : null}
       {current && form.nightlyRate !== current.nightlyRate ? (
         <Banner tone="warn">
           Guests already staying keep their price. New stays use the new one. The change is recorded with your name.
@@ -665,11 +695,13 @@ function RoomEditPanel({
   room,
   onClose,
   onSaved,
+  onPicture,
 }: {
   property: PropertyView;
   room: RoomView;
   onClose: () => void;
   onSaved: (p: PropertyView) => void;
+  onPicture: (p: PropertyView) => void;
 }) {
   const [form, setForm] = useState({
     number: room.number,
@@ -738,6 +770,17 @@ function RoomEditPanel({
         value={form.notes}
         onChange={(e) => setForm({ ...form, notes: e.target.value })}
       />
+      <Section title="Picture">
+        <PictureUpload
+          kind="room"
+          id={room.id}
+          token={room.photo}
+          label="picture of this room"
+          onChanged={(photo) =>
+            onPicture({ ...property, rooms: property.rooms.map((x) => (x.id === room.id ? { ...x, photo } : x)) })
+          }
+        />
+      </Section>
       <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
         A removed room keeps its history. A room with a guest or a reservation can not be removed.
       </p>

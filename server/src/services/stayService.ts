@@ -352,17 +352,15 @@ export async function moveStay(
     const from = stay.status === 'in_house' ? await businessDay(tx, actor, stay.propertyId) : stay.arrival;
     await writeStayNights(tx, actor, { ...stay, roomId }, from);
   }
-  await tx
-    .insert(t.stayMoves)
-    .values({
-      id: crypto.randomUUID(),
-      companyId: actor.companyId,
-      stayId: id,
-      fromRoomId: stay.roomId,
-      toRoomId: roomId,
-      reason,
-      byUserId: actor.userId,
-    });
+  await tx.insert(t.stayMoves).values({
+    id: crypto.randomUUID(),
+    companyId: actor.companyId,
+    stayId: id,
+    fromRoomId: stay.roomId,
+    toRoomId: roomId,
+    reason,
+    byUserId: actor.userId,
+  });
   if (stay.status === 'in_house') await setRoomStatus(tx, actor, stay.roomId, 'dirty', 'Guest moved to another room');
   return stayDetail(tx, actor, id);
 }
@@ -433,17 +431,15 @@ export async function reschedule(
   }
   await writeStayNights(tx, actor, next, body.arrival);
   if (body.roomId !== stay.roomId) {
-    await tx
-      .insert(t.stayMoves)
-      .values({
-        id: crypto.randomUUID(),
-        companyId: actor.companyId,
-        stayId: id,
-        fromRoomId: stay.roomId,
-        toRoomId: body.roomId,
-        reason: body.reason || 'Moved on the calendar',
-        byUserId: actor.userId,
-      });
+    await tx.insert(t.stayMoves).values({
+      id: crypto.randomUUID(),
+      companyId: actor.companyId,
+      stayId: id,
+      fromRoomId: stay.roomId,
+      toRoomId: body.roomId,
+      reason: body.reason || 'Moved on the calendar',
+      byUserId: actor.userId,
+    });
   }
   await audit(tx, actor, {
     action: 'stay.rescheduled',
@@ -599,17 +595,15 @@ export async function setRoomStatus(
   const room = await getRoom(tx, roomId);
   if (room.status === status) return;
   await tx.update(t.rooms).set({ status, updatedAt: new Date() }).where(eq(t.rooms.id, roomId));
-  await tx
-    .insert(t.roomStatusLog)
-    .values({
-      id: crypto.randomUUID(),
-      companyId: actor.companyId,
-      roomId,
-      fromStatus: room.status,
-      toStatus: status,
-      note,
-      byUserId: actor.userId,
-    });
+  await tx.insert(t.roomStatusLog).values({
+    id: crypto.randomUUID(),
+    companyId: actor.companyId,
+    roomId,
+    fromStatus: room.status,
+    toStatus: status,
+    note,
+    byUserId: actor.userId,
+  });
 }
 
 /** Whether a late check-out fee would apply right now, for the check-out panel. */

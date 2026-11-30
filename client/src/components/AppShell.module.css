@@ -221,3 +221,70 @@
     color: var(--brand);
   }
 }
+
+/* The avatar in the phone's top bar opens "My account". */
+.meButton {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  padding: 0;
+}
+.meButton:focus-visible,
+.user:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.scrim {
+  display: none;
+}
+
+/* Side-menu mode on phones: no bottom bar; the rail slides in from the left. */
+@media (max-width: 900px) {
+  .sideMode .tabs {
+    display: none;
+  }
+  .sideMode .main {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .rail.railOpen {
+    display: flex;
+    position: fixed;
+    z-index: 60;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    height: auto;
+    width: min(300px, 86vw);
+    padding-top: calc(var(--space-5) + env(safe-area-inset-top));
+    box-shadow: var(--shadow-panel);
+    overflow-y: auto;
+    animation: slideIn 180ms ease-out;
+  }
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    border: 0;
+    background: var(--scrim);
+    cursor: pointer;
+  }
+}
+@keyframes slideIn {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail.railOpen {
+    animation: none;
+  }
+}

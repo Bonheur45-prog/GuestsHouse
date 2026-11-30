@@ -172,7 +172,11 @@ export function replay(method: string, path: string, body: unknown, key: string)
 
 /** Fetches a private picture with the login, for showing through a local address. */
 export async function getPicture(path: string): Promise<Blob | null> {
-  const attempt = () => fetch(`${API_URL}${path}`, { headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {}, credentials: 'include' });
+  const attempt = () =>
+    fetch(`${API_URL}${path}`, {
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+      credentials: 'include',
+    });
   try {
     let res = await attempt();
     if (res.status === 401 && (await refreshAccess())) res = await attempt();
@@ -187,7 +191,10 @@ export async function sendPicture(path: string, blob: Blob): Promise<Result<{ ph
   const attempt = () =>
     fetch(`${API_URL}${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/octet-stream', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
       body: blob,
       credentials: 'include',
     });

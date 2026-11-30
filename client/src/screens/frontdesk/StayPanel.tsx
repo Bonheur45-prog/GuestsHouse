@@ -2,7 +2,6 @@ import {
   CHARGE_KIND_LABEL,
   daysBetween,
   effectiveSettings,
-  ID_TYPE_LABEL,
   MANUAL_CHARGE_KINDS,
   newId,
   PAYMENT_METHOD_LABEL,
@@ -37,6 +36,8 @@ import { api, write } from '../../lib/api';
 import { dateTimeLabel, dayLabel, money, nightsLabel } from '../../lib/format';
 import { useMe } from '../../lib/session';
 import { useResource } from '../../lib/useResource';
+import { GuestIdCard } from '../../components/Cards';
+import { PictureUpload } from '../../components/Picture';
 import { Receipt } from './Receipt';
 
 type Tab = 'pay' | 'charge' | 'change';
@@ -181,6 +182,10 @@ export function StayPanel({
         </Badge>
         {stay.breakfastIncluded ? <Badge tone="leaf">Breakfast included</Badge> : null}
         {stay.lateCheckoutDue ? <Badge tone="ochre">Past check-out time</Badge> : null}
+        {stay.bookingName ? <Badge tone="brand">Group: {stay.bookingName}</Badge> : null}
+        {stay.accountName ? <Badge tone="brand">Billed to {stay.accountName}</Badge> : null}
+        {stay.ratePlanName ? <Badge>{stay.ratePlanName}</Badge> : null}
+        {stay.manualRate ? <Badge tone="ochre">Special price</Badge> : null}
       </div>
 
       <section style={{ display: 'grid', gap: 'var(--space-2)' }}>
@@ -325,14 +330,38 @@ export function StayPanel({
         </div>
       </Section>
 
+      {stay.nightPrices.length > 1 && new Set(stay.nightPrices.map((n) => n.amount)).size > 1 ? (
+        <Section title="Price per night">
+          <Rows>
+            {stay.nightPrices.map((n) => (
+              <Row
+                key={n.night}
+                title={dayLabel(n.night)}
+                end={<span className="num">{money(n.amount, stay.currency)}</span>}
+              />
+            ))}
+          </Rows>
+        </Section>
+      ) : null}
+
       <Section title="Guest">
-        <Rows>
-          <Row title="Phone" end={stay.guest.phone ?? 'Not given'} />
-          <Row
-            title={stay.guest.idType ? ID_TYPE_LABEL[stay.guest.idType] : 'ID document'}
-            end={stay.guest.idNumberHidden ? 'Hidden' : (stay.guest.idNumber ?? 'Not given')}
+        {stay.guest.blocked ? (
+          <Banner tone="error">
+            This guest is blocked{stay.guest.blockedReason ? `: ${stay.guest.blockedReason}` : '.'}
+          </Banner>
+        ) : null}
+        <GuestIdCard guest={stay.guest} number={`Room ${stay.roomNumber}`} />
+        {!offlineCopy && !me.offline && me.canSomewhere('frontdesk:guests') ? (
+          <PictureUpload
+            kind="guest-photo"
+            id={stay.guest.id}
+            token={stay.guest.photo}
+            label="portrait"
+            capture="user"
+            onChanged={() => void res.reload()}
           />
-          {stay.guest.nationality ? <Row title="Nationality" end={stay.guest.nationality} /> : null}
+        ) : null}
+        <Rows>
           {stay.notes ? <Row title="Notes" sub={stay.notes} /> : null}
           {stay.movedFrom.map((m) => (
             <Row key={m.at} title={`Moved from room ${m.roomNumber}`} sub={`${dateTimeLabel(m.at)}: ${m.reason}`} />
@@ -346,6 +375,7 @@ export function StayPanel({
           lateFee={settings.lateCheckoutFee}
           lateDue={Boolean(stay.lateCheckoutDue)}
           onClose={() => setDialog(null)}
+          accountName={stay.accountId ? stay.accountName : null}
           onDone={(r) => {
             const problem = after(r, `${stay.guestName} checked out. Room ${stay.roomNumber} needs cleaning.`);
             if (!problem) setDialog(null);
@@ -670,18 +700,21 @@ function CheckoutDialog({
   stay,
   lateFee,
   lateDue,
+  accountName,
   onClose,
   onDone,
 }: {
   stay: StayDetail;
   lateFee: number;
   lateDue: boolean;
+  accountName: string | null;
   onClose: () => void;
   onDone: (r: { ok: boolean; queued?: boolean; error?: string; data?: unknown }) => string | null;
 }) {
   const me = useMe();
   const [addFee, setAddFee] = useState(lateDue && lateFee > 0);
   const [allow, setAllow] = useState(false);
+  const [toAccount, setToAccount] = useState(Boolean(accountName));
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -696,7 +729,7 @@ function CheckoutDialog({
           <Button
             variant="primary"
             busy={busy}
-            disabled={owes > 0 && !(allow && reason.trim().length >= 3)}
+            disabled={owes > 0 && !(accountName && toAccount) && !(allow && reason.trim().length >= 3)}
             onClick={async () => {
               setBusy(true);
               const r = await write<StayDetail>(
@@ -706,8 +739,9 @@ function CheckoutDialog({
                 `/api/stays/${stay.id}/checkout`,
                 {
                   lateFee: addFee,
-                  allowBalance: owes > 0 && allow,
-                  ...(owes > 0 && allow ? { reason: reason.trim() } : {}),
+                  toAccount: owes > 0 && Boolean(accountName) && toAccount,
+                  allowBalance: owes > 0 && !(accountName && toAccount) && allow,
+                  ...(owes > 0 && !(accountName && toAccount) && allow ? { reason: reason.trim() } : {}),
                 },
               );
               setBusy(false);
@@ -727,7 +761,17 @@ function CheckoutDialog({
           hint={lateDue ? 'The guest is past check-out time.' : undefined}
         />
       ) : null}
-      {owes > 0 ? (
+      {owes > 0 && accountName ? (
+        <Check
+          label={`Send ${money(owes, stay.currency)} to ${accountName}`}
+          hint="The company pays it later from its account. Over its credit limit, a manager must agree."
+          checked={toAccount}
+          onChange={setToAccount}
+        />
+      ) : null}
+      {owes > 0 && accountName && toAccount ? (
+        <p>The guest leaves owing nothing; {accountName} owes the bill. The room will be marked for cleaning.</p>
+      ) : owes > 0 ? (
         <>
           <Banner tone="warn">
             The guest owes {money(owes, stay.currency)}. Take the payment first
