@@ -86,7 +86,8 @@ export function NewStayPanel({
   const [source, setSource] = useState<StaySource>(checkInNow ? 'walk_in' : 'phone');
   const [notes, setNotes] = useState('');
   const [rate, setRate] = useState<number | ''>('');
-  const [payNow, setPayNow] = useState(false);
+  const depositNeeded = checkInNow && settings.depositRequired;
+  const [payNow, setPayNow] = useState(depositNeeded);
   const [payMethod, setPayMethod] = useState<PaymentMethod>(settings.paymentMethods[0] ?? 'cash');
   const [payAmount, setPayAmount] = useState<number | ''>('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -132,6 +133,8 @@ export function NewStayPanel({
   const listRate = roomType?.nightlyRate ?? 0;
   const nightly = rate === '' ? listRate : rate;
   const total = nightly * nights;
+  // Until someone types an amount, the payment is the whole stay (check-in) or one night (deposit).
+  const payTotal: number | '' = payAmount === '' ? (room ? (checkInNow ? total : nightly) : '') : payAmount;
   const canDiscount = me.can('frontdesk:discount');
   const roomOptions = useMemo(() => {
     const free = new Set(freeIds ?? []);
@@ -177,7 +180,7 @@ export function NewStayPanel({
       checkInNow,
       ...(notes.trim() ? { notes: notes.trim() } : {}),
       ...(rate !== '' && rate !== listRate ? { nightlyRate: rate } : {}),
-      ...(payNow && payAmount ? { payment: { id: newId(), method: payMethod, amount: payAmount } } : {}),
+      ...(payNow && payTotal ? { payment: { id: newId(), method: payMethod, amount: payTotal } } : {}),
     };
     const local: Record<string, string> = {};
     if (!roomId) local.roomId = 'Choose a room';
@@ -188,7 +191,10 @@ export function NewStayPanel({
       !(existing?.idNumber || existing?.idNumberHidden || guest.idNumber.trim())
     )
       local['guest.idNumber'] = "Enter the guest's ID number";
-    if (payNow && payAmount && payAmount > total) local.payment = `At most ${money(total, me.currency)}`;
+    if (payNow && payTotal && payTotal > total) local.payment = `At most ${money(total, me.currency)}`;
+    const deposit = Math.ceil((nightly * settings.depositPercent) / 100);
+    if (depositNeeded && (!payNow || !payTotal || payTotal < deposit))
+      local.payment = `Take at least ${money(deposit, me.currency)} as a deposit`;
     const parsed = stayBody.safeParse(body);
     if (!parsed.success) for (const i of parsed.error.issues) local[i.path.join('.')] ??= i.message;
     setErrors(local);
@@ -422,6 +428,12 @@ export function NewStayPanel({
           <>
             <Check
               label={checkInNow ? 'Take payment now' : 'Take a deposit now'}
+              hint={
+                depositNeeded
+                  ? `A deposit of ${settings.depositPercent}% of the first night is required (Settings).`
+                  : undefined
+              }
+              disabled={depositNeeded}
               checked={payNow}
               onChange={(v) => {
                 setPayNow(v);
@@ -439,7 +451,7 @@ export function NewStayPanel({
                 <MoneyField
                   label="Amount received"
                   currency={me.currency}
-                  value={payAmount}
+                  value={payTotal}
                   onChange={setPayAmount}
                   error={errors.payment}
                 />

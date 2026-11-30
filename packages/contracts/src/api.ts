@@ -39,6 +39,10 @@ export const ERROR = {
   origin_refused: { status: 403, message: 'This address is not allowed to use the app.' },
   server_error: { status: 500, message: 'Something went wrong on our side. Try again.' },
   property_has_stays: { status: 409, message: 'Guests are staying here. Check them out first.' },
+  deposit_required: {
+    status: 409,
+    message: 'This guesthouse takes a deposit before check-in. Take the payment with the check-in.',
+  },
 } as const;
 
 export type ErrorCode = keyof typeof ERROR;

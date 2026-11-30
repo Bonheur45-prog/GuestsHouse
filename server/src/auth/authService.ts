@@ -237,7 +237,13 @@ export async function sessionView(
     if (!user) fail('not_logged_in');
     return {
       accessToken,
-      user: { id: user.id, name: user.name, email: user.email, isPlatformAdmin: user.isPlatformAdmin },
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        isPlatformAdmin: user.isPlatformAdmin,
+        mustChangePassword: user.mustChangePassword,
+      },
       company: null,
       access: null,
       properties: [],
@@ -259,7 +265,13 @@ export async function sessionView(
         : props.filter((p) => (actor.access.byProperty[p.id]?.length ?? 0) > 0);
     return {
       accessToken,
-      user: { id: user!.id, name: user!.name, email: user!.email, isPlatformAdmin: user!.isPlatformAdmin },
+      user: {
+        id: user!.id,
+        name: user!.name,
+        email: user!.email,
+        isPlatformAdmin: user!.isPlatformAdmin,
+        mustChangePassword: user!.mustChangePassword,
+      },
       company: {
         id: company!.id,
         name: company!.name,

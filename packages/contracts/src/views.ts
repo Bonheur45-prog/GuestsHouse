@@ -37,7 +37,7 @@ export interface AccessView {
 
 export interface SessionView {
   accessToken: string;
-  user: { id: string; name: string; email: string; isPlatformAdmin: boolean };
+  user: { id: string; name: string; email: string; isPlatformAdmin: boolean; mustChangePassword: boolean };
   company: {
     id: string;
     name: string;

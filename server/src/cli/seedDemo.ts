@@ -97,6 +97,8 @@ await inCompany(companyId, async (tx) => {
     password,
     roles: [{ roleId: role('kitchen'), propertyId: null }],
   });
+  // Demo staff skip the first-login password change, so the demo can be shown quickly.
+  await tx.update(t.users).set({ mustChangePassword: false }).where(eq(t.users.companyId, companyId));
 
   const menu = await saveCategory(tx, actor, { name: 'Breakfast' });
   await saveCategory(tx, actor, { name: 'Mains' });

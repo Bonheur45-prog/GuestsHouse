@@ -4,6 +4,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { Spinner } from './components/ui';
 import { useSession } from './lib/session';
+import { ChangePasswordScreen } from './screens/login/ChangePasswordScreen';
 import { LoginScreen } from './screens/login/LoginScreen';
 
 const FrontDesk = lazy(() => import('./screens/frontdesk/FrontDeskScreen'));
@@ -66,6 +67,8 @@ export function App() {
     );
   }
   if (session.state.status === 'out') return <LoginScreen reason={session.state.reason} />;
+  if (session.state.view.user.mustChangePassword && !session.state.offline)
+    return <ChangePasswordScreen name={session.state.view.user.name} />;
   if (session.state.view.user.isPlatformAdmin && !session.state.view.company) {
     return (
       <Suspense fallback={<Loading />}>

@@ -1,6 +1,6 @@
 import type { AccountsView, BoardView, StayDetail } from '@gh/contracts';
 import { describe, expect, it } from 'vitest';
-import { addDays, api, newCompany, newId, openShift, today, withRooms } from './helpers';
+import { addDays, api, newCompany, newId, openShift, person, today, withRooms } from './helpers';
 
 describe('front desk: a guest from arrival to departure', () => {
   it('checks a walk-in in, bills the night, refuses double booking, takes payment and checks out', async () => {
@@ -198,5 +198,43 @@ describe('front desk: a guest from arrival to departure', () => {
       .post('/api/payments', { ...body, amount: 6000 })
       .set('Idempotency-Key', key);
     expect(misuse.body.code).toBe('idempotency_reused');
+  });
+});
+
+describe('front desk rules from settings', () => {
+  it('asks for the deposit at check-in when the company requires one', async () => {
+    const c = await newCompany();
+    const property = await withRooms(c, 1, 20000);
+    await api(c.token).patch('/api/settings', { settings: { depositRequired: true, depositPercent: 50 } });
+    const day = await today(c);
+    const base = {
+      roomId: property.rooms[0]!.id,
+      guest: { fullName: 'G', idNumber: '1' },
+      arrival: day,
+      departure: addDays(day, 2),
+      checkInNow: true,
+    };
+    const none = await api(c.token).post('/api/stays', { id: newId(), ...base });
+    expect(none.body.code).toBe('deposit_required');
+    const ok = await api(c.token).post('/api/stays', {
+      id: newId(),
+      ...base,
+      payment: { id: newId(), method: 'mtn_momo', amount: 10000 },
+    });
+    expect(ok.status).toBe(201);
+  });
+
+  it('makes a person with a first password change it', async () => {
+    const c = await newCompany();
+    const token = await person(c, 'receptionist');
+    const session = (await api(token).get('/api/me/session')).body as { user: { mustChangePassword: boolean } };
+    expect(session.user.mustChangePassword).toBe(true);
+    const changed = await api(token).post('/api/me/password', {
+      currentPassword: 'staff password 1',
+      newPassword: 'my own password 9',
+    });
+    expect(changed.status).toBe(200);
+    const after = (await api(token).get('/api/me/session')).body as { user: { mustChangePassword: boolean } };
+    expect(after.user.mustChangePassword).toBe(false);
   });
 });

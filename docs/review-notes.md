@@ -2,6 +2,18 @@
 
 Every change to tenancy, permissions or money, explained. Newest first.
 
+## Deposit rule and first passwords
+
+**Deposit.** When a company turns on "Ask for a deposit before check-in", the server refuses
+a walk-in check-in unless the payment sent with it covers the chosen percent of the first
+night (`deposit_required`). The app takes the payment in the same step. Proved by
+`test/db/frontdesk.test.ts` ("asks for the deposit").
+
+**First passwords.** A person added by a manager gets `mustChangePassword`; the session tells
+the app, which shows only the change-password screen until they choose their own. Changing
+it clears the flag. Resetting someone's password ends all their logins. Proved by
+`test/db/frontdesk.test.ts` ("makes a person with a first password change it").
+
 ## Foundation (first pull request)
 
 **What:** the data layer, tenancy, permissions, the ledger, and the front desk, money and

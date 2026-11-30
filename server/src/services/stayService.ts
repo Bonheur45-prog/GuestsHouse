@@ -123,6 +123,11 @@ export async function createStay(tx: Tx, actor: Actor, body: z.infer<typeof stay
     fail('bad_request', { adults: `This room takes ${roomType!.maxGuests} guests` });
   }
 
+  if (body.checkInNow && settings.depositRequired) {
+    // The deposit rule from Settings: part of the first night paid with the check-in.
+    const deposit = Math.ceil((nightlyRate * settings.depositPercent) / 100);
+    if ((body.payment?.amount ?? 0) < deposit) fail('deposit_required', { payment: `At least ${deposit}` });
+  }
   const guest = await guestForStay(tx, actor, { guestId: body.guestId, guest: body.guest });
   if (body.checkInNow && settings.requireGuestId && !guest.idNumber)
     fail('guest_id_required', { 'guest.idNumber': "Enter the guest's ID number" });
