@@ -59,6 +59,8 @@ export interface SessionView {
     planModules: Module[];
     disabledModules: Module[];
     billing: import('./billing').BillingStatus;
+    /** The logo's picture token (read from /api/files/logo/<company id>); null: none. */
+    logo: string | null;
   } | null;
   access: AccessView | null;
   /** GuestsHouse support looking at this company, read-only, until then. */

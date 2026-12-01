@@ -39,6 +39,8 @@ export const companies = pgTable('companies', {
   billingCycle: text('billing_cycle').notNull().default('monthly'),
   /** The last day paid for. */
   paidUntil: date('paid_until', { mode: 'string' }),
+  /** The company's logo in its own storage folder. */
+  logoKey: text('logo_key'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

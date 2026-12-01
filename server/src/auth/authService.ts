@@ -1,3 +1,4 @@
+import { photoToken } from '../services/views';
 import {
   DEFAULT_ROLES,
   newId,
@@ -309,6 +310,7 @@ export async function sessionView(
         planModules: actor.company.planModules,
         disabledModules: actor.company.disabledModules,
         billing: actor.billing,
+        logo: photoToken(company!.logoKey),
       },
       access: actor.access,
       support: supportUntil ? { until: supportUntil.toISOString() } : null,

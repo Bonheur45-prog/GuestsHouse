@@ -1,4 +1,4 @@
-import { formatMoney } from '@gh/contracts';
+import { brandPalette, formatMoney } from '@gh/contracts';
 
 /** Every value put into HTML goes through this. */
 export function esc(v: unknown): string {
@@ -224,4 +224,20 @@ export function platformPaymentReceived(p: {
       p.companyName,
     ),
   };
+}
+
+/**
+ * The company's own colour on an email it sends to its guests or staff: the top band and the
+ * button. GuestsHouse's own emails (invoices, password links) keep GuestsHouse's colours.
+ */
+export function branded(m: Message, hex: string | null | undefined): Message {
+  if (!hex) return m;
+  const p = brandPalette(hex);
+  const html = m.html
+    .replace(/background:#0b3a8f/g, `background:${p.brand}`)
+    .replace(
+      '<tr><td style="padding:24px 28px 8px">',
+      `<tr><td style="height:6px;background:${p.brand};border-radius:12px 12px 0 0;font-size:0;line-height:0">&nbsp;</td></tr><tr><td style="padding:24px 28px 8px">`,
+    );
+  return { ...m, html };
 }

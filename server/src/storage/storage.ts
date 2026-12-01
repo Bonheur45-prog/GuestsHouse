@@ -118,6 +118,7 @@ export const FILE_KINDS = [
   'person',
   'job',
   'lost',
+  'logo',
 ] as const;
 export type FileKind = (typeof FILE_KINDS)[number];
 

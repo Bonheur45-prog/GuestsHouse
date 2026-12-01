@@ -30,6 +30,17 @@ const at = (p: Permission) => (a: Actor, propertyId: string | null) =>
   propertyId ? can(a.access, p, propertyId) : canSomewhere(a.access, p);
 
 const TARGETS: Record<FileKind, Target> = {
+  // The company's logo: its id is the company's own id.
+  logo: {
+    write: (a) => can(a.access, 'admin:settings'),
+    read: anyone,
+    find: async (tx, id) => {
+      const [c] = await tx.select({ key: t.companies.logoKey }).from(t.companies).where(eq(t.companies.id, id));
+      return c ? { key: c.key, propertyId: null } : null;
+    },
+    save: async (tx, id, key) =>
+      void (await tx.update(t.companies).set({ logoKey: key, updatedAt: new Date() }).where(eq(t.companies.id, id))),
+  },
   lost: {
     write: at('housekeeping:lost_found'),
     read: at('housekeeping:lost_found'),
