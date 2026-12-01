@@ -44,12 +44,12 @@ Tick an item only when it is built, tested and pushed.
 
 ## Stage 4 — Finance and reports
 
-- [ ] Profit and loss, balance sheet, cash flow
-- [ ] Guest ledger and receivables ageing (who owes, for how long), company account statements
-- [ ] VAT report
-- [ ] Sales by room type, by source, by menu item; occupancy, ADR, RevPAR by period and property
-- [ ] Night audit report, shift history, voids and discounts report
-- [ ] Every report to PDF and Excel
+- [x] Profit and loss, balance sheet, cash flow
+- [x] Guest ledger and receivables ageing (who owes, for how long), company account statements
+- [x] VAT report
+- [x] Sales by room type, by source, by menu item; occupancy, ADR, RevPAR by period and property
+- [x] Night audit report, shift history, voids and discounts report
+- [x] Every report to PDF and Excel
 - [ ] Brevo email: receipts, booking confirmations, invitations, password reset, scheduled daily/weekly owner reports (tested with a fake mail server in CI)
 
 ## Stage 5 — Platform admin and billing

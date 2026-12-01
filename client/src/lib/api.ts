@@ -214,3 +214,35 @@ export function query(params: Record<string, string | number | boolean | null | 
   const s = q.toString();
   return s ? `?${s}` : '';
 }
+
+/**
+ * Downloads a file the server makes (a report as PDF or Excel) and saves it on the device.
+ * Answers with the server's words when it refuses.
+ */
+export async function downloadFile(path: string, fallbackName: string): Promise<string | null> {
+  const attempt = () =>
+    fetch(`${API_URL}${path}`, {
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+      credentials: 'include',
+    });
+  try {
+    let res = await attempt();
+    if (res.status === 401 && (await refreshAccess())) res = await attempt();
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+      return body?.error ?? 'The file could not be made. Try again.';
+    }
+    const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? fallbackName;
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    return null;
+  } catch {
+    return 'No connection: reports need the server.';
+  }
+}
