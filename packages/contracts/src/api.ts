@@ -50,6 +50,9 @@ export const ERROR = {
     status: 409,
     message: 'This guesthouse takes a deposit before check-in. Take the payment with the check-in.',
   },
+  pin_wrong: { status: 401, message: 'That PIN is not right.' },
+  pin_locked: { status: 429, message: 'Too many wrong PINs. Wait 15 minutes, or log in with your email and password.' },
+  device_unknown: { status: 401, message: 'This device is not set up for quick switching. Log in with your email and password.' },
 } as const;
 
 export type ErrorCode = keyof typeof ERROR;

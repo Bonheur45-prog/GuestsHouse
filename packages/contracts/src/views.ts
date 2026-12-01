@@ -45,6 +45,8 @@ export interface SessionView {
     mustChangePassword: boolean;
     preferences: UserPreferences;
     hasPhoto: boolean;
+    /** Has a PIN for quick switching on a shared device. */
+    hasPin: boolean;
   };
   company: {
     id: string;

@@ -1,4 +1,4 @@
-import { index, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
+import { index, pgTable, primaryKey, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { at, createdAt, idColumn } from './common';
 import { companyColumn, users } from './core';
 import { properties } from './places';
@@ -62,4 +62,25 @@ export const messageReads = pgTable(
     readAt: at('read_at').notNull(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.thread] })],
+);
+
+/**
+ * Devices set up for quick switching (a front desk tablet). The device keeps a long random
+ * token in an HTTP-only cookie; only its hash is stored. A PIN works only on such a device.
+ */
+export const sharedDevices = pgTable(
+  'shared_devices',
+  {
+    id: idColumn(),
+    companyId: companyColumn(),
+    name: text('name').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    lastUsedAt: at('last_used_at'),
+    revokedAt: at('revoked_at'),
+  },
+  (t) => [uniqueIndex('shared_devices_token').on(t.tokenHash)],
 );

@@ -2,6 +2,37 @@
 
 Every change to tenancy, permissions or money, explained. Newest first.
 
+## Stage 2: Today, inbox, staff messages, quick switching with a PIN
+
+**Tenancy.** Four new company tables (`notifications`, `messages`, `message_reads`,
+`shared_devices`) get `apply_tenancy()` in `0005_stage2_tenancy.sql` and
+`0007_quick_switch_tenancy.sql`; `test/db/tenancy.test.ts` now seeds a message, a read mark
+and a notice and proves another company sees none of them. Messages are append-only (a
+trigger refuses changes) and go to one property's group or one person, never both (CHECK).
+A direct message only reaches someone in the same company; a group only the people who see
+that property.
+
+**Permissions.** Today and the inbox are built from the reader's own permissions: money only
+with `money:reports`, other people's cash only with `money:shifts_all`. Notices go to the
+people who hold the matching permission on that property (cash differences to
+`money:shifts_all`; cancellations and guests leaving owing to `money:reports`; rooms out of
+order to `admin:properties`), never to the person who caused them, in the same transaction
+as the event.
+
+**Logging in with a PIN.** A PIN works only on a device a manager set up (`admin:settings`).
+The device holds a long random token in an HTTP-only cookie limited to `/api/auth`; only its
+hash is stored, and a manager can stop a device at once. The PIN is hashed with argon2id,
+must be 4 to 6 digits and not a run or a repeat, is set only with the person's password,
+and five wrong tries lock that person's PIN for 15 minutes (the attempts are also under the
+login rate limit). A device of one company cannot switch into another company. Switching
+person logs the previous person out, which is refused while their offline work is unsent,
+so queued work is never sent under someone else's name.
+
+**Proved by** `test/db/stage2.test.ts` (what each role sees on Today, notices going to the
+right people and not to the person who caused them, group and direct messages staying with
+their people, sending twice keeps one message, PIN rules, device setup by managers only,
+lock after five tries, another company's device refused, stopped devices refused).
+
 ## Stage 1: rates and seasons, groups, company accounts, pictures
 
 **Tenancy.** Six new company tables (`rate_plans`, `rate_periods`, `stay_nights`, `bookings`,

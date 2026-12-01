@@ -1,3 +1,4 @@
+import { DevicesSection } from './DevicesSection';
 import { PAYMENT_METHOD_LABEL, PAYMENT_METHODS, type PaymentMethod, type Settings } from '@gh/contracts';
 import { useEffect, useState } from 'react';
 import { useToast } from '../../components/Toast';
@@ -328,6 +329,7 @@ export function CompanyTab() {
           </Button>
         </div>
       ) : null}
+      {me.can('admin:settings', false) && !me.offline ? <DevicesSection /> : null}
     </div>
   );
 }

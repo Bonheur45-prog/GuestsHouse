@@ -32,7 +32,7 @@ Tick an item only when it is built, tested and pushed.
 - [x] Notifications inbox (in app), events for arrivals, cash differences, voids, low stock, maintenance
   - Done: cash differences, cancellations, rooms out of order, guests leaving owing. Arrivals are on Today. Low stock and maintenance notices come with those modules in Stage 3.
 - [x] Staff messaging (property group and direct)
-- [ ] Each person's own profile: photo, password, menu layout, PIN for shared devices
+- [x] Each person's own profile: photo, password, menu layout, PIN for shared devices
 
 ## Stage 3 — Departments
 

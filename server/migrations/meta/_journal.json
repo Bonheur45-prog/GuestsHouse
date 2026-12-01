@@ -43,6 +43,20 @@
       "when": 1796111969291,
       "tag": "0005_stage2_tenancy",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796112396090,
+      "tag": "0006_quick_switch",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796112396900,
+      "tag": "0007_quick_switch_tenancy",
+      "breakpoints": true
     }
   ]
 }

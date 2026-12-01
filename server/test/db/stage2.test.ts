@@ -108,3 +108,61 @@ describe('messages', () => {
     expect((await api(desk).post('/api/messages', { id: newId(), thread: group, body: '   ' })).status).toBe(400);
   });
 });
+
+describe('quick switching on a shared device', () => {
+  it('needs the device, the right PIN, and locks after five wrong tries', async () => {
+    const c = await newCompany();
+    await withRooms(c, 1);
+    const desk = await person(c, 'receptionist');
+    const deskId = JSON.parse(Buffer.from(desk.split('.')[1]!, 'base64url').toString()).sub as string;
+    // Weak PINs are refused; the password confirms the change.
+    expect((await api(desk).put('/api/me/pin', { currentPassword: 'staff password 1', pin: '1234' })).status).toBe(400);
+    expect((await api(desk).put('/api/me/pin', { currentPassword: 'wrong', pin: '4826' })).status).toBe(400);
+
+    // Without a set-up device, a PIN does nothing.
+    expect((await api().post('/api/auth/pin', { userId: deskId, pin: '4826' })).status).toBe(401);
+    // A receptionist cannot set up a device; the owner can.
+    expect((await api(desk).post('/api/devices', { name: 'Front desk tablet' })).status).toBe(403);
+    const setup = await api(c.token).post('/api/devices', { name: 'Front desk tablet' });
+    expect(setup.status).toBe(201);
+    const cookie = (setup.headers['set-cookie'] as unknown as string[]).find((x) => x.startsWith('gh_device='))!;
+    const device = cookie.split(';')[0]!;
+    expect(cookie).toContain('HttpOnly');
+
+    // Nobody has a PIN yet: the device lists no one.
+    expect((await api().get('/api/auth/device').set('Cookie', device)).body.people).toEqual([]);
+    expect((await api(desk).put('/api/me/pin', { currentPassword: 'staff password 1', pin: '4826' })).status).toBe(200);
+    const listed = (await api().get('/api/auth/device').set('Cookie', device)).body;
+    expect(listed.people.map((p: { id: string }) => p.id)).toEqual([deskId]);
+
+    const ok = await api().post('/api/auth/pin').set('Cookie', device).send({ userId: deskId, pin: '4826' });
+    expect(ok.status).toBe(200);
+    expect(ok.body.user.id).toBe(deskId);
+
+    for (let i = 0; i < 4; i++)
+      expect(
+        (await api().post('/api/auth/pin').set('Cookie', device).send({ userId: deskId, pin: '1111' })).status,
+      ).toBe(401);
+    expect((await api().post('/api/auth/pin').set('Cookie', device).send({ userId: deskId, pin: '1111' })).status).toBe(
+      429,
+    );
+    // Locked: even the right PIN waits.
+    expect((await api().post('/api/auth/pin').set('Cookie', device).send({ userId: deskId, pin: '4826' })).status).toBe(
+      429,
+    );
+
+    // Another company's device cannot switch into this company.
+    const other = await newCompany('Elsewhere');
+    const otherDevice = (
+      (await api(other.token).post('/api/devices', { name: 'Tablet' })).headers['set-cookie'] as unknown as string[]
+    )[0]!.split(';')[0]!;
+    expect(
+      (await api().post('/api/auth/pin').set('Cookie', otherDevice).send({ userId: deskId, pin: '4826' })).status,
+    ).toBe(401);
+
+    // Revoked devices stop working.
+    const list = (await api(c.token).get('/api/devices')).body as { id: string }[];
+    await api(c.token).post(`/api/devices/${list[0]!.id}/revoke`, {});
+    expect((await api().get('/api/auth/device').set('Cookie', device)).status).toBe(401);
+  });
+});

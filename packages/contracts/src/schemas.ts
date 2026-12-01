@@ -466,3 +466,14 @@ export const messageBody = z.strictObject({
   thread: threadKey,
   body: z.string().trim().min(1, 'Write a message').max(2000, 'At most 2,000 characters'),
 });
+
+/** 4 to 6 digits, not all the same and not a simple run such as 1234. */
+export const pin = z
+  .string()
+  .regex(/^[0-9]{4,6}$/, 'Use 4 to 6 digits')
+  .refine((v) => !/^(\d)\1+$/.test(v), 'Do not use the same digit only')
+  .refine((v) => !'0123456789'.includes(v) && !'9876543210'.includes(v), 'Do not use a simple run such as 1234');
+
+export const setPinBody = z.strictObject({ currentPassword: z.string().min(1).max(200), pin: pin.nullable() });
+export const pinLoginBody = z.strictObject({ userId: id, pin: z.string().regex(/^[0-9]{4,6}$/, 'Use 4 to 6 digits') });
+export const deviceBody = z.strictObject({ name: z.string().trim().min(2).max(60) });
