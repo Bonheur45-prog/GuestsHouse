@@ -152,10 +152,10 @@ describe('laundry', () => {
     expect(
       (await api(desk).post('/api/laundry/prices', { propertyId: c.propertyId, name: 'Shirt', price: 1000 })).status,
     ).toBe(403);
-    let v = (await api(c.token).post('/api/laundry/prices', { propertyId: c.propertyId, name: 'Shirt', price: 1000 }))
-      .body as LaundryView;
-    v = (await api(c.token).post('/api/laundry/prices', { propertyId: c.propertyId, name: 'Trousers', price: 1500 }))
-      .body as LaundryView;
+    await api(c.token).post('/api/laundry/prices', { propertyId: c.propertyId, name: 'Shirt', price: 1000 });
+    let v = (
+      await api(c.token).post('/api/laundry/prices', { propertyId: c.propertyId, name: 'Trousers', price: 1500 })
+    ).body as LaundryView;
     const shirt = v.prices.find((x) => x.name === 'Shirt')!;
     const trousers = v.prices.find((x) => x.name === 'Trousers')!;
 
