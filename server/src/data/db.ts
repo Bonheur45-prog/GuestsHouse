@@ -57,6 +57,26 @@ function db(): Db {
   return database;
 }
 
+/**
+ * The walls between companies are row-level security. A superuser, or a login with BYPASSRLS
+ * (directly or through a role it belongs to, as Neon's own roles do), would see every company.
+ * The server refuses to start with such a login.
+ */
+export async function assertRowSecurityApplies(): Promise<void> {
+  const { rows } = await db().execute<{ login: string; unsafe: boolean }>(sql`
+    select current_user as login,
+      exists (
+        select 1 from pg_roles r
+        where (r.rolsuper or r.rolbypassrls) and pg_has_role(current_user, r.oid, 'MEMBER')
+      ) as unsafe`);
+  const row = rows[0];
+  if (row?.unsafe)
+    throw new Error(
+      `The database login "${row.login}" skips row-level security (a superuser or BYPASSRLS), so every company could see every other. ` +
+        'Set DATABASE_URL to a login made with SQL that has neither (see docs/run-on-your-pc.md, "Using Neon").',
+    );
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export class TenancyError extends Error {
