@@ -1,3 +1,4 @@
+import { formatMoney } from '@gh/contracts';
 import {
   newId,
   shortDay,
@@ -8,6 +9,7 @@ import {
   type PaymentView,
   type Settings,
 } from '@gh/contracts';
+import { notify } from './notifyService';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 import { fail } from '../lib/errors';
@@ -258,6 +260,14 @@ export async function voidCharge(tx: Tx, actor: Actor, chargeId: string, reason:
     summary: `Cancelled "${charge.description}" of ${charge.amount}: ${reason}`,
     details: { amount: charge.amount, stayId: charge.stayId },
   });
+  await notify(tx, actor, {
+    permission: 'money:reports',
+    propertyId: charge.propertyId,
+    kind: 'void',
+    title: `${actor.userName} cancelled a charge`,
+    body: `${charge.description}, ${formatMoney(charge.amount, actor.company.currency)}: ${reason}`,
+    link: `/frontdesk?stay=${charge.stayId}`,
+  });
   const [stay] = await tx.select().from(t.stays).where(eq(t.stays.id, charge.stayId));
   return stay!;
 }
@@ -357,6 +367,14 @@ export async function voidPayment(tx: Tx, actor: Actor, paymentId: string, reaso
     entityId: paymentId,
     summary: `Cancelled a ${payment.method} payment of ${payment.amount}: ${reason}`,
     details: { amount: payment.amount, stayId: payment.stayId, orderId: payment.orderId },
+  });
+  await notify(tx, actor, {
+    permission: 'money:reports',
+    propertyId: payment.propertyId,
+    kind: 'void',
+    title: `${actor.userName} cancelled a payment`,
+    body: `${formatMoney(payment.amount, actor.company.currency)} by ${payment.method}: ${reason}`,
+    link: payment.stayId ? `/frontdesk?stay=${payment.stayId}` : '/money',
   });
   return payment;
 }

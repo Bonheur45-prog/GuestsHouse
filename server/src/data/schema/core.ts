@@ -52,6 +52,10 @@ export const users = pgTable(
     preferences: jsonb('preferences').notNull().default({}),
     /** Storage key of the person's photo, if any. */
     photoKey: text('photo_key'),
+    /** A short PIN for switching person on a shared device; argon2id like the password. */
+    pinHash: text('pin_hash'),
+    pinFailures: integer('pin_failures').notNull().default(0),
+    pinLockedUntil: at('pin_locked_until'),
     lastLoginAt: at('last_login_at'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

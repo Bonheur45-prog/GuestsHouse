@@ -1,4 +1,5 @@
 import type { RoomStatus } from '@gh/contracts';
+import { notify } from './notifyService';
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 import { assertCan, type Actor } from './actor';
@@ -89,4 +90,13 @@ export async function updateRoomStatus(
     assertCan(actor, 'housekeeping:update', room.propertyId);
   }
   await setRoomStatus(tx, actor, roomId, status, note);
+  if (status === 'out_of_order' && room.status !== 'out_of_order')
+    await notify(tx, actor, {
+      permission: 'admin:properties',
+      propertyId: room.propertyId,
+      kind: 'out_of_order',
+      title: `Room ${room.number} is out of order`,
+      body: `${actor.userName}${note ? `: ${note}` : ' took it out of use.'}`,
+      link: '/housekeeping',
+    });
 }

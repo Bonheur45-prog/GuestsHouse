@@ -48,3 +48,51 @@ jobs:
             git status --porcelain migrations
             exit 1
           fi
+
+  browser:
+    # Every role's first screen and the main journeys, in a real browser at 390px and 1440px.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      OWNER_URL: postgresql://postgres:postgres@localhost:5432/gh_e2e
+      E2E_DATABASE_URL: postgresql://gh_e2e_app:gh_e2e_app_pw@localhost:5432/gh_e2e
+      JWT_SECRET: ci-only-secret-for-browser-tests-not-used-anywhere-else
+      E2E_JWT_SECRET: ci-only-secret-for-browser-tests-not-used-anywhere-else
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Database with an app login that has no special rights
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE gh_e2e"
+          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE ROLE gh_e2e_app LOGIN PASSWORD 'gh_e2e_app_pw'"
+      - name: Migrate and seed the demo company
+        working-directory: server
+        run: |
+          DATABASE_URL=$OWNER_URL npx tsx src/cli/migrate.ts
+          PGPASSWORD=postgres psql -h localhost -U postgres -d gh_e2e -c "GRANT USAGE ON SCHEMA public TO gh_e2e_app; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO gh_e2e_app; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO gh_e2e_app;"
+          DATABASE_URL=$E2E_DATABASE_URL npx tsx src/cli/seedDemo.ts
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: client
+      - name: Browser tests
+        run: npm run e2e -w client
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: client/playwright-report
+          retention-days: 7

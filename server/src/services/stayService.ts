@@ -1,3 +1,4 @@
+import { formatMoney } from '@gh/contracts';
 import {
   addDays,
   can,
@@ -10,6 +11,7 @@ import {
   type StayStatus,
   type StaySummary,
 } from '@gh/contracts';
+import { notify } from './notifyService';
 import type { cancelStayBody, checkoutBody, rescheduleBody, stayBody, stayGuestBody } from '@gh/contracts';
 import type { z } from 'zod';
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
@@ -545,6 +547,14 @@ export async function checkOut(
       entityId: id,
       summary: `Guest left owing ${balance}: ${body.reason}`,
       details: { balance },
+    });
+    await notify(tx, actor, {
+      permission: 'money:reports',
+      propertyId: stay.propertyId,
+      kind: 'left_owing',
+      title: `A guest left owing ${formatMoney(balance, actor.company.currency)}`,
+      body: `Checked out by ${actor.userName}: ${body.reason}`,
+      link: `/frontdesk?stay=${id}`,
     });
   }
   await tx

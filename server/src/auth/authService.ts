@@ -132,7 +132,7 @@ export async function login(body: z.infer<typeof loginBody>, userAgent: string |
   return startSession(found.id, found.companyId, found.isPlatformAdmin, userAgent);
 }
 
-async function startSession(
+export async function startSession(
   userId: string,
   companyId: string | null,
   isPlatformAdmin: boolean,
@@ -250,6 +250,7 @@ export async function sessionView(
         mustChangePassword: user.mustChangePassword,
         preferences: readPreferences(user.preferences),
         hasPhoto: Boolean(user.photoKey),
+        hasPin: Boolean(user.pinHash),
       },
       company: null,
       access: null,
@@ -280,6 +281,7 @@ export async function sessionView(
         mustChangePassword: user!.mustChangePassword,
         preferences: readPreferences(user!.preferences),
         hasPhoto: Boolean(user!.photoKey),
+        hasPin: Boolean(user!.pinHash),
       },
       company: {
         id: company!.id,

@@ -24,6 +24,8 @@ export type SessionState =
 interface SessionApi {
   state: SessionState;
   login(email: string, password: string): Promise<Result<SessionView>>;
+  /** On a shared device: switch in with a PIN. */
+  pinLogin(userId: string, pin: string): Promise<Result<SessionView>>;
   register(body: object): Promise<Result<SessionView>>;
   logout(force?: boolean): Promise<{ ok: boolean; waiting: number }>;
   reload(): Promise<void>;
@@ -168,6 +170,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [adopt],
   );
 
+  const pinLogin = useCallback(
+    async (userId: string, pin: string) => {
+      const res = await api.post<SessionView>('/api/auth/pin', { userId, pin });
+      if (res.ok) {
+        clearCache();
+        adopt(res.data);
+      }
+      return res;
+    },
+    [adopt],
+  );
+
   const register = useCallback(
     async (body: object) => {
       const res = await api.post<SessionView>('/api/auth/register', body);
@@ -202,8 +216,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<SessionApi>(
-    () => ({ state, login, register, logout, reload, online, outbox, syncNow, propertyId, setPropertyId }),
-    [state, login, register, logout, reload, online, outbox, syncNow, propertyId, setPropertyId],
+    () => ({ state, login, pinLogin, register, logout, reload, online, outbox, syncNow, propertyId, setPropertyId }),
+    [state, login, pinLogin, register, logout, reload, online, outbox, syncNow, propertyId, setPropertyId],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

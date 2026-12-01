@@ -1,9 +1,22 @@
-import { canSomewhere, readPreferences, type Permission } from '@gh/contracts';
-import { Bed, Broom, CaretRight, ChartLineUp, ForkKnife, GearSix, List, type Icon } from '@phosphor-icons/react';
-import { useState, type ReactNode } from 'react';
+import { canSomewhere, readPreferences, type InboxView, type Permission } from '@gh/contracts';
+import {
+  Bed,
+  Bell,
+  Broom,
+  SunHorizon,
+  CaretRight,
+  ChartLineUp,
+  ForkKnife,
+  GearSix,
+  List,
+  type Icon,
+} from '@phosphor-icons/react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { initials } from '../lib/format';
 import { useMe } from '../lib/session';
+import { api } from '../lib/api';
+import { InboxPanel } from './InboxPanel';
 import { MyAccountPanel } from './MyAccountPanel';
 import { OutboxPanel } from './OutboxPanel';
 import { Picture } from './Picture';
@@ -16,10 +29,13 @@ export interface NavItem {
   label: string;
   icon: Icon;
   any: Permission[];
+  /** Shown to everyone. */
+  always?: boolean;
 }
 
 export const NAV: NavItem[] = [
-  { to: '/', label: 'Front desk', icon: Bed, any: ['frontdesk:view'] },
+  { to: '/', label: 'Today', icon: SunHorizon, any: [], always: true },
+  { to: '/frontdesk', label: 'Front desk', icon: Bed, any: ['frontdesk:view'] },
   {
     to: '/restaurant',
     label: 'Restaurant',
@@ -75,8 +91,37 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [outboxOpen, setOutboxOpen] = useState(false);
   const [leaving, setLeaving] = useState<number | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const [inbox, setInbox] = useState<InboxView | null>(null);
+  // The inbox count is read on start and every minute while the app is in view and online.
+  useEffect(() => {
+    if (me.offline || !me.view.company) return;
+    let live = true;
+    const load = () => {
+      if (document.visibilityState !== 'visible') return;
+      void api.get<InboxView>('/api/inbox').then((r) => live && r.ok && setInbox(r.data));
+    };
+    load();
+    const timer = setInterval(load, 60_000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [me.offline, me.view.company]);
+  const unread = (inbox?.unread ?? 0) + (inbox?.unreadMessages ?? 0);
+  const bell = (
+    <button
+      type="button"
+      className={s.bell}
+      onClick={() => setInboxOpen(true)}
+      aria-label={unread ? `Inbox, ${unread} unread` : 'Inbox'}
+    >
+      <Bell size={22} weight={unread ? 'fill' : 'regular'} aria-hidden />
+      {unread ? <span className={s.bellCount}>{unread > 99 ? '99+' : unread}</span> : null}
+    </button>
+  );
   const [drawer, setDrawer] = useState(false);
-  const items = NAV.filter((n) => n.any.some((p) => canSomewhere(me.view.access, p)));
+  const items = NAV.filter((n) => n.always || n.any.some((p) => canSomewhere(me.view.access, p)));
   // On phones: a bottom bar, or a side menu opened from the top bar (the person's choice).
   const pref = readPreferences(me.view.user.preferences).navLayout;
   const side = pref === 'side' || (pref === 'auto' && items.length > 5);
@@ -127,7 +172,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className={s.railFoot}>
-          <SyncButton onOpen={() => setOutboxOpen(true)} dark />
+          <div className={s.railTools}>
+            <SyncButton onOpen={() => setOutboxOpen(true)} dark />
+            {bell}
+          </div>
           <button
             type="button"
             className={s.user}
@@ -162,6 +210,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
           )}
           <SyncButton onOpen={() => setOutboxOpen(true)} />
+          {bell}
           <button type="button" className={s.meButton} onClick={() => setAccountOpen(true)} aria-label="My account">
             <Avatar />
           </button>
@@ -191,6 +240,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           }}
         />
       ) : null}
+      {inboxOpen ? <InboxPanel inbox={inbox} onInbox={setInbox} onClose={() => setInboxOpen(false)} /> : null}
       {outboxOpen ? <OutboxPanel onClose={() => setOutboxOpen(false)} /> : null}
       {leaving !== null ? (
         <Dialog

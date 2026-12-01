@@ -1,4 +1,11 @@
-import { changePasswordBody, loginBody, registerBody, userPreferencesPatchSchema } from '@gh/contracts';
+import {
+  changePasswordBody,
+  loginBody,
+  pinLoginBody,
+  registerBody,
+  setPinBody,
+  userPreferencesPatchSchema,
+} from '@gh/contracts';
 import { Router, type Request, type Response } from 'express';
 import { env } from '../config/env';
 import {
@@ -14,6 +21,7 @@ import {
 import { REFRESH_TOKEN_DAYS } from '../auth/tokens';
 import { AppError } from '../lib/errors';
 import { parse } from '../lib/validate';
+import { DEVICE_COOKIE, DEVICE_DAYS, devicePeople, pinLogin, setPin } from '../auth/quickSwitch';
 import { authLimit, loginEmailLimit } from '../middleware/rateLimits';
 import { anyUser } from '../middleware/requirePermission';
 import { authOf } from '../middleware/requireAuth';
@@ -37,6 +45,23 @@ function reply(res: Response, issued: IssuedSession): void {
   res.json(issued.view);
 }
 
+function deviceCookieOf(req: Request): string | undefined {
+  const value = (req.cookies as Record<string, unknown> | undefined)?.[DEVICE_COOKIE];
+  return typeof value === 'string' ? value : undefined;
+}
+
+/** Marks this browser as a shared device; the cookie only travels to /api/auth. */
+export function setDeviceCookie(res: Response, token: string): void {
+  const secure = env().COOKIE_SECURE;
+  res.cookie(DEVICE_COOKIE, token, {
+    httpOnly: true,
+    secure,
+    sameSite: secure ? 'none' : 'lax',
+    path: '/api/auth',
+    maxAge: DEVICE_DAYS * 86_400_000,
+  });
+}
+
 function cookieOf(req: Request): string | undefined {
   const value = (req.cookies as Record<string, unknown> | undefined)?.[REFRESH_COOKIE];
   return typeof value === 'string' && value.length < 200 ? value : undefined;
@@ -58,6 +83,14 @@ export function publicAuthRouter(): Router {
     if (!token) throw new AppError('not_logged_in');
     reply(res, await refresh(token));
   });
+  // Quick switching on a shared device: who can switch in, then their PIN.
+  router.get('/device', async (req, res) => {
+    res.json(await devicePeople(deviceCookieOf(req)));
+  });
+  router.post('/pin', authLimit, async (req, res) => {
+    const body = parse(pinLoginBody, req.body);
+    reply(res, await pinLogin(deviceCookieOf(req), body.userId, body.pin, req.get('user-agent') ?? null));
+  });
   router.post('/logout', async (req, res) => {
     await logout(cookieOf(req));
     res.clearCookie(REFRESH_COOKIE, { path: '/api/auth' });
@@ -76,6 +109,11 @@ export function meRouter(): Router {
   router.patch('/preferences', anyUser(), async (req, res) => {
     const body = parse(userPreferencesPatchSchema, req.body);
     res.json(await updatePreferences(authOf(req).userId, body));
+  });
+  router.put('/pin', anyUser(), async (req, res) => {
+    const body = parse(setPinBody, req.body);
+    await setPin(authOf(req).userId, body.currentPassword, body.pin);
+    res.json({ ok: true });
   });
   router.post('/password', anyUser(), async (req, res) => {
     const body = parse(changePasswordBody, req.body);

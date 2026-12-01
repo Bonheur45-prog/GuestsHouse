@@ -2,7 +2,7 @@ import type { StayDetail } from '@gh/contracts';
 import pg from 'pg';
 import { describe, expect, it } from 'vitest';
 import { inCompany, t } from '../../src/data';
-import { addDays, api, newCompany, newId, openShift, today, withRooms } from './helpers';
+import { addDays, api, newCompany, newId, openShift, today, withRooms, person } from './helpers';
 
 /**
  * BUILD RULE: COMPANIES NEVER SEE EACH OTHER.
@@ -82,6 +82,12 @@ describe('tenancy', () => {
       rooms: [{ stayId: newId(), roomId: property.rooms[1]!.id }],
     });
     void acct;
+    // Stage 2: a group message, its read mark, and a notice from a cash difference.
+    const desk = await person(a, 'receptionist');
+    await api(desk).post('/api/messages', { id: newId(), thread: `p:${a.propertyId}`, body: 'Hello all' });
+    await api(a.token).get(`/api/messages/p:${a.propertyId}`);
+    const deskShift = (await openShift(a, desk)).body;
+    await api(desk).post(`/api/shifts/${deskShift.id}/close`, { countedCash: 1 });
     const cat = await api(a.token).post('/api/restaurant/menu/categories', { name: 'Mains' });
     await api(a.token).post('/api/restaurant/menu/items', {
       categoryId: cat.body.categories[0].id,

@@ -20,17 +20,19 @@ Tick an item only when it is built, tested and pushed.
 - [x] 1.6 Rate plans and seasons: per room type, prices by date range and by weekday, minimum stay, prices fixed per night on each stay
 - [x] 1.7 Group bookings: several rooms under one booking, one payer, check in/out the group, one group bill
 - [x] 1.8 Company accounts (direct billing): corporate clients, stays charged to their account, account statement, payments against the account
-- [ ] 1.9 Tests: server tests for every rule above; browser tests for the receptionist and owner flows; tenancy fixtures for new tables
+- [x] 1.9 Tests: server tests for every rule above; browser tests for the receptionist and owner flows; tenancy fixtures for new tables
   - Done: server tests for every rule (`test/db/stage1.test.ts`), tenancy fixtures for the six new tables, every screen walked through in a browser at 390px and 1440px (calendar booking, group booking, payment and check-in, company-account check-out, statement and payment, rate plans, seasons, menu layout).
-  - Still to do: an automated browser suite in CI (Playwright), so these walks run on every pull request. Planned at the start of Stage 2.
+  - Done in Stage 2: `client/e2e` (Playwright) runs in CI on every pull request, at 390px and 1440px, for the owner, receptionist, housekeeper and kitchen, plus staff messages.
 
 ## Stage 2 — A space for every role
 
-- [ ] Owner overview across properties: money today, week, month; occupancy; arrivals; alerts (cash differences, unpaid guests, voids, out-of-order rooms); trends
+- [x] Owner overview across properties: money today, week, month; occupancy; arrivals; alerts (cash differences, unpaid guests, voids, out-of-order rooms); trends
 - [ ] Manager, receptionist, accountant, housekeeper, laundry, waiter, kitchen, maintenance home screens ("My day")
-- [ ] Notifications inbox (in app), events for arrivals, cash differences, voids, low stock, maintenance
-- [ ] Staff messaging (property group and direct)
-- [ ] Each person's own profile: photo, password, menu layout, PIN for shared devices
+  - Done: one Today screen for everyone, built from each person's permissions (shift, kitchen, orders, rooms to clean, arrivals, departures, money). Laundry and maintenance join when their modules arrive in Stage 3.
+- [x] Notifications inbox (in app), events for arrivals, cash differences, voids, low stock, maintenance
+  - Done: cash differences, cancellations, rooms out of order, guests leaving owing. Arrivals are on Today. Low stock and maintenance notices come with those modules in Stage 3.
+- [x] Staff messaging (property group and direct)
+- [x] Each person's own profile: photo, password, menu layout, PIN for shared devices
 
 ## Stage 3 — Departments
 

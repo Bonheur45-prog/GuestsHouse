@@ -4,6 +4,7 @@ import { Mark } from '../../components/AppShell';
 import { Banner, Button, TextField } from '../../components/ui';
 import { useSession } from '../../lib/session';
 import s from './Login.module.css';
+import { QuickSwitch, useDevicePeople } from './QuickSwitch';
 
 type Mode = 'login' | 'register';
 
@@ -21,6 +22,8 @@ export function LoginScreen({ reason }: { reason?: string | undefined }) {
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const device = useDevicePeople();
+  const [useEmail, setUseEmail] = useState(false);
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -77,70 +80,77 @@ export function LoginScreen({ reason }: { reason?: string | undefined }) {
         </span>
       </section>
       <section className={s.formSide}>
-        <form className={s.form} onSubmit={submit} noValidate>
-          <h2>{mode === 'login' ? 'Log in' : 'Start your free trial'}</h2>
-          {reason && mode === 'login' ? <Banner tone="warn">{reason}</Banner> : null}
-          {error ? <Banner tone="error">{error}</Banner> : null}
-          {mode === 'register' ? (
-            <>
-              <TextField
-                label="Your name"
-                autoComplete="name"
-                value={form.ownerName}
-                onChange={set('ownerName')}
-                error={fields.ownerName}
-              />
-              <TextField
-                label="Business name"
-                hint="As it appears on receipts"
-                value={form.companyName}
-                onChange={set('companyName')}
-                error={fields.companyName}
-              />
-              <TextField
-                label="Guesthouse name"
-                hint="You can add more guesthouses later"
-                value={form.propertyName}
-                onChange={set('propertyName')}
-                error={fields.propertyName}
-              />
-              <TextField
-                label="Phone (optional)"
-                type="tel"
-                autoComplete="tel"
-                value={form.phone}
-                onChange={set('phone')}
-                error={fields.phone}
-              />
-            </>
-          ) : null}
-          <TextField
-            label="Email"
-            type="email"
-            autoComplete="email"
-            value={form.email}
-            onChange={set('email')}
-            error={fields.email}
-          />
-          <TextField
-            label="Password"
-            type="password"
-            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-            hint={mode === 'register' ? 'At least 8 characters' : undefined}
-            value={form.password}
-            onChange={set('password')}
-            error={fields.password}
-          />
-          <Button type="submit" variant="primary" block busy={busy}>
-            {mode === 'login' ? 'Log in' : 'Create my account'}
-          </Button>
-          <p className={s.switch}>
-            {mode === 'login' ? 'New here?' : 'Already have an account?'}
-            <button type="button" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
-              {mode === 'login' ? 'Start a free trial' : 'Log in'}
-            </button>
-          </p>
-        </form>
+        {device.data && !useEmail && mode === 'login' ? (
+          <div className={s.form}>
+            {reason ? <Banner tone="warn">{reason}</Banner> : null}
+            <QuickSwitch device={device.data} onEmail={() => setUseEmail(true)} />
+          </div>
+        ) : (
+          <form className={s.form} onSubmit={submit} noValidate>
+            <h2>{mode === 'login' ? 'Log in' : 'Start your free trial'}</h2>
+            {reason && mode === 'login' ? <Banner tone="warn">{reason}</Banner> : null}
+            {error ? <Banner tone="error">{error}</Banner> : null}
+            {mode === 'register' ? (
+              <>
+                <TextField
+                  label="Your name"
+                  autoComplete="name"
+                  value={form.ownerName}
+                  onChange={set('ownerName')}
+                  error={fields.ownerName}
+                />
+                <TextField
+                  label="Business name"
+                  hint="As it appears on receipts"
+                  value={form.companyName}
+                  onChange={set('companyName')}
+                  error={fields.companyName}
+                />
+                <TextField
+                  label="Guesthouse name"
+                  hint="You can add more guesthouses later"
+                  value={form.propertyName}
+                  onChange={set('propertyName')}
+                  error={fields.propertyName}
+                />
+                <TextField
+                  label="Phone (optional)"
+                  type="tel"
+                  autoComplete="tel"
+                  value={form.phone}
+                  onChange={set('phone')}
+                  error={fields.phone}
+                />
+              </>
+            ) : null}
+            <TextField
+              label="Email"
+              type="email"
+              autoComplete="email"
+              value={form.email}
+              onChange={set('email')}
+              error={fields.email}
+            />
+            <TextField
+              label="Password"
+              type="password"
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              hint={mode === 'register' ? 'At least 8 characters' : undefined}
+              value={form.password}
+              onChange={set('password')}
+              error={fields.password}
+            />
+            <Button type="submit" variant="primary" block busy={busy}>
+              {mode === 'login' ? 'Log in' : 'Create my account'}
+            </Button>
+            <p className={s.switch}>
+              {mode === 'login' ? 'New here?' : 'Already have an account?'}
+              <button type="button" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
+                {mode === 'login' ? 'Start a free trial' : 'Log in'}
+              </button>
+            </p>
+          </form>
+        )}
       </section>
     </main>
   );

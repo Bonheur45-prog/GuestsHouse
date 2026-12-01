@@ -119,6 +119,8 @@ export function MyAccountPanel({ onClose, onLogout }: { onClose: () => void; onL
         </Rows>
       </Section>
 
+      <QuickSwitchSection />
+
       <Section title="Change password">
         <form style={{ display: 'grid', gap: 'var(--space-3)' }} onSubmit={changePassword} noValidate>
           {pwError ? <Banner tone="error">{pwError}</Banner> : null}
@@ -150,5 +152,94 @@ export function MyAccountPanel({ onClose, onLogout }: { onClose: () => void; onL
         </form>
       </Section>
     </Panel>
+  );
+}
+
+/** A PIN for switching person on a shared device, and (for managers) setting this device up. */
+function QuickSwitchSection() {
+  const me = useMe();
+  const toast = useToast();
+  const [password, setPassword] = useState('');
+  const [pin, setPin] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [deviceName, setDeviceName] = useState('Front desk');
+  const [deviceMsg, setDeviceMsg] = useState<string | null>(null);
+  const has = me.view.user.hasPin;
+  const save = async (value: string | null) => {
+    setBusy(true);
+    setError(null);
+    const r = await api.put('/api/me/pin', { currentPassword: password, pin: value });
+    setBusy(false);
+    if (!r.ok) return setError(r.fields ? Object.values(r.fields).join(' ') : r.error);
+    setPassword('');
+    setPin('');
+    await me.reload();
+    toast(value ? 'PIN saved' : 'PIN removed');
+  };
+  return (
+    <Section title="Quick switch PIN">
+      <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>
+        On a shared device set up by your manager, pick your name and type this PIN instead of your password.{' '}
+        {has ? 'Your PIN is set.' : 'You have no PIN yet.'}
+      </p>
+      {error ? <Banner tone="error">{error}</Banner> : null}
+      <TextField
+        label="New PIN (4 to 6 digits)"
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={6}
+        value={pin}
+        onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+      />
+      <TextField
+        label="Your password, to confirm"
+        type="password"
+        autoComplete="current-password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+      />
+      <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+        <Button busy={busy} disabled={me.offline || pin.length < 4 || !password} onClick={() => void save(pin)}>
+          {has ? 'Change PIN' : 'Set PIN'}
+        </Button>
+        {has ? (
+          <Button variant="ghost" disabled={me.offline || !password} onClick={() => void save(null)}>
+            Remove PIN
+          </Button>
+        ) : null}
+      </div>
+      {me.can('admin:settings') ? (
+        <div
+          style={{
+            display: 'grid',
+            gap: 'var(--space-3)',
+            borderTop: '1px solid var(--line)',
+            paddingTop: 'var(--space-4)',
+          }}
+        >
+          <strong>This device</strong>
+          <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>
+            Set up the device you are using now (a front desk tablet) so staff can switch with their PIN. Do it only on
+            a device that stays at the guesthouse. You can stop it later in Settings.
+          </p>
+          {deviceMsg ? <Banner tone="info">{deviceMsg}</Banner> : null}
+          <TextField label="Name of this device" value={deviceName} onChange={(e) => setDeviceName(e.target.value)} />
+          <Button
+            disabled={me.offline || deviceName.trim().length < 2}
+            onClick={async () => {
+              const r = await api.post('/api/devices', { name: deviceName.trim() });
+              setDeviceMsg(
+                r.ok
+                  ? `This device is set up as "${deviceName.trim()}". After you log out, staff with a PIN can pick their name.`
+                  : r.error,
+              );
+            }}
+          >
+            Set up this device
+          </Button>
+        </div>
+      ) : null}
+    </Section>
   );
 }
