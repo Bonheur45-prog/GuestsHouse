@@ -8,7 +8,7 @@ import {
   type MenuView,
   type OrderService,
   type OrderView,
-} from '@gh/contracts';
+} from '../../contracts';
 import { ChefHat, Minus, Plus } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
 import { Panel } from '../../components/Panel';

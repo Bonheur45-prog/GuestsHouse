@@ -1,4 +1,4 @@
-import { brandPalette, newId, type SessionView, type StayDetail } from '@gh/contracts';
+import { brandPalette, newId, type SessionView, type StayDetail } from '../../src/contracts';
 import { describe, expect, it } from 'vitest';
 import { testMailbox } from '../../src/mail/mailer';
 import { addDays, api, newCompany, person, today, upload, withRooms } from './helpers';

@@ -1,4 +1,4 @@
-import { effectiveSettings, PAYMENT_METHOD_LABEL, type StayDetail } from '@gh/contracts';
+import { effectiveSettings, PAYMENT_METHOD_LABEL, type StayDetail } from '../../contracts';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { dateTimeLabel, dayLabel, money } from '../../lib/format';

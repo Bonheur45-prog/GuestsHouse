@@ -1,4 +1,4 @@
-import { addDays, type CalendarView, type RoomStatus } from '@gh/contracts';
+import { addDays, type CalendarView, type RoomStatus } from '../contracts';
 import { and, asc, eq, gt, inArray, isNull, lt } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 import { fail } from '../lib/errors';

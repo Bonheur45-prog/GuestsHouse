@@ -1,4 +1,4 @@
-import type { StockView } from '@gh/contracts';
+import type { StockView } from '../../src/contracts';
 import { describe, expect, it } from 'vitest';
 import { api, newCompany, newId, openShift, person } from './helpers';
 

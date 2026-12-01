@@ -1,4 +1,4 @@
-import type { PersonView, SessionView } from '@gh/contracts';
+import type { PersonView, SessionView } from '../../src/contracts';
 import { describe, expect, it } from 'vitest';
 import { testMailbox } from '../../src/mail/mailer';
 import { sendOwnerReports } from '../../src/mail/ownerReports';

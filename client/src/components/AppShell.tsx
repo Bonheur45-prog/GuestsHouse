@@ -1,4 +1,4 @@
-import { brandPalette, canSomewhere, readPreferences, type InboxView, type Permission } from '@gh/contracts';
+import { brandPalette, canSomewhere, readPreferences, type InboxView, type Permission } from '../contracts';
 import {
   Bed,
   Bell,

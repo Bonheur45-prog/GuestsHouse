@@ -1,4 +1,4 @@
-import { nightsOf, PAYMENT_METHOD_LABEL } from '@gh/contracts';
+import { nightsOf, PAYMENT_METHOD_LABEL } from '../contracts';
 import { and, eq } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 import { fail } from '../lib/errors';

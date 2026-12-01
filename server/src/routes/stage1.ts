@@ -13,7 +13,7 @@ import {
   ratePlanBody,
   ratePlanPatchBody,
   voidBody,
-} from '@gh/contracts';
+} from '../contracts';
 import express, { Router } from 'express';
 import { z } from 'zod';
 import { parse } from '../lib/validate';

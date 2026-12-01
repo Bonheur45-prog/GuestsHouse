@@ -1,4 +1,4 @@
-import { ERROR, type ErrorCode } from '@gh/contracts';
+import { ERROR, type ErrorCode } from '../contracts';
 
 /**
  * A failure the person can act on. Throw it anywhere in a service; the error handler turns

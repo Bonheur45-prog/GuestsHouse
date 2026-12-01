@@ -9,9 +9,9 @@ import {
   TRIAL_DAYS,
   type SessionView,
   type UserPreferences,
-} from '@gh/contracts';
+} from '../contracts';
 import type { z } from 'zod';
-import type { loginBody, registerBody } from '@gh/contracts';
+import type { loginBody, registerBody } from '../contracts';
 import { and, eq, gt, isNull, or, sql } from 'drizzle-orm';
 import { asPlatform, inCompany, PLATFORM_REASON, t, type Tx } from '../data';
 import { fail } from '../lib/errors';

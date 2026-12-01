@@ -1,4 +1,4 @@
-import { formatMoney } from '@gh/contracts';
+import { formatMoney } from '../contracts';
 import {
   newId,
   shortDay,
@@ -8,7 +8,7 @@ import {
   type PaymentMethod,
   type PaymentView,
   type Settings,
-} from '@gh/contracts';
+} from '../contracts';
 import { notify } from './notifyService';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { t, type Tx } from '../data';

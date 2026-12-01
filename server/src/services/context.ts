@@ -1,4 +1,4 @@
-import { addDays, effectiveSettings, vatOf, zonedNow, type Settings } from '@gh/contracts';
+import { addDays, effectiveSettings, vatOf, zonedNow, type Settings } from '../contracts';
 import { and, eq, inArray } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 import { fail } from '../lib/errors';

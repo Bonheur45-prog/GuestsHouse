@@ -1,8 +1,8 @@
-import { ERROR } from '@gh/contracts';
+import { ERROR } from '../../src/contracts';
 import { describe, expect, it } from 'vitest';
 import { AppError } from '../../src/lib/errors';
 import { parse } from '../../src/lib/validate';
-import { stayBody } from '@gh/contracts';
+import { stayBody } from '../../src/contracts';
 
 describe('errors and validation', () => {
   it('gives every error a status and a message for people', () => {

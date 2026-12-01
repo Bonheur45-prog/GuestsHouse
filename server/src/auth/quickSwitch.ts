@@ -1,4 +1,4 @@
-import { newId } from '@gh/contracts';
+import { newId } from '../contracts';
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 import { asPlatform, PLATFORM_REASON, t, type Tx } from '../data';
 import { fail } from '../lib/errors';

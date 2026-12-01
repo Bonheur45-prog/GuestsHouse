@@ -1,4 +1,4 @@
-import { newId, PAYMENT_METHOD_LABEL, type AccountStatement, type AccountView } from '@gh/contracts';
+import { newId, PAYMENT_METHOD_LABEL, type AccountStatement, type AccountView } from '../../contracts';
 import { Buildings, Plus } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Panel } from '../../components/Panel';

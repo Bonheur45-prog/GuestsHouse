@@ -9,7 +9,17 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  contracts:
+    # The client's copy of the contracts must be the server's, exactly.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/check-contracts.mjs
+
+  server:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -26,19 +36,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version-file: .nvmrc
+          node-version-file: server/.nvmrc
           cache: npm
+          cache-dependency-path: server/package-lock.json
       - run: npm ci
-      - name: Contracts
-        run: npm run check -w packages/contracts
-      - name: Server (lint, types, unit tests, build)
-        run: npm run check -w server
+        working-directory: server
+      - name: Server (format, lint, types, unit tests, build)
+        run: npm run check
+        working-directory: server
       - name: Server database tests (tenancy, money, front desk)
-        run: npm run test:db -w server
+        run: npm run test:db
+        working-directory: server
         env:
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
-      - name: Client (lint, types, tests, build)
-        run: npm run check -w client
       - name: Migrations match the schema
         working-directory: server
         run: |
@@ -48,6 +58,21 @@ jobs:
             git status --porcelain migrations
             exit 1
           fi
+
+  client:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: client/.nvmrc
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+        working-directory: client
+      - name: Client (format, lint, types, tests, build)
+        run: npm run check
+        working-directory: client
 
   browser:
     # Every role's first screen and the main journeys, in a real browser at 390px and 1440px.
@@ -72,9 +97,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version-file: .nvmrc
+          node-version-file: client/.nvmrc
           cache: npm
-      - run: npm ci
+          cache-dependency-path: |
+            server/package-lock.json
+            client/package-lock.json
+      - name: Install both apps
+        run: |
+          (cd server && npm ci)
+          (cd client && npm ci)
       - name: Database with an app login that has no special rights
         run: |
           PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE gh_e2e"
@@ -89,7 +120,8 @@ jobs:
         run: npx playwright install --with-deps chromium
         working-directory: client
       - name: Browser tests
-        run: npm run e2e -w client
+        run: npm run e2e
+        working-directory: client
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

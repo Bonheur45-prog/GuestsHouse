@@ -5,7 +5,7 @@ import {
   readPreferences,
   type EmailReports,
   type NavLayout,
-} from '@gh/contracts';
+} from '../contracts';
 import { SignOut } from '@phosphor-icons/react';
 import { useState, type FormEvent } from 'react';
 import { api } from '../lib/api';

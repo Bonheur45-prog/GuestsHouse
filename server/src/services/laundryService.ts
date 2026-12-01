@@ -13,7 +13,7 @@ import {
   type linenItemBody,
   type linenMoveBody,
   type LinenItemView,
-} from '@gh/contracts';
+} from '../contracts';
 import { and, asc, desc, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import { t, type Tx } from '../data';

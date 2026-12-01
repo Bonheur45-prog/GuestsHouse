@@ -1,4 +1,4 @@
-import type { OfflineAction } from '@gh/contracts';
+import type { OfflineAction } from '../contracts';
 
 /**
  * THE OUTBOX: writes made with no connection, kept on the device in IndexedDB and sent in

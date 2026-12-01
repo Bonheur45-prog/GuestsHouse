@@ -1,4 +1,4 @@
-import { email as emailSchema } from '@gh/contracts';
+import { email as emailSchema } from '../../contracts';
 import { useState, type FormEvent } from 'react';
 import { Banner, Button, TextField } from '../../components/ui';
 import { api } from '../../lib/api';

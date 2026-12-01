@@ -5,7 +5,7 @@ import {
   type PurchaseOrderStatus,
   type PurchaseOrderView,
   type StockView,
-} from '@gh/contracts';
+} from '../contracts';
 import { and, desc, eq, inArray, isNull, ne, notInArray, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import { t, type Tx } from '../data';

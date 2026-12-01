@@ -1,4 +1,4 @@
-import { newId, type PropertyView, type SessionView } from '@gh/contracts';
+import { newId, type PropertyView, type SessionView } from '../../src/contracts';
 import request from 'supertest';
 import { createApp } from '../../src/app';
 import { hashPassword } from '../../src/auth/passwords';

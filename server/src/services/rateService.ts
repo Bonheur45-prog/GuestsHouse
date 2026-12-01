@@ -1,5 +1,5 @@
-import { addDays, nightsOf, type QuoteView, type RatesView, type RatePlanView } from '@gh/contracts';
-import type { ratePeriodBody, ratePlanBody, ratePlanPatchBody } from '@gh/contracts';
+import { addDays, nightsOf, type QuoteView, type RatesView, type RatePlanView } from '../contracts';
+import type { ratePeriodBody, ratePlanBody, ratePlanPatchBody } from '../contracts';
 import type { z } from 'zod';
 import { and, asc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { t, type Tx } from '../data';

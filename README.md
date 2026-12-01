@@ -22,74 +22,52 @@ The rules for changing the code are in [`CLAUDE.md`](CLAUDE.md).
 - **Works through a lost connection:** check-ins, check-outs, bills, payments, orders and
   room cleaning are saved on the device and sent when the connection returns.
 
+## How it is laid out
+
+Two independent apps, each installed, built and hosted on its own:
+
+- `server/`: the API (Node.js 22, Express, PostgreSQL 16).
+- `client/`: the app people use (React, a PWA).
+
+The values both must agree on (statuses, permissions, request and response shapes) live in
+`server/src/contracts/`. `client/src/contracts/` is an exact copy: after changing the
+server's, run `node scripts/sync-contracts.mjs` from the repository root. CI fails if the
+copies differ.
+
 ## Run it on your computer
 
-You need Node.js 22 and a PostgreSQL 16 database (Neon works, or a local one).
+Step by step for Windows, from installing PostgreSQL to the first login:
+[`docs/run-on-your-pc.md`](docs/run-on-your-pc.md). In short:
 
-1. Install everything, from the repository root:
+```bash
+cd server && npm ci && cp .env.example .env   # fill in DATABASE_URL and JWT_SECRET
+npm run db:migrate && npm run seed:demo && npm run dev
+cd client && npm ci && npm run dev            # in a second terminal; open http://localhost:5173
+```
 
-   ```bash
-   npm ci
-   ```
-
-2. Set up the server's settings. Copy the example and fill in the values:
-
-   ```bash
-   cp server/.env.example server/.env
-   ```
-
-   - `DATABASE_URL`: your Neon connection string (or local PostgreSQL). Use a login that is
-     **not** a superuser; Neon's default owner login is fine.
-   - `JWT_SECRET`: at least 32 random characters, for example from `openssl rand -base64 48`.
-   - `CLIENT_ORIGINS=http://localhost:5173` and `COOKIE_SECURE=false` for local work.
-
-3. Create the tables, then (optional) a demo guesthouse to try it with:
-
-   ```bash
-   npm run db:migrate -w server
-   npm run seed:demo -w server
-   ```
-
-   The demo logs in as `demo@guestshouse.test` / `demo-password-1` (owner) and
-   `reception@guestshouse.test` / `demo-password-1` (receptionist).
-
-4. Point the app at the API:
-
-   ```bash
-   echo "VITE_API_URL=http://localhost:4000" > client/.env.local
-   ```
-
-5. Start both, in two terminals:
-
-   ```bash
-   npm run dev -w server
-   npm run dev -w client
-   ```
-
-   Open http://localhost:5173.
-
-6. To create the platform Super Admin (you, to manage companies and plans):
-
-   ```bash
-   cd server
-   PLATFORM_ADMIN_PASSWORD='a long password' npm run admin:create -- --name "Your Name" --email you@example.com
-   ```
+Demo login: `demo@guestshouse.test` / `demo-password-1`.
 
 ## Checks
 
 ```bash
-npm run check                      # contracts, server and client: lint, types, tests, build
-TEST_DATABASE_URL=postgresql://user:pass@host:5432/postgres npm run test:db -w server
+cd server && npm run check && npm run test:db   # TEST_DATABASE_URL in server/.env
+cd client && npm run check
+node scripts/check-contracts.mjs                # from the repository root
 ```
 
 `TEST_DATABASE_URL` must be a PostgreSQL where the user may create databases (a local one,
 or a separate Neon branch). The tests make their own throwaway database and never touch
-`DATABASE_URL`. CI runs all of this on every pull request.
+`DATABASE_URL`. CI runs all of this, and the browser tests, on every pull request.
 
 ## Deploying
 
-- **Server:** `npm ci && npm run build -w server`, then `npm run db:migrate:built -w server`
-  and `npm start -w server` (behind Caddy or Nginx with HTTPS). Set `COOKIE_SECURE=true` and
-  `CLIENT_ORIGINS` to the app's real address.
-- **Client:** `VITE_API_URL=https://api.your-domain npm run build -w client`, then serve
-  `client/dist` as static files, sending unknown paths to `index.html`.
+Each app is deployed from its own folder (on Render, Railway or Vercel: set the root
+directory to `server` or `client`).
+
+- **Server** (root `server`): build `npm ci && npm run build`, then
+  `npm run db:migrate:built` and start `npm start`, behind HTTPS. Set the variables from
+  `server/.env.example`, with `COOKIE_SECURE=true` and `CLIENT_ORIGINS` set to the app's
+  real address.
+- **Client** (root `client`): build `npm ci && npm run build` with
+  `VITE_API_URL=https://api.your-domain`, then serve `dist` as static files, sending
+  unknown paths to `index.html`.

@@ -1,6 +1,6 @@
-import { isModule, type BillingCycle, type Module, type PlatformCompanyView } from '@gh/contracts';
+import { isModule, type BillingCycle, type Module, type PlatformCompanyView } from '../contracts';
 import { billingOf, owedByCompany } from './billingService';
-import type { platformCompanyPatchBody } from '@gh/contracts';
+import type { platformCompanyPatchBody } from '../contracts';
 import type { z } from 'zod';
 import { desc, eq, sql } from 'drizzle-orm';
 import { asPlatform, PLATFORM_REASON, t } from '../data';

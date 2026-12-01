@@ -1,4 +1,4 @@
-import { newId, type InboxView, type ThreadDetail, type ThreadView } from '@gh/contracts';
+import { newId, type InboxView, type ThreadDetail, type ThreadView } from '../contracts';
 import { ArrowLeft, Bell, ChatsCircle, PaperPlaneRight, UsersThree } from '@phosphor-icons/react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';

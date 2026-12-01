@@ -14,7 +14,7 @@ import {
   type PaymentMethod,
   type PeriodReport,
   type ShiftView,
-} from '@gh/contracts';
+} from '../../contracts';
 import { useState } from 'react';
 import { Dialog } from '../../components/Panel';
 import { useToast } from '../../components/Toast';

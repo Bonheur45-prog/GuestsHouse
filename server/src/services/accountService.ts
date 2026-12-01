@@ -1,6 +1,6 @@
-import { shortDay } from '@gh/contracts';
-import { type AccountStatement, type AccountStatementLine, type AccountView } from '@gh/contracts';
-import type { accountBody, accountPatchBody, accountPaymentBody } from '@gh/contracts';
+import { shortDay } from '../contracts';
+import { type AccountStatement, type AccountStatementLine, type AccountView } from '../contracts';
+import type { accountBody, accountPatchBody, accountPaymentBody } from '../contracts';
 import type { z } from 'zod';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { t, type Tx } from '../data';

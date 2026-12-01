@@ -1,4 +1,4 @@
-import { menuItemBody, type MenuItemView, type MenuView } from '@gh/contracts';
+import { menuItemBody, type MenuItemView, type MenuView } from '../../contracts';
 import { Plus } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { PictureUpload } from '../../components/Picture';

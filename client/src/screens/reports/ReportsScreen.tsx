@@ -8,7 +8,7 @@ import {
   type ReportDoc,
   type ReportKind,
   zonedNow,
-} from '@gh/contracts';
+} from '../../contracts';
 import { FileXls, FilePdf, ChartBar } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
 import { Banner, Button, Empty, SelectField, Spinner, TextField } from '../../components/ui';

@@ -6,7 +6,7 @@ import {
   type StockItemView,
   type StockView,
   zonedNow,
-} from '@gh/contracts';
+} from '../../contracts';
 import { Plus, Trash, WarningCircle } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Dialog, Panel } from '../../components/Panel';

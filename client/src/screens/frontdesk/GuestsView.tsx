@@ -1,4 +1,4 @@
-import type { GuestView, StaySummary } from '@gh/contracts';
+import type { GuestView, StaySummary } from '../../contracts';
 import { MagnifyingGlass } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { GuestIdCard, StayCard } from '../../components/Cards';

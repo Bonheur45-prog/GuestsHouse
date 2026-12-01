@@ -1,4 +1,4 @@
-import { newId } from '@gh/contracts';
+import { newId } from '../contracts';
 import { sql } from 'drizzle-orm';
 import { parseArgs } from 'node:util';
 import { hashPassword } from '../auth/passwords';

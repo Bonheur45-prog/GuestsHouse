@@ -1,4 +1,4 @@
-import type { AccountsView, BoardView, StayDetail } from '@gh/contracts';
+import type { AccountsView, BoardView, StayDetail } from '../../src/contracts';
 import { describe, expect, it } from 'vitest';
 import { addDays, api, newCompany, newId, openShift, person, today, withRooms } from './helpers';
 

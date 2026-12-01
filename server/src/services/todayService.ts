@@ -6,7 +6,7 @@ import {
   type TodayAlert,
   type TodayProperty,
   type TodayView,
-} from '@gh/contracts';
+} from '../contracts';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 import type { Actor } from './actor';

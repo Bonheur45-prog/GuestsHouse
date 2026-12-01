@@ -1,4 +1,4 @@
-import type { PropertyView } from '@gh/contracts';
+import type { PropertyView } from '../../src/contracts';
 import { describe, expect, it } from 'vitest';
 import { addDays, api, newCompany, newId, person, today, withRooms } from './helpers';
 

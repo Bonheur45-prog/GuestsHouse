@@ -48,7 +48,7 @@ import {
   reportQuery,
   wingBody,
   wingPatchBody,
-} from '@gh/contracts';
+} from '../contracts';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { parse } from '../lib/validate';

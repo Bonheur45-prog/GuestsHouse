@@ -1,4 +1,4 @@
-import { brandPalette, formatMoney } from '@gh/contracts';
+import { brandPalette, formatMoney } from '../contracts';
 
 /** Every value put into HTML goes through this. */
 export function esc(v: unknown): string {

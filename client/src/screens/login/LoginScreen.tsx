@@ -1,4 +1,4 @@
-import { loginBody, registerBody } from '@gh/contracts';
+import { loginBody, registerBody } from '../../contracts';
 import { useState, type FormEvent } from 'react';
 import { Mark } from '../../components/AppShell';
 import { Banner, Button, TextField } from '../../components/ui';

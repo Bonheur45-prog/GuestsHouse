@@ -9,7 +9,7 @@ import { PeopleTab } from './PeopleTab';
 import { RoomsTab } from './RoomsTab';
 import { MenuEditor } from '../restaurant/MenuEditor';
 import { useResource } from '../../lib/useResource';
-import type { MenuView } from '@gh/contracts';
+import type { MenuView } from '../../contracts';
 
 type Tab = 'company' | 'rooms' | 'modules' | 'people' | 'menu' | 'activity' | 'billing';
 

@@ -1,4 +1,4 @@
-import { ERROR, IDEMPOTENCY_HEADER, newId, type ApiErrorBody, type ErrorCode, type OfflineAction } from '@gh/contracts';
+import { ERROR, IDEMPOTENCY_HEADER, newId, type ApiErrorBody, type ErrorCode, type OfflineAction } from '../contracts';
 import { enqueue } from './outbox';
 
 /**

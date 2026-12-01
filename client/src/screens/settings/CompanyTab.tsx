@@ -1,6 +1,6 @@
 import { DevicesSection } from './DevicesSection';
 import { BrandSection, SupportSection } from './BrandSupport';
-import { PAYMENT_METHOD_LABEL, PAYMENT_METHODS, type PaymentMethod, type Settings } from '@gh/contracts';
+import { PAYMENT_METHOD_LABEL, PAYMENT_METHODS, type PaymentMethod, type Settings } from '../../contracts';
 import { useEffect, useState } from 'react';
 import { useToast } from '../../components/Toast';
 import {

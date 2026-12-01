@@ -21,7 +21,7 @@ import {
   supplierBody,
   supplierPaymentBody,
   voidBody,
-} from '@gh/contracts';
+} from '../contracts';
 import { Router } from 'express';
 import { trustDevice } from '../auth/quickSwitch';
 import { parse } from '../lib/validate';

@@ -6,7 +6,7 @@ import {
   type LostItemView,
   type LostStatus,
   type RoomStatus,
-} from '@gh/contracts';
+} from '../contracts';
 import { and, asc, desc, eq, inArray, isNull, lte } from 'drizzle-orm';
 import type { z } from 'zod';
 import { t, type Tx } from '../data';

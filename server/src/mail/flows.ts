@@ -1,4 +1,4 @@
-import { newId } from '@gh/contracts';
+import { newId } from '../contracts';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { env } from '../config/env';
 import { logger } from '../config/logger';

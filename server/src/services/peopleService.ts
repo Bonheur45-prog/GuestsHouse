@@ -1,6 +1,6 @@
-import { ALL_PERMISSIONS, newId, OWNER_ROLE_KEY, type Permission, type PersonView, type RoleView } from '@gh/contracts';
-import { readSettings } from '@gh/contracts';
-import type { personBody, personPatchBody, roleBody, rolePatchBody } from '@gh/contracts';
+import { ALL_PERMISSIONS, newId, OWNER_ROLE_KEY, type Permission, type PersonView, type RoleView } from '../contracts';
+import { readSettings } from '../contracts';
+import type { personBody, personPatchBody, roleBody, rolePatchBody } from '../contracts';
 import type { z } from 'zod';
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { endAllSessions } from '../auth/authService';

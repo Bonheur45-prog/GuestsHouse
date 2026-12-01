@@ -1,4 +1,4 @@
-import { newId, type AnnouncementView, type PlatformActivityView, type SessionView } from '@gh/contracts';
+import { newId, type AnnouncementView, type PlatformActivityView, type SessionView } from '../../src/contracts';
 import { describe, expect, it } from 'vitest';
 import { api, newCompany, platformAdmin } from './helpers';
 

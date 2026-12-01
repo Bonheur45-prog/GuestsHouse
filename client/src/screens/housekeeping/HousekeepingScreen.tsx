@@ -6,7 +6,7 @@ import {
   type LostItemView,
   type PropertyView,
   type RoomStatus,
-} from '@gh/contracts';
+} from '../../contracts';
 import { CheckCircle, Plus, Trash } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Panel } from '../../components/Panel';

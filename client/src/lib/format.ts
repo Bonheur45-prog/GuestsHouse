@@ -1,4 +1,4 @@
-import { formatMoney } from '@gh/contracts';
+import { formatMoney } from '../contracts';
 
 export const money = (amount: number, currency = 'RWF') => formatMoney(amount, currency);
 

@@ -1,4 +1,4 @@
-import type { AnnouncementView } from '@gh/contracts';
+import type { AnnouncementView } from '../contracts';
 import { X } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';

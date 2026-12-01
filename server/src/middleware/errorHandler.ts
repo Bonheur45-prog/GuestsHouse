@@ -1,4 +1,4 @@
-import { ERROR, type ApiErrorBody, type ErrorCode } from '@gh/contracts';
+import { ERROR, type ApiErrorBody, type ErrorCode } from '../contracts';
 import type { ErrorRequestHandler, Response } from 'express';
 import { logger } from '../config/logger';
 import { AppError } from '../lib/errors';

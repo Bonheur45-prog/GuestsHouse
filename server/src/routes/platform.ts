@@ -10,7 +10,7 @@ import {
   platformSettingsBody,
   subscriptionBody,
   id,
-} from '@gh/contracts';
+} from '../contracts';
 import { Router } from 'express';
 import { parse } from '../lib/validate';
 import { authOf } from '../middleware/requireAuth';

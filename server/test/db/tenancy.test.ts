@@ -1,4 +1,4 @@
-import type { StayDetail } from '@gh/contracts';
+import type { StayDetail } from '../../src/contracts';
 import pg from 'pg';
 import { describe, expect, it } from 'vitest';
 import { inCompany, t } from '../../src/data';

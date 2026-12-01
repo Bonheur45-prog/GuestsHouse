@@ -1,4 +1,4 @@
-import { can, canSomewhere, type Permission, type SessionView } from '@gh/contracts';
+import { can, canSomewhere, type Permission, type SessionView } from '../contracts';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, hasAccessToken, onSessionEvents, refreshAccess, replay, setAccessToken, type Result } from './api';
 import { clearCache, setCacheScope } from './cache';

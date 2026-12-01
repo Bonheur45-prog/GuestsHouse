@@ -1,5 +1,5 @@
 import { assertPlanRoom } from './billingService';
-import { can, newId, ROOM_HOLDING_STAY_STATUSES, type PropertyView, type z } from '@gh/contracts';
+import { can, newId, ROOM_HOLDING_STAY_STATUSES, type PropertyView, type z } from '../contracts';
 import type {
   buildingBody,
   buildingPatchBody,
@@ -11,7 +11,7 @@ import type {
   roomTypePatchBody,
   wingBody,
   wingPatchBody,
-} from '@gh/contracts';
+} from '../contracts';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 import { fail } from '../lib/errors';

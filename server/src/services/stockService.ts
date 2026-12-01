@@ -13,7 +13,7 @@ import {
   type supplierBody,
   type supplierPaymentBody,
   type supplierPatch,
-} from '@gh/contracts';
+} from '../contracts';
 import { and, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import { t, type Tx } from '../data';

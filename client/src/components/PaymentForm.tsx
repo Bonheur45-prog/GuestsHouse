@@ -1,4 +1,4 @@
-import { effectiveSettings, newId, PAYMENT_METHOD_LABEL, type PaymentMethod } from '@gh/contracts';
+import { effectiveSettings, newId, PAYMENT_METHOD_LABEL, type PaymentMethod } from '../contracts';
 import { useState } from 'react';
 import { money } from '../lib/format';
 import { useMe } from '../lib/session';

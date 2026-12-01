@@ -1,4 +1,4 @@
-import { formatMoney } from '@gh/contracts';
+import { formatMoney } from '../contracts';
 import {
   ACCOUNTS,
   addDays,
@@ -13,9 +13,9 @@ import {
   type PaymentMethod,
   type PeriodReport,
   type ShiftView,
-} from '@gh/contracts';
+} from '../contracts';
 import { notify } from './notifyService';
-import type { closeShiftBody, expenseBody, openShiftBody } from '@gh/contracts';
+import type { closeShiftBody, expenseBody, openShiftBody } from '../contracts';
 import type { z } from 'zod';
 import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { t, type Tx } from '../data';

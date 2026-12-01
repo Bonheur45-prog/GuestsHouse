@@ -1,4 +1,4 @@
-import type { SessionView } from '@gh/contracts';
+import type { SessionView } from '../../src/contracts';
 import { describe, expect, it } from 'vitest';
 import { api, app, newCompany, person } from './helpers';
 import request from 'supertest';

@@ -1,4 +1,10 @@
-import { ROOM_STATUS_LABEL, type BoardRoom, type BoardView, type PropertyView, type StaySummary } from '@gh/contracts';
+import {
+  ROOM_STATUS_LABEL,
+  type BoardRoom,
+  type BoardView,
+  type PropertyView,
+  type StaySummary,
+} from '../../contracts';
 import {
   Buildings,
   CalendarDots,

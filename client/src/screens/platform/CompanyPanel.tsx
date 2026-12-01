@@ -17,7 +17,7 @@ import {
   type PlatformInvoiceView,
   type PlatformPaymentMethod,
   type SessionView,
-} from '@gh/contracts';
+} from '../../contracts';
 import { Eye } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Dialog, Panel } from '../../components/Panel';

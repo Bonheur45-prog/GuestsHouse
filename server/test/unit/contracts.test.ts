@@ -17,7 +17,7 @@ import {
   splitEvenly,
   vatOf,
   zonedNow,
-} from '../src';
+} from '../../src/contracts';
 
 describe('ids', () => {
   it('makes valid, unique, time-ordered UUID v7 ids', () => {
@@ -98,7 +98,7 @@ describe('settings', () => {
 
 describe('settings changes', () => {
   it('changes only what was sent, never resetting the rest to defaults', async () => {
-    const { settingsPatchSchema, propertySettingsSchema } = await import('../src');
+    const { settingsPatchSchema, propertySettingsSchema } = await import('../../src/contracts');
     expect(settingsPatchSchema.parse({ checkOutTime: '10:00' })).toEqual({ checkOutTime: '10:00' });
     expect(propertySettingsSchema.parse({})).toEqual({});
     expect(() => propertySettingsSchema.parse({ cashShifts: false })).toThrow();

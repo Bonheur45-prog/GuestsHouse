@@ -1,5 +1,5 @@
-import { can, newId, type GuestView, type IdType } from '@gh/contracts';
-import type { guestBody, guestPatchBody } from '@gh/contracts';
+import { can, newId, type GuestView, type IdType } from '../contracts';
+import type { guestBody, guestPatchBody } from '../contracts';
 import type { z } from 'zod';
 import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { t, type Tx } from '../data';

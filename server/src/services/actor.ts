@@ -1,5 +1,5 @@
-import type { AccessView, BillingStatus, Module, Permission } from '@gh/contracts';
-import { can } from '@gh/contracts';
+import type { AccessView, BillingStatus, Module, Permission } from '../contracts';
+import { can } from '../contracts';
 import { fail } from '../lib/errors';
 
 /** Who is doing something, worked out once per request by the access check. */

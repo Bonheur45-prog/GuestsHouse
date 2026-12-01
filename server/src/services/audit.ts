@@ -1,4 +1,4 @@
-import { newId } from '@gh/contracts';
+import { newId } from '../contracts';
 import type { Tx } from '../data';
 import { t } from '../data';
 import type { Actor } from './actor';

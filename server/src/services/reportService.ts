@@ -14,7 +14,7 @@ import {
   type ReportKind,
   type ReportTable,
   type StaySource,
-} from '@gh/contracts';
+} from '../contracts';
 import { and, asc, desc, eq, gte, inArray, isNull, like, lte, ne, notInArray, or, sql } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 import { fail } from '../lib/errors';

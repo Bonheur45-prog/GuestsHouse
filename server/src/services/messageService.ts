@@ -1,4 +1,4 @@
-import type { messageBody, MessageView, ThreadDetail, ThreadView } from '@gh/contracts';
+import type { messageBody, MessageView, ThreadDetail, ThreadView } from '../contracts';
 import { and, desc, eq, gt, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import { t, type Tx } from '../data';
