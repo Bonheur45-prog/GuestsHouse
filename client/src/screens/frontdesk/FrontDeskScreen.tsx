@@ -55,7 +55,11 @@ export default function FrontDeskScreen() {
   const properties = useResource<PropertyView[]>('/api/properties', { cacheKey: 'properties' });
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
-  const [open, setOpen] = useState<Open>(null);
+  // A link such as /frontdesk?stay=<id> (from Today) opens that stay.
+  const [open, setOpen] = useState<Open>(() => {
+    const stay = new URLSearchParams(location.search).get('stay');
+    return stay ? { kind: 'stay', id: stay } : null;
+  });
   const [view, setView] = useState<View>(() => {
     const v = new URLSearchParams(location.search).get('view');
     return v === 'calendar' || v === 'guests' || v === 'groups' || v === 'accounts' ? v : 'rooms';

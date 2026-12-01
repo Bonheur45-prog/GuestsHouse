@@ -7,6 +7,7 @@ import { useSession } from './lib/session';
 import { ChangePasswordScreen } from './screens/login/ChangePasswordScreen';
 import { LoginScreen } from './screens/login/LoginScreen';
 
+const Today = lazy(() => import('./screens/today/TodayScreen'));
 const FrontDesk = lazy(() => import('./screens/frontdesk/FrontDeskScreen'));
 const Restaurant = lazy(() => import('./screens/restaurant/RestaurantScreen'));
 const Housekeeping = lazy(() => import('./screens/housekeeping/HousekeepingScreen'));
@@ -26,35 +27,8 @@ function Gate({ any, children }: { any: Permission[]; children: ReactNode }) {
   const session = useSession();
   if (session.state.status !== 'in') return null;
   const access = session.state.view.access;
-  if (!any.some((p) => canSomewhere(access, p))) return <Navigate to="/home" replace />;
+  if (!any.some((p) => canSomewhere(access, p))) return <Navigate to="/" replace />;
   return <>{children}</>;
-}
-
-/** Sends each person to the first screen they may use. */
-function Home() {
-  const session = useSession();
-  if (session.state.status !== 'in') return null;
-  const a = session.state.view.access;
-  const first: [Permission[], string][] = [
-    [['frontdesk:view'], '/'],
-    [['restaurant:order', 'restaurant:kitchen'], '/restaurant'],
-    [['housekeeping:view'], '/housekeeping'],
-    [['money:shift', 'money:reports', 'money:expenses'], '/money'],
-    [['admin:settings', 'admin:people', 'restaurant:menu'], '/settings'],
-  ];
-  const to = first.find(([ps]) => ps.some((p) => canSomewhere(a, p)))?.[1];
-  return to && to !== '/' ? <Navigate to={to} replace /> : <NoAccess />;
-}
-
-function NoAccess() {
-  return (
-    <div style={{ padding: 'var(--space-8)', maxWidth: 520 }}>
-      <h1 style={{ fontSize: 'var(--text-2xl)' }}>Nothing to show yet</h1>
-      <p style={{ marginTop: 'var(--space-3)', color: 'var(--text-muted)' }}>
-        Your account has no role with a screen. Ask your manager to give you one.
-      </p>
-    </div>
-  );
 }
 
 export function App() {
@@ -76,13 +50,19 @@ export function App() {
       </Suspense>
     );
   }
-  const access = session.state.view.access;
   return (
     <AppShell>
       <Suspense fallback={<Loading />}>
         <Routes>
-          <Route path="/" element={canSomewhere(access, 'frontdesk:view') ? <FrontDesk /> : <Home />} />
-          <Route path="/home" element={<Home />} />
+          <Route path="/" element={<Today />} />
+          <Route
+            path="/frontdesk"
+            element={
+              <Gate any={['frontdesk:view']}>
+                <FrontDesk />
+              </Gate>
+            }
+          />
           <Route
             path="/restaurant"
             element={

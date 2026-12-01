@@ -26,8 +26,9 @@ Tick an item only when it is built, tested and pushed.
 
 ## Stage 2 — A space for every role
 
-- [ ] Owner overview across properties: money today, week, month; occupancy; arrivals; alerts (cash differences, unpaid guests, voids, out-of-order rooms); trends
+- [x] Owner overview across properties: money today, week, month; occupancy; arrivals; alerts (cash differences, unpaid guests, voids, out-of-order rooms); trends
 - [ ] Manager, receptionist, accountant, housekeeper, laundry, waiter, kitchen, maintenance home screens ("My day")
+  - Done: one Today screen for everyone, built from each person's permissions (shift, kitchen, orders, rooms to clean, arrivals, departures, money). Laundry and maintenance join when their modules arrive in Stage 3.
 - [ ] Notifications inbox (in app), events for arrivals, cash differences, voids, low stock, maintenance
 - [ ] Staff messaging (property group and direct)
 - [ ] Each person's own profile: photo, password, menu layout, PIN for shared devices

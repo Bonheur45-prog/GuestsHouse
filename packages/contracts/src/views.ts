@@ -554,3 +554,67 @@ export interface RatesView {
   plans: RatePlanView[];
   periods: RatePeriodView[];
 }
+
+/* ---------- Stage 2: Today, the first screen for every role ---------- */
+
+export type AlertTone = 'danger' | 'warn' | 'info';
+export type AlertKind =
+  'cash_difference' | 'voids' | 'out_of_order' | 'leaving_unpaid' | 'account_overdue' | 'day_not_closed' | 'no_shift';
+
+/** Something the owner or a manager should look at. Built fresh on every read. */
+export interface TodayAlert {
+  id: string;
+  kind: AlertKind;
+  tone: AlertTone;
+  title: string;
+  detail: string;
+  propertyId: string | null;
+  /** Where in the app to deal with it. */
+  link: string | null;
+}
+
+export interface TodayMoney {
+  today: { income: number; payments: number; expenses: number };
+  week: { income: number; expenses: number };
+  month: { income: number; expenses: number; profit: number; occupancyPercent: number; averageRate: number };
+  unpaidInHouse: number;
+  dayClosed: boolean;
+}
+
+export interface TodayRooms {
+  total: number;
+  occupied: number;
+  occupancyPercent: number;
+  arrivals: StaySummary[];
+  departures: StaySummary[];
+  toClean: number;
+  outOfOrder: number;
+}
+
+export interface TodayProperty {
+  propertyId: string;
+  name: string;
+  day: string;
+  /** Only for people who see the front desk of this property. */
+  rooms: TodayRooms | null;
+  /** Only for people who see money reports of this property. */
+  money: TodayMoney | null;
+  /** Only for housekeeping staff who do not see the front desk. */
+  toClean: number | null;
+}
+
+export interface TodayView {
+  day: string;
+  currency: string;
+  properties: TodayProperty[];
+  /** Income and expenses per day for the last 30 days, all properties the person may see. */
+  trend: { day: string; income: number; expenses: number }[] | null;
+  alerts: TodayAlert[];
+  /** The person's own work. */
+  me: {
+    shift: ShiftView | null;
+    mayOpenShift: boolean;
+    kitchenWaiting: number | null;
+    openOrders: number | null;
+  };
+}

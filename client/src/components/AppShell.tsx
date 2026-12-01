@@ -1,5 +1,15 @@
 import { canSomewhere, readPreferences, type Permission } from '@gh/contracts';
-import { Bed, Broom, CaretRight, ChartLineUp, ForkKnife, GearSix, List, type Icon } from '@phosphor-icons/react';
+import {
+  Bed,
+  Broom,
+  SunHorizon,
+  CaretRight,
+  ChartLineUp,
+  ForkKnife,
+  GearSix,
+  List,
+  type Icon,
+} from '@phosphor-icons/react';
 import { useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { initials } from '../lib/format';
@@ -16,10 +26,13 @@ export interface NavItem {
   label: string;
   icon: Icon;
   any: Permission[];
+  /** Shown to everyone. */
+  always?: boolean;
 }
 
 export const NAV: NavItem[] = [
-  { to: '/', label: 'Front desk', icon: Bed, any: ['frontdesk:view'] },
+  { to: '/', label: 'Today', icon: SunHorizon, any: [], always: true },
+  { to: '/frontdesk', label: 'Front desk', icon: Bed, any: ['frontdesk:view'] },
   {
     to: '/restaurant',
     label: 'Restaurant',
@@ -76,7 +89,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [leaving, setLeaving] = useState<number | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [drawer, setDrawer] = useState(false);
-  const items = NAV.filter((n) => n.any.some((p) => canSomewhere(me.view.access, p)));
+  const items = NAV.filter((n) => n.always || n.any.some((p) => canSomewhere(me.view.access, p)));
   // On phones: a bottom bar, or a side menu opened from the top bar (the person's choice).
   const pref = readPreferences(me.view.user.preferences).navLayout;
   const side = pref === 'side' || (pref === 'auto' && items.length > 5);

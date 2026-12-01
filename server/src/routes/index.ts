@@ -123,6 +123,7 @@ import {
   setStayGuest,
   stayDetail,
 } from '../services/stayService';
+import { todayRouter } from './stage2';
 import { pId, qDay, qId, qOptionalDay, query, work } from './helpers';
 import { accountsRouter, bookingsRouter, calendarRoutes, filesRouter, guestFlagRoutes, ratesRouter } from './stage1';
 
@@ -549,5 +550,6 @@ export function companyRouters(): [string, Router][] {
     ['bookings', bookingsRouter()],
     ['accounts', accountsRouter()],
     ['files', filesRouter()],
+    ['today', todayRouter()],
   ];
 }
