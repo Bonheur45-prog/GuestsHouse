@@ -25,7 +25,7 @@ import {
 import { Router } from 'express';
 import { trustDevice } from '../auth/quickSwitch';
 import { parse } from '../lib/validate';
-import { anyCompanyUser, requirePermission } from '../middleware/requirePermission';
+import { actorOf, anyCompanyUser, requirePermission } from '../middleware/requirePermission';
 import { auditDeviceAdded, listDevices, revokeDevice } from '../services/deviceService';
 import { setDeviceCookie } from './auth';
 import {
@@ -60,7 +60,7 @@ export function todayRouter(): Router {
   const r = Router();
   r.get('/', anyCompanyUser(), async (req, res) => {
     const propertyId = query(req, 'propertyId', id.optional()) ?? null;
-    res.json(await work(req, (tx, a) => today(tx, a, propertyId)));
+    res.json(await today(actorOf(req), propertyId));
   });
   return r;
 }

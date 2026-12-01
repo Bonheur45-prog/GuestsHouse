@@ -119,6 +119,7 @@ export async function flush(
       }
       if (
         result.code === 'offline' ||
+        result.code === 'timeout' ||
         result.code === 'server_error' ||
         result.code === 'in_progress' ||
         result.code === 'not_logged_in'
