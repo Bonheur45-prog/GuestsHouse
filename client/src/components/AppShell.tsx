@@ -10,6 +10,7 @@ import {
   ForkKnife,
   GearSix,
   List,
+  Package,
   TShirt,
   Wrench,
   type Icon,
@@ -52,6 +53,7 @@ export const NAV: NavItem[] = [
     icon: Wrench,
     any: ['maintenance:report', 'maintenance:work', 'maintenance:manage'],
   },
+  { to: '/stock', label: 'Stock', icon: Package, any: ['stock:view'] },
   {
     to: '/laundry',
     label: 'Laundry',

@@ -10,6 +10,7 @@ import { LoginScreen } from './screens/login/LoginScreen';
 const Today = lazy(() => import('./screens/today/TodayScreen'));
 const FrontDesk = lazy(() => import('./screens/frontdesk/FrontDeskScreen'));
 const Restaurant = lazy(() => import('./screens/restaurant/RestaurantScreen'));
+const Stock = lazy(() => import('./screens/stock/StockScreen'));
 const Laundry = lazy(() => import('./screens/laundry/LaundryScreen'));
 const Maintenance = lazy(() => import('./screens/maintenance/MaintenanceScreen'));
 const Housekeeping = lazy(() => import('./screens/housekeeping/HousekeepingScreen'));
@@ -70,6 +71,14 @@ export function App() {
             element={
               <Gate any={['restaurant:order', 'restaurant:kitchen', 'restaurant:menu']}>
                 <Restaurant />
+              </Gate>
+            }
+          />
+          <Route
+            path="/stock"
+            element={
+              <Gate any={['stock:view']}>
+                <Stock />
               </Gate>
             }
           />

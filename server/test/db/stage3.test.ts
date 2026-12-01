@@ -1,4 +1,4 @@
-import type { BoardView, InboxView, JobsView, JobView, LaundryView, StayDetail } from '@gh/contracts';
+import type { BoardView, InboxView, JobsView, JobView, LaundryView, StayDetail, StockView } from '@gh/contracts';
 import { describe, expect, it } from 'vitest';
 import { addDays, api, newCompany, newId, person, today, withRooms } from './helpers';
 
@@ -220,5 +220,94 @@ describe('laundry', () => {
     // A housekeeper counts linen; a cook does not see it.
     const cook = await person(c, 'kitchen');
     expect((await api(cook).get(`/api/laundry?propertyId=${c.propertyId}`)).status).toBe(403);
+  });
+});
+
+describe('stock', () => {
+  it('receives at average cost, uses into cost of sales, owes and pays the supplier, and warns when low', async () => {
+    const c = await newCompany();
+    await withRooms(c, 1);
+    const day = await today(c);
+    const store = await person(c, 'storekeeper');
+    const cook = await person(c, 'kitchen');
+    // Only a manager sets up items and suppliers.
+    expect(
+      (
+        await api(store).post('/api/stock/items', {
+          propertyId: c.propertyId,
+          name: 'Rice',
+          unit: 'kg',
+          category: 'food',
+          lowLevel: 5,
+        })
+      ).status,
+    ).toBe(403);
+    await api(c.token).post('/api/stock/items', {
+      propertyId: c.propertyId,
+      name: 'Rice',
+      unit: 'kg',
+      category: 'food',
+      lowLevel: 5,
+    });
+    let v = (await api(c.token).post(`/api/stock/suppliers?propertyId=${c.propertyId}`, { name: 'Kimironko market' }))
+      .body as StockView;
+    const rice = v.items[0]!;
+    const supplier = v.suppliers[0]!;
+
+    // 10 kg for 15,000, then 10 kg for 25,000: average 2,000 a kg.
+    const delivery = {
+      id: newId(),
+      propertyId: c.propertyId,
+      supplierId: supplier.id,
+      lines: [{ itemId: rice.id, quantity: 10, cost: 15000 }],
+    };
+    await api(store).post('/api/stock/deliveries', delivery);
+    await api(store).post('/api/stock/deliveries', delivery); // sent twice, received once
+    v = (
+      await api(store).post('/api/stock/deliveries', {
+        id: newId(),
+        propertyId: c.propertyId,
+        supplierId: supplier.id,
+        lines: [{ itemId: rice.id, quantity: 10, cost: 25000 }],
+      })
+    ).body as StockView;
+    expect(v.items[0]).toMatchObject({ quantity: 20, averageCost: 2000, value: 40000 });
+    expect(v.suppliers[0]!.owed).toBe(40000);
+
+    // The kitchen uses 15.5 kg: cost of sales 31,000; a little left, so the managers hear.
+    expect(
+      (await api(cook).post('/api/stock/use', { id: newId(), itemId: rice.id, kind: 'use', quantity: 25 })).status,
+    ).toBe(400);
+    v = (await api(cook).post('/api/stock/use', { id: newId(), itemId: rice.id, kind: 'use', quantity: 15.5 }))
+      .body as StockView;
+    expect(v.items[0]).toMatchObject({ quantity: 4.5, low: true });
+    expect(v.month.used).toBe(31000);
+    const inbox = (await api(c.token).get('/api/inbox')).body as InboxView;
+    expect(inbox.items.some((n) => n.kind === 'low_stock')).toBe(true);
+
+    // A count finds 4 kg: half a kilo missing, worth 1,000, recorded as a loss.
+    v = (
+      await api(store).post('/api/stock/counts', {
+        id: newId(),
+        propertyId: c.propertyId,
+        counts: [{ itemId: rice.id, quantity: 4 }],
+      })
+    ).body as StockView;
+    expect(v.items[0]!.quantity).toBe(4);
+    expect(v.month.lost).toBe(1000);
+
+    // Paying the supplier: cash needs an open shift; the debt goes down.
+    const pay = { id: newId(), propertyId: c.propertyId, supplierId: supplier.id, amount: 30000, method: 'mtn_momo' };
+    expect((await api(store).post('/api/stock/supplier-payments', pay)).status).toBe(403);
+    v = (await api(c.token).post('/api/stock/supplier-payments', pay)).body as StockView;
+    expect(v.suppliers[0]!.owed).toBe(10000);
+
+    // The books balance: stock on hand equals what the ledger says.
+    const accounts = (await api(c.token).get(`/api/reports/accounts?propertyId=${c.propertyId}&from=${day}&to=${day}`))
+      .body as {
+      lines: { code: string; balance: number }[];
+    };
+    expect(accounts.lines.find((l) => l.code === '1300')?.balance).toBe(v.totalValue);
+    expect(accounts.lines.find((l) => l.code === '2100')?.balance).toBe(10000);
   });
 });

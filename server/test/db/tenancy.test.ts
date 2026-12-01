@@ -108,6 +108,28 @@ describe('tenancy', () => {
       kind: 'bought',
       quantity: 10,
     });
+    await api(a.token).post('/api/stock/items', {
+      propertyId: a.propertyId,
+      name: 'Rice',
+      unit: 'kg',
+      category: 'food',
+      lowLevel: 1,
+    });
+    const stock = (await api(a.token).post(`/api/stock/suppliers?propertyId=${a.propertyId}`, { name: 'Market' })).body;
+    await api(a.token).post('/api/stock/deliveries', {
+      id: newId(),
+      propertyId: a.propertyId,
+      supplierId: stock.suppliers[0].id,
+      lines: [{ itemId: stock.items[0].id, quantity: 5, cost: 5000 }],
+    });
+    await api(a.token).post('/api/stock/use', { id: newId(), itemId: stock.items[0].id, kind: 'use', quantity: 1 });
+    await api(a.token).post('/api/stock/supplier-payments', {
+      id: newId(),
+      propertyId: a.propertyId,
+      supplierId: stock.suppliers[0].id,
+      amount: 1000,
+      method: 'bank',
+    });
     const cat = await api(a.token).post('/api/restaurant/menu/categories', { name: 'Mains' });
     await api(a.token).post('/api/restaurant/menu/items', {
       categoryId: cat.body.categories[0].id,

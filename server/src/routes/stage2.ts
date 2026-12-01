@@ -1,4 +1,5 @@
 import {
+  deliveryBody,
   deviceBody,
   id,
   jobBody,
@@ -9,6 +10,13 @@ import {
   laundryTicketBody,
   linenItemBody,
   linenMoveBody,
+  stockCountBody,
+  stockItemBody,
+  stockItemPatch,
+  stockUseBody,
+  supplierBody,
+  supplierPaymentBody,
+  voidBody,
 } from '@gh/contracts';
 import { Router } from 'express';
 import { trustDevice } from '../auth/quickSwitch';
@@ -26,6 +34,17 @@ import {
   takeLaundry,
   updatePrice,
 } from '../services/laundryService';
+import {
+  addItem as addStockItem,
+  addSupplier,
+  countStock,
+  paySupplier,
+  receive,
+  stockView,
+  updateItem as updateStockItem,
+  useStock,
+  voidSupplierPayment,
+} from '../services/stockService';
 import { getJobView, listJobs, reportJob, updateJob } from '../services/maintenanceService';
 import { today } from '../services/todayService';
 import { pId, query, work } from './helpers';
@@ -121,6 +140,51 @@ export function laundryRouter(): Router {
   r.post('/linen/moves', requirePermission('laundry:linen'), async (req, res) => {
     const body = parse(linenMoveBody, req.body);
     res.status(201).json(await work(req, (tx, a) => moveLinen(tx, a, body)));
+  });
+  return r;
+}
+
+/** /api/stock: kitchen and bar stock, suppliers and what they are owed. */
+export function stockRouter(): Router {
+  const r = Router();
+  r.get('/', requirePermission('stock:view'), async (req, res) => {
+    const propertyId = query(req, 'propertyId', id);
+    res.json(await work(req, (tx, a) => stockView(tx, a, propertyId)));
+  });
+  r.post('/items', requirePermission('stock:manage'), async (req, res) => {
+    const body = parse(stockItemBody, req.body);
+    res.status(201).json(await work(req, (tx, a) => addStockItem(tx, a, body)));
+  });
+  r.patch('/items/:id', requirePermission('stock:manage'), async (req, res) => {
+    const itemId = pId(req);
+    const body = parse(stockItemPatch, req.body);
+    res.json(await work(req, (tx, a) => updateStockItem(tx, a, itemId, body)));
+  });
+  r.post('/suppliers', requirePermission('stock:manage'), async (req, res) => {
+    const propertyId = query(req, 'propertyId', id);
+    const body = parse(supplierBody, req.body);
+    res.status(201).json(await work(req, (tx, a) => addSupplier(tx, a, propertyId, body)));
+  });
+  r.post('/deliveries', requirePermission('stock:receive'), async (req, res) => {
+    const body = parse(deliveryBody, req.body);
+    res.status(201).json(await work(req, (tx, a) => receive(tx, a, body)));
+  });
+  r.post('/use', requirePermission('stock:use'), async (req, res) => {
+    const body = parse(stockUseBody, req.body);
+    res.status(201).json(await work(req, (tx, a) => useStock(tx, a, body)));
+  });
+  r.post('/counts', requirePermission('stock:count'), async (req, res) => {
+    const body = parse(stockCountBody, req.body);
+    res.status(201).json(await work(req, (tx, a) => countStock(tx, a, body)));
+  });
+  r.post('/supplier-payments', requirePermission('money:expenses'), async (req, res) => {
+    const body = parse(supplierPaymentBody, req.body);
+    res.status(201).json(await work(req, (tx, a) => paySupplier(tx, a, body)));
+  });
+  r.post('/supplier-payments/:id/void', requirePermission('money:shifts_all'), async (req, res) => {
+    const paymentId = pId(req);
+    const body = parse(voidBody, req.body);
+    res.json(await work(req, (tx, a) => voidSupplierPayment(tx, a, paymentId, body.reason)));
   });
   return r;
 }

@@ -568,7 +568,8 @@ export type AlertKind =
   | 'account_overdue'
   | 'day_not_closed'
   | 'no_shift'
-  | 'urgent_repairs';
+  | 'urgent_repairs'
+  | 'low_stock';
 
 /** Something the owner or a manager should look at. Built fresh on every read. */
 export interface TodayAlert {
@@ -639,6 +640,7 @@ export const NOTIFICATION_KINDS = [
   'left_owing',
   'maintenance',
   'laundry',
+  'low_stock',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -764,4 +766,50 @@ export interface LaundryView {
   prices: LaundryPriceView[];
   linen: LinenItemView[] | null;
   expressPercent: number;
+}
+
+/* ---------- Stage 3: stock ---------- */
+
+export interface StockItemView {
+  id: string;
+  name: string;
+  unit: string;
+  category: import('./domain').StockCategory;
+  quantity: number;
+  lowLevel: number;
+  low: boolean;
+  averageCost: number;
+  /** Quantity times average cost. */
+  value: number;
+  archived: boolean;
+}
+
+export interface SupplierView {
+  id: string;
+  name: string;
+  phone: string | null;
+  /** Deliveries not yet paid. */
+  owed: number;
+}
+
+export interface StockMoveView {
+  id: string;
+  itemName: string;
+  unit: string;
+  kind: import('./domain').StockMoveKind;
+  quantity: number;
+  value: number;
+  note: string | null;
+  supplierName: string | null;
+  byName: string;
+  createdAt: string;
+}
+
+export interface StockView {
+  items: StockItemView[];
+  suppliers: SupplierView[];
+  moves: StockMoveView[];
+  /** This month, at average cost. */
+  month: { received: number; used: number; lost: number };
+  totalValue: number;
 }

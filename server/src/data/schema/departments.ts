@@ -1,5 +1,5 @@
-import { boolean, index, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
-import { at, createdAt, currency, idColumn, money, updatedAt } from './common';
+import { boolean, index, integer, numeric, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { at, createdAt, currency, day, idColumn, money, updatedAt } from './common';
 import { companyColumn, users } from './core';
 import { properties, rooms } from './places';
 import { stays } from './stays';
@@ -158,3 +158,116 @@ export const linenMoves = pgTable(
   },
   (t) => [index('linen_moves_item').on(t.itemId)],
 );
+
+/* ---------- Stock for kitchen and bar ---------- */
+
+const qty = (name: string) => numeric(name, { precision: 14, scale: 3, mode: 'number' });
+
+export const suppliers = pgTable('suppliers', {
+  id: idColumn(),
+  companyId: companyColumn(),
+  name: text('name').notNull(),
+  phone: text('phone'),
+  notes: text('notes'),
+  archivedAt: at('archived_at'),
+  createdAt: createdAt(),
+});
+
+/**
+ * A thing kept in stock at a property. Its quantity is the sum of its movements; its value
+ * uses the average cost of what was received (weighted), kept on the item.
+ */
+export const stockItems = pgTable(
+  'stock_items',
+  {
+    id: idColumn(),
+    companyId: companyColumn(),
+    propertyId: uuid('property_id')
+      .notNull()
+      .references(() => properties.id),
+    name: text('name').notNull(),
+    /** kg, litre, bottle, piece... */
+    unit: text('unit').notNull(),
+    /** food | drink | cleaning | other */
+    category: text('category').notNull().default('food'),
+    lowLevel: qty('low_level').notNull().default(0),
+    averageCost: money('average_cost').notNull().default(0),
+    archivedAt: at('archived_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('stock_items_property').on(t.propertyId)],
+);
+
+/** A delivery from a supplier: what it cost in all, owed to the supplier until paid. */
+export const stockDeliveries = pgTable('stock_deliveries', {
+  id: idColumn(),
+  companyId: companyColumn(),
+  propertyId: uuid('property_id')
+    .notNull()
+    .references(() => properties.id),
+  supplierId: uuid('supplier_id')
+    .notNull()
+    .references(() => suppliers.id),
+  reference: text('reference'),
+  total: money('total').notNull(),
+  currency: currency(),
+  day: day('day').notNull(),
+  byUserId: uuid('by_user_id')
+    .notNull()
+    .references(() => users.id),
+  createdAt: createdAt(),
+});
+
+/**
+ * Every movement of stock, never changed: received (+), used or thrown away (-), or a count
+ * (the difference). `value` is what the movement is worth at average cost, in money.
+ */
+export const stockMoves = pgTable(
+  'stock_moves',
+  {
+    id: idColumn(),
+    companyId: companyColumn(),
+    propertyId: uuid('property_id')
+      .notNull()
+      .references(() => properties.id),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => stockItems.id),
+    kind: text('kind').notNull(),
+    quantity: qty('quantity').notNull(),
+    value: money('value').notNull(),
+    deliveryId: uuid('delivery_id').references(() => stockDeliveries.id),
+    note: text('note'),
+    day: day('day').notNull(),
+    byUserId: uuid('by_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [index('stock_moves_item').on(t.itemId), index('stock_moves_day').on(t.companyId, t.propertyId, t.day)],
+);
+
+/** Paying a supplier. Cash comes out of the cashier's shift, like an expense. */
+export const supplierPayments = pgTable('supplier_payments', {
+  id: idColumn(),
+  companyId: companyColumn(),
+  propertyId: uuid('property_id')
+    .notNull()
+    .references(() => properties.id),
+  supplierId: uuid('supplier_id')
+    .notNull()
+    .references(() => suppliers.id),
+  amount: money('amount').notNull(),
+  method: text('method').notNull(),
+  shiftId: uuid('shift_id'),
+  note: text('note'),
+  day: day('day').notNull(),
+  currency: currency(),
+  byUserId: uuid('by_user_id')
+    .notNull()
+    .references(() => users.id),
+  createdAt: createdAt(),
+  voidedAt: at('voided_at'),
+  voidedBy: uuid('voided_by'),
+  voidReason: text('void_reason'),
+});

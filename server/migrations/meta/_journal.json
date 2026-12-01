@@ -92,6 +92,20 @@
       "when": 1796117101013,
       "tag": "0012_laundry_tenancy",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796117594715,
+      "tag": "0013_stock",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796117595637,
+      "tag": "0014_stock_tenancy",
+      "breakpoints": true
     }
   ]
 }

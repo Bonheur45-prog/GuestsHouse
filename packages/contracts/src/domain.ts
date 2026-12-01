@@ -146,7 +146,11 @@ export const ACCOUNTS = {
   foodIncome: { code: '4100', name: 'Food income', type: 'income' },
   drinkIncome: { code: '4110', name: 'Drinks income', type: 'income' },
   otherIncome: { code: '4200', name: 'Other income', type: 'income' },
+  inventory: { code: '1300', name: 'Stock (kitchen and bar)', type: 'asset' },
+  suppliers: { code: '2100', name: 'Suppliers owed', type: 'liability' },
   expenses: { code: '5000', name: 'Expenses', type: 'expense' },
+  costOfSales: { code: '5100', name: 'Cost of food and drinks sold', type: 'expense' },
+  stockLoss: { code: '5120', name: 'Stock spoilt, lost or missing', type: 'expense' },
   cashOverShort: { code: '5900', name: 'Cash over or short', type: 'expense' },
 } as const;
 export type AccountKey = keyof typeof ACCOUNTS;
@@ -223,4 +227,23 @@ export const LINEN_MOVE_LABEL: Record<LinenMove, string> = {
   from_laundry: 'Back from the laundry',
   discarded: 'Thrown away',
   count: 'Counted on the shelf',
+};
+
+/* ---------- Stock ---------- */
+
+export const STOCK_CATEGORIES = ['food', 'drink', 'cleaning', 'other'] as const;
+export type StockCategory = (typeof STOCK_CATEGORIES)[number];
+export const STOCK_CATEGORY_LABEL: Record<StockCategory, string> = {
+  food: 'Food',
+  drink: 'Drinks',
+  cleaning: 'Cleaning',
+  other: 'Other',
+};
+export const STOCK_MOVE_KINDS = ['receive', 'use', 'waste', 'count'] as const;
+export type StockMoveKind = (typeof STOCK_MOVE_KINDS)[number];
+export const STOCK_MOVE_LABEL: Record<StockMoveKind, string> = {
+  receive: 'Received',
+  use: 'Used',
+  waste: 'Spoilt or thrown away',
+  count: 'Count difference',
 };

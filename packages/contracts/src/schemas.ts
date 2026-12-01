@@ -13,6 +13,7 @@ import {
   JOB_STATUSES,
   LAUNDRY_STATUSES,
   LINEN_MOVES,
+  STOCK_CATEGORIES,
 } from './domain';
 import { MODULES } from './modules';
 import { ALL_PERMISSIONS, type Permission } from './permissions';
@@ -548,5 +549,70 @@ export const linenMoveBody = z.strictObject({
   quantity: z.number().int().min(0).max(100_000),
   /** For a piece thrown away: was it on the shelf or at the laundry. */
   from: z.enum(['shelf', 'laundry']).optional(),
+  note: optionalText(300),
+});
+
+/* ---------- Stage 3: stock ---------- */
+
+const quantity = z.number().min(0.001, 'Enter how much').max(1_000_000).multipleOf(0.001);
+
+export const stockItemBody = z.strictObject({
+  propertyId: id,
+  name: z.string().trim().min(2).max(80),
+  unit: z.string().trim().min(1).max(20),
+  category: z.enum(STOCK_CATEGORIES),
+  lowLevel: z.number().min(0).max(1_000_000).multipleOf(0.001),
+});
+export const stockItemPatch = z.strictObject({
+  name: z.string().trim().min(2).max(80).optional(),
+  unit: z.string().trim().min(1).max(20).optional(),
+  category: z.enum(STOCK_CATEGORIES).optional(),
+  lowLevel: z.number().min(0).max(1_000_000).multipleOf(0.001).optional(),
+  archived: z.boolean().optional(),
+});
+
+export const supplierBody = z.strictObject({
+  name: z.string().trim().min(2).max(80),
+  phone: phone.optional(),
+  notes: optionalText(300),
+});
+
+export const deliveryBody = z.strictObject({
+  id,
+  propertyId: id,
+  supplierId: id,
+  reference: optionalText(60),
+  /** What was received and what each line cost in all (from the supplier's invoice). */
+  lines: z
+    .array(z.strictObject({ itemId: id, quantity, cost: amountOrZero }))
+    .min(1, 'Add at least one item')
+    .max(60),
+});
+
+export const stockUseBody = z.strictObject({
+  id,
+  itemId: id,
+  kind: z.enum(['use', 'waste']),
+  quantity,
+  note: optionalText(300),
+});
+
+export const stockCountBody = z.strictObject({
+  id,
+  propertyId: id,
+  /** What is on the shelf now, item by item. */
+  counts: z
+    .array(z.strictObject({ itemId: id, quantity: z.number().min(0).max(1_000_000).multipleOf(0.001) }))
+    .min(1)
+    .max(300),
+  note: optionalText(300),
+});
+
+export const supplierPaymentBody = z.strictObject({
+  id,
+  propertyId: id,
+  supplierId: id,
+  amount,
+  method: z.enum(PAYMENT_METHODS),
   note: optionalText(300),
 });

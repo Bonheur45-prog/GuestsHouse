@@ -12,6 +12,7 @@ import { t, type Tx } from '../data';
 import type { Actor } from './actor';
 import { listAccounts } from './accountService';
 import { myOpenJobs } from './maintenanceService';
+import { stockView } from './stockService';
 import { board } from './boardService';
 import { companyToday } from './context';
 import { dayReport, listShifts, myShift, periodReport } from './moneyService';
@@ -228,6 +229,25 @@ export async function today(tx: Tx, actor: Actor, currentPropertyId: string | nu
         detail: `${props.find((p) => p.id === pid)?.name ?? 'A property'}: give each one to someone and follow it up.`,
         propertyId: pid,
         link: '/maintenance',
+      });
+  }
+
+  for (const pid of propertiesWith(actor.access, 'stock:view', visible)) {
+    if (!can(actor.access, 'stock:manage', pid) && !can(actor.access, 'stock:receive', pid)) continue;
+    const view = await stockView(tx, actor, pid);
+    const low = view.items.filter((i) => i.low);
+    if (low.length)
+      alerts.push({
+        id: `stock-${pid}`,
+        kind: 'low_stock',
+        tone: 'warn',
+        title: `${low.length} ${low.length === 1 ? 'item is' : 'items are'} running low`,
+        detail: `${low
+          .slice(0, 4)
+          .map((i) => `${i.name} (${i.quantity} ${i.unit})`)
+          .join(', ')}${low.length > 4 ? ', and more' : ''}.`,
+        propertyId: pid,
+        link: '/stock',
       });
   }
 

@@ -56,12 +56,25 @@ async function shiftViews(tx: Tx, rows: (typeof t.shifts.$inferSelect)[]): Promi
     .from(t.expenses)
     .where(and(inArray(t.expenses.shiftId, ids), isNull(t.expenses.voidedAt), eq(t.expenses.method, 'cash')))
     .groupBy(t.expenses.shiftId);
+  // Suppliers paid in cash come out of the drawer too.
+  const suppliersPaid = await tx
+    .select({ shiftId: t.supplierPayments.shiftId, total: sql<number>`sum(${t.supplierPayments.amount})::float8` })
+    .from(t.supplierPayments)
+    .where(
+      and(
+        inArray(t.supplierPayments.shiftId, ids),
+        isNull(t.supplierPayments.voidedAt),
+        eq(t.supplierPayments.method, 'cash'),
+      ),
+    )
+    .groupBy(t.supplierPayments.shiftId);
   const names = await userNames(tx, [...rows.map((r) => r.userId), ...rows.map((r) => r.confirmedBy)]);
   return rows.map((s) => {
     const byMethod: Record<string, number> = {};
     for (const p of pay.filter((x) => x.shiftId === s.id)) byMethod[p.method] = num(p.total);
     const cashIn = byMethod.cash ?? 0;
-    const cashOut = num(out.find((x) => x.shiftId === s.id)?.total);
+    const cashOut =
+      num(out.find((x) => x.shiftId === s.id)?.total) + num(suppliersPaid.find((x) => x.shiftId === s.id)?.total);
     const expected = s.expectedCash ?? s.openingFloat + cashIn - cashOut;
     return {
       id: s.id,
