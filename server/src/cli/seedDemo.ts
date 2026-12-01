@@ -14,6 +14,7 @@ import {
   updateProperty,
 } from '../services/propertyService';
 import { createItem, createOrder, saveCategory } from '../services/restaurantService';
+import { addItem, addSupplier, receive, useStock } from '../services/stockService';
 import { createStay, payStay } from '../services/stayService';
 
 /**
@@ -234,6 +235,33 @@ await inCompany(companyId, async (tx) => {
     amount: 12000,
     method: 'cash',
   });
+
+  // Kitchen and bar stock: three items, two suppliers, one delivery, some used.
+  // Primus runs low and the rice is out, so "Likely to run out soon" has something to show.
+  const stockItem = async (name: string, unit: string, category: 'food' | 'drink', lowLevel: number) => {
+    const v = await addItem(tx, actor, { propertyId: prop!.id, name, unit, category, lowLevel });
+    return v.items.find((i) => i.name === name)!.id;
+  };
+  const beer = await stockItem('Primus beer', 'bottle', 'drink', 24);
+  await stockItem('Rice', 'kg', 'food', 5);
+  const oil = await stockItem('Cooking oil', 'litre', 'food', 3);
+  await addSupplier(tx, actor, prop!.id, { name: 'Bralirwa depot', phone: '+250 788 300 400' });
+  const market = await addSupplier(tx, actor, prop!.id, { name: 'Kimironko market' });
+  const depot = market.suppliers.find((x) => x.name === 'Bralirwa depot')!.id;
+  await receive(tx, actor, {
+    id: newId(),
+    propertyId: prop!.id,
+    supplierId: depot,
+    reference: 'DN-1042',
+    lines: [{ itemId: beer, quantity: 48, cost: 43200 }],
+  });
+  await receive(tx, actor, {
+    id: newId(),
+    propertyId: prop!.id,
+    supplierId: market.suppliers.find((x) => x.name === 'Kimironko market')!.id,
+    lines: [{ itemId: oil, quantity: 25, cost: 37500 }],
+  });
+  await useStock(tx, actor, { id: newId(), itemId: beer, kind: 'use', quantity: 30, note: 'Bar' });
 });
 
 console.log(`Demo ready. Log in as ${email} / ${password}`);
