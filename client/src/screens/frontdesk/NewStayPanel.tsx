@@ -14,6 +14,9 @@ import {
   type IdType,
   type PaymentMethod,
   type PropertyView,
+  type AccountView,
+  type QuoteView,
+  type RatesView,
   type StayDetail,
   type StaySource,
 } from '@gh/contracts';
@@ -39,6 +42,7 @@ import {
 import { api, query, write } from '../../lib/api';
 import { dayLabel, money, nightsLabel } from '../../lib/format';
 import { useMe } from '../../lib/session';
+import { useResource } from '../../lib/useResource';
 
 /**
  * Check in a guest who is here now, or reserve a room for later. One form, top to bottom:
@@ -47,6 +51,7 @@ import { useMe } from '../../lib/session';
 export function NewStayPanel({
   checkInNow,
   roomId: presetRoom,
+  arrival: presetArrival,
   property,
   board,
   onClose,
@@ -54,6 +59,8 @@ export function NewStayPanel({
 }: {
   checkInNow: boolean;
   roomId?: string | undefined;
+  /** A day picked on the calendar. */
+  arrival?: string | undefined;
   property: PropertyView | null;
   board: BoardView;
   onClose: () => void;
@@ -76,7 +83,7 @@ export function NewStayPanel({
     idNumber: '',
     nationality: '',
   });
-  const [arrival, setArrival] = useState(today);
+  const [arrival, setArrival] = useState(presetArrival && presetArrival > today ? presetArrival : today);
   const [nights, setNights] = useState(1);
   const [roomId, setRoomId] = useState(presetRoom ?? '');
   const [freeIds, setFreeIds] = useState<string[] | null>(null);
@@ -94,6 +101,20 @@ export function NewStayPanel({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const departure = addDays(arrival, nights);
+  const rates = useResource<RatesView>(me.propertyId ? `/api/rates${query({ propertyId: me.propertyId })}` : null, {
+    cacheKey: `rates:${me.propertyId}`,
+  });
+  const accounts = useResource<AccountView[]>('/api/accounts', { cacheKey: 'accounts' });
+  const plans = (rates.data?.plans ?? []).filter((p) => !p.archivedAt);
+  const [planId, setPlanId] = useState('');
+  const plan = plans.find((p) => p.id === planId) ?? plans.find((p) => p.isDefault) ?? null;
+  useEffect(() => {
+    if (plan?.breakfastIncluded) setBreakfast(true);
+  }, [plan?.id, plan?.breakfastIncluded]);
+  const [accountId, setAccountId] = useState('');
+  const liveAccounts = (accounts.data ?? []).filter((a) => !a.archivedAt);
+  const [quote, setQuote] = useState<QuoteView | null>(null);
+  const planKey = plan?.id ?? null;
 
   // Rooms free for the chosen nights; with no connection, today's free rooms on the board.
   useEffect(() => {
@@ -113,6 +134,20 @@ export function NewStayPanel({
     };
   }, [arrival, departure, me.propertyId, board.rooms]);
 
+  // The server's price for these nights: seasons, weekends and the rate plan, night by night.
+  useEffect(() => {
+    if (!roomId) return setQuote(null);
+    let live = true;
+    void api
+      .get<QuoteView>(
+        `/api/frontdesk/quote${query({ roomId, arrival, departure, ...(planKey ? { ratePlanId: planKey } : {}) })}`,
+      )
+      .then((res) => live && setQuote(res.ok ? res.data : null));
+    return () => {
+      live = false;
+    };
+  }, [roomId, arrival, departure, planKey]);
+
   useEffect(() => {
     const term = guestSearch.trim();
     if (term.length < 2) {
@@ -131,8 +166,9 @@ export function NewStayPanel({
   const room = rooms.find((r) => r.id === roomId) ?? null;
   const roomType = property?.roomTypes.find((t) => t.id === room?.roomTypeId) ?? null;
   const listRate = roomType?.nightlyRate ?? 0;
-  const nightly = rate === '' ? listRate : rate;
-  const total = nightly * nights;
+  const quoted = quote && quote.nights.length === nights ? quote : null;
+  const nightly = rate === '' ? (quoted ? Math.round(quoted.total / nights) : listRate) : rate;
+  const total = rate === '' && quoted ? quoted.total : nightly * nights;
   // Until someone types an amount, the payment is the whole stay (check-in) or one night (deposit).
   const payTotal: number | '' = payAmount === '' ? (room ? (checkInNow ? total : nightly) : '') : payAmount;
   const canDiscount = me.can('frontdesk:discount');
@@ -179,7 +215,9 @@ export function NewStayPanel({
       source,
       checkInNow,
       ...(notes.trim() ? { notes: notes.trim() } : {}),
-      ...(rate !== '' && rate !== listRate ? { nightlyRate: rate } : {}),
+      ...(rate !== '' ? { nightlyRate: rate } : {}),
+      ...(plan ? { ratePlanId: plan.id } : {}),
+      ...(accountId ? { accountId } : {}),
       ...(payNow && payTotal ? { payment: { id: newId(), method: payMethod, amount: payTotal } } : {}),
     };
     const local: Record<string, string> = {};
@@ -193,7 +231,7 @@ export function NewStayPanel({
       local['guest.idNumber'] = "Enter the guest's ID number";
     if (payNow && payTotal && payTotal > total) local.payment = `At most ${money(total, me.currency)}`;
     const deposit = Math.ceil((nightly * settings.depositPercent) / 100);
-    if (depositNeeded && (!payNow || !payTotal || payTotal < deposit))
+    if (depositNeeded && !accountId && (!payNow || !payTotal || payTotal < deposit))
       local.payment = `Take at least ${money(deposit, me.currency)} as a deposit`;
     const parsed = stayBody.safeParse(body);
     if (!parsed.success) for (const i of parsed.error.issues) local[i.path.join('.')] ??= i.message;
@@ -406,19 +444,62 @@ export function NewStayPanel({
       </Section>
 
       <Section title="Price" action={room ? <Badge tone="brand">{nightsLabel(nights)}</Badge> : undefined}>
+        {plans.length > 1 ? (
+          <SelectField
+            label="Rate plan"
+            value={plan?.id ?? ''}
+            onChange={(e) => {
+              setPlanId(e.target.value);
+              setRate('');
+            }}
+            options={plans.map((p) => ({
+              value: p.id,
+              label: `${p.name}${p.minNights > 1 ? `, at least ${nightsLabel(p.minNights)}` : ''}${p.breakfastIncluded ? ', with breakfast' : ''}`,
+            }))}
+          />
+        ) : null}
+        {liveAccounts.length ? (
+          <SelectField
+            label="Bill goes to"
+            value={accountId}
+            onChange={(e) => setAccountId(e.target.value)}
+            options={[
+              { value: '', label: 'The guest pays' },
+              ...liveAccounts.map((a) => ({ value: a.id, label: `${a.name} (company account)` })),
+            ]}
+            hint={accountId ? 'At check-out the bill can be sent to this company to pay later.' : undefined}
+          />
+        ) : null}
+        {quote?.problem && rate === '' ? <Banner tone="warn">{quote.problem}</Banner> : null}
+        {quoted && rate === '' && new Set(quoted.nights.map((n) => n.amount)).size > 1 ? (
+          <Rows>
+            {quoted.nights.map((n) => (
+              <Row
+                key={n.night}
+                title={dayLabel(n.night)}
+                sub={n.periodName ?? 'Standard price'}
+                end={<span className="num">{money(n.amount, me.currency)}</span>}
+              />
+            ))}
+          </Rows>
+        ) : null}
         {canDiscount && room ? (
           <MoneyField
             label="Price a night"
             currency={me.currency}
-            value={rate === '' ? listRate : rate}
+            value={rate === '' ? nightly : rate}
             onChange={setRate}
-            hint={`List price ${money(listRate, me.currency)}. A different price is recorded with your name.`}
+            hint={`The price for these nights is ${money(quoted?.total ?? listRate * nights, me.currency)}. Typing a price sets the same price for every night and is recorded with your name.`}
             error={errors.nightlyRate}
           />
         ) : null}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <span style={{ color: 'var(--text-muted)' }}>
-            {room ? `${money(nightly, me.currency)} × ${nightsLabel(nights)}` : 'Choose a room to see the price'}
+            {room
+              ? rate === '' && quoted && new Set(quoted.nights.map((n) => n.amount)).size > 1
+                ? `${nightsLabel(nights)}, prices vary by night`
+                : `${money(nightly, me.currency)} × ${nightsLabel(nights)}`
+              : 'Choose a room to see the price'}
           </span>
           <strong className="num" style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-xl)' }}>
             {money(total, me.currency)}
@@ -429,11 +510,11 @@ export function NewStayPanel({
             <Check
               label={checkInNow ? 'Take payment now' : 'Take a deposit now'}
               hint={
-                depositNeeded
+                depositNeeded && !accountId
                   ? `A deposit of ${settings.depositPercent}% of the first night is required (Settings).`
                   : undefined
               }
-              disabled={depositNeeded}
+              disabled={depositNeeded && !accountId}
               checked={payNow}
               onChange={(v) => {
                 setPayNow(v);

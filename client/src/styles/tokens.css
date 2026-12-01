@@ -1,42 +1,60 @@
 /*
  * Design tokens. Every colour, space, radius and shadow in the app comes from here.
  *
- * The palette comes from where the product was born: Lake Kivu's water (the action colour),
- * the dark volcanic basalt of its shore (ink and the navigation rail), and the ochre of
- * imigongo panels (attention: arrivals, money owed). Type: Bricolage Grotesque for room
+ * The palette is BrightLink Technologies' brand (founder's decision, 30 November 2026):
+ * mostly white, navy for actions, green for good news, the mark's orange for attention. Type: Bricolage Grotesque for room
  * numbers and headings, Atkinson Hyperlegible for everything people read at the desk,
  * chosen to stay legible on small, dim phone screens.
  */
 :root {
-  --ink: #16232a;
-  --ink-raised: #213640;
-  --ink-line: #2d4651;
-  --on-ink: #f4f6f5;
-  --on-ink-muted: #9fb4b8;
+  /*
+   * BrightLink brand: deep navy (the wordmark), green (Technologies), and the chain mark's
+   * teal, blue, orange and yellow. Mostly white, with navy for actions and text weight.
+   */
+  --ink: #0d2a63;
+  --ink-raised: #163a80;
+  --ink-line: #24498f;
+  --on-ink: #ffffff;
+  --on-ink-muted: #b9c8e6;
 
-  --brand: #1d6b70;
-  --brand-strong: #15555a;
-  --brand-soft: #e1efee;
+  /* The navigation: white, with a navy selection. */
+  --rail: #ffffff;
+  --rail-line: #e6ebf3;
+  --rail-text: #10224a;
+  --rail-muted: #5c6b86;
+  --rail-active: #eaf0fb;
+
+  --brand: #0b3a8f;
+  --brand-strong: #072a6c;
+  --brand-soft: #e9effa;
   --brand-contrast: #ffffff;
 
-  --ochre: #a96a08;
-  --ochre-strong: #8a5503;
-  --ochre-soft: #fbf0d9;
+  --teal: #008d9c;
+  --teal-soft: #e3f5f6;
 
-  --leaf: #2b7247;
-  --leaf-soft: #e2f1e7;
+  /* Attention (arrivals, money owed): the mark's orange, darkened for text. */
+  --ochre: #c26a00;
+  --ochre-strong: #9a5400;
+  --ochre-soft: #fff3df;
 
-  --danger: #b3261e;
-  --danger-soft: #fbe9e7;
+  --leaf: #0a7a48;
+  --leaf-soft: #e4f4ec;
 
-  --bg: #f4f6f5;
+  --danger: #c0262d;
+  --danger-soft: #fdecec;
+
+  --bg: #f7f9fc;
   --surface: #ffffff;
-  --surface-sunk: #eef2f1;
-  --line: #dce2e1;
-  --line-strong: #bfc9c8;
-  --text: #16232a;
-  --text-muted: #566a70;
-  --text-faint: #7b8d92;
+  --surface-sunk: #f0f3f8;
+  --line: #e3e8f0;
+  --line-strong: #c7d0de;
+  --text: #121c33;
+  --text-muted: #56617a;
+  --text-faint: #8590a6;
+
+  /* The brand's gradient, from the chain mark: used once, on the mark itself. */
+  --mark-warm: linear-gradient(135deg, #fe9300, #ffbe00 55%, #3fae5a);
+  --mark-cool: linear-gradient(135deg, #00a2a0, #0060a8);
 
   --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
   --font-body: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -63,12 +81,13 @@
   --radius-lg: 16px;
   --radius-pill: 999px;
 
-  --shadow-panel: 0 24px 48px -12px rgb(22 35 42 / 0.28), 0 2px 6px rgb(22 35 42 / 0.08);
-  --shadow-raised: 0 1px 2px rgb(22 35 42 / 0.08), 0 4px 12px -4px rgb(22 35 42 / 0.12);
-  --focus: 0 0 0 3px rgb(29 107 112 / 0.35);
+  --scrim: rgb(13 42 99 / 0.32);
+  --shadow-panel: 0 24px 48px -12px rgb(13 42 99 / 0.28), 0 2px 6px rgb(13 42 99 / 0.08);
+  --shadow-raised: 0 1px 2px rgb(13 42 99 / 0.08), 0 4px 12px -4px rgb(13 42 99 / 0.12);
+  --focus: 0 0 0 3px rgb(11 58 143 / 0.3);
 
   --control: 44px;
-  --rail: 232px;
+  --rail-width: 232px;
   --panel: 460px;
 
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);

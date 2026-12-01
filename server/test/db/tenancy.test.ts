@@ -64,6 +64,24 @@ describe('tenancy', () => {
       amount: 2000,
       method: 'cash',
     });
+    const acct = await api(a.token).post('/api/accounts', { name: 'Alpha corp' });
+    await api(a.token).post('/api/rates/periods', {
+      roomTypeId: property.roomTypes[0]!.id,
+      name: 'Peak',
+      startDay: day,
+      endDay: addDays(day, 3),
+      nightlyRate: 50000,
+    });
+    await api(a.token).post('/api/bookings', {
+      id: newId(),
+      propertyId: a.propertyId,
+      name: 'Group',
+      payer: 'each',
+      arrival: addDays(day, 5),
+      departure: addDays(day, 6),
+      rooms: [{ stayId: newId(), roomId: property.rooms[1]!.id }],
+    });
+    void acct;
     const cat = await api(a.token).post('/api/restaurant/menu/categories', { name: 'Mains' });
     await api(a.token).post('/api/restaurant/menu/items', {
       categoryId: cat.body.categories[0].id,
@@ -84,7 +102,7 @@ describe('tenancy', () => {
     });
     // And inside company A, they are there.
     await inCompany(companyA, async (tx) => {
-      expect((await tx.select().from(t.stays)).length).toBe(1);
+      expect((await tx.select().from(t.stays)).length).toBe(2);
       expect((await tx.select().from(t.journalLines)).length).toBeGreaterThan(0);
     });
 

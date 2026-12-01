@@ -31,6 +31,7 @@ export const menuItems = pgTable(
     station: text('station').notNull().default('kitchen'),
     kind: text('kind').notNull().default('food'),
     available: boolean('available').notNull().default(true),
+    photoKey: text('photo_key'),
     archivedAt: at('archived_at'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

@@ -26,6 +26,7 @@ import {
   propertyBody,
   propertyPatchBody,
   rateBody,
+  rescheduleBody,
   resetPasswordBody,
   roleBody,
   rolePatchBody,
@@ -35,6 +36,7 @@ import {
   roomTypePatchBody,
   settingsBody,
   stayBody,
+  stayGuestBody,
   voidBody,
   wingBody,
   wingPatchBody,
@@ -117,9 +119,12 @@ import {
   listStays,
   moveStay,
   payStay,
+  reschedule,
+  setStayGuest,
   stayDetail,
 } from '../services/stayService';
 import { pId, qDay, qId, qOptionalDay, query, work } from './helpers';
+import { accountsRouter, bookingsRouter, calendarRoutes, filesRouter, guestFlagRoutes, ratesRouter } from './stage1';
 
 /**
  * Every company route. Each one starts with exactly one access check
@@ -211,6 +216,7 @@ function frontdeskRouter(): Router {
     const departure = qDay(req, 'departure');
     res.json(await work(req, (tx, a) => freeRooms(tx, a, propertyId, arrival, departure)));
   });
+  calendarRoutes(r);
   r.get('/today', requirePermission('frontdesk:view'), async (req, res) => {
     const propertyId = qId(req);
     res.json(
@@ -252,6 +258,14 @@ function staysRouter(): Router {
   r.post('/:id/move', requirePermission('frontdesk:checkin'), async (req, res) => {
     const body = parse(moveBody, req.body);
     res.json(await work(req, (tx, a) => moveStay(tx, a, pId(req), body.roomId, body.reason, body.keepRate)));
+  });
+  r.post('/:id/reschedule', requirePermission('frontdesk:view'), async (req, res) => {
+    const body = parse(rescheduleBody, req.body);
+    res.json(await work(req, (tx, a) => reschedule(tx, a, pId(req), body)));
+  });
+  r.post('/:id/guest', requirePermission('frontdesk:checkin'), async (req, res) => {
+    const body = parse(stayGuestBody, req.body);
+    res.json(await work(req, (tx, a) => setStayGuest(tx, a, pId(req), body)));
   });
   r.post('/:id/rate', requirePermission('frontdesk:discount'), async (req, res) => {
     const body = parse(rateBody, req.body);
@@ -315,6 +329,7 @@ function guestsRouter(): Router {
   r.get('/:id', requirePermission('frontdesk:view'), async (req, res) => {
     res.json(await work(req, (tx, a) => getGuest(tx, a, pId(req))));
   });
+  guestFlagRoutes(r);
   r.patch('/:id', requirePermission('frontdesk:guests'), async (req, res) => {
     const body = parse(guestPatchBody, req.body);
     res.json(await work(req, (tx, a) => updateGuest(tx, a, pId(req), body)));
@@ -530,5 +545,9 @@ export function companyRouters(): [string, Router][] {
     ['people', peopleRouter()],
     ['roles', rolesRouter()],
     ['audit', auditRouter()],
+    ['rates', ratesRouter()],
+    ['bookings', bookingsRouter()],
+    ['accounts', accountsRouter()],
+    ['files', filesRouter()],
   ];
 }

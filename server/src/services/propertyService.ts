@@ -98,6 +98,14 @@ export async function createProperty(tx: Tx, actor: Actor, body: z.infer<typeof 
   await tx
     .insert(t.buildings)
     .values({ id: newId(), companyId: actor.companyId, propertyId: id, name: 'Main building' });
+  await tx.insert(t.ratePlans).values({
+    id: newId(),
+    companyId: actor.companyId,
+    propertyId: id,
+    name: 'Standard rate',
+    breakfastIncluded: true,
+    isDefault: true,
+  });
   await audit(tx, actor, {
     action: 'property.created',
     entity: 'property',

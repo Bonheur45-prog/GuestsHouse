@@ -1,10 +1,12 @@
-import { canSomewhere, type Permission } from '@gh/contracts';
-import { Bed, Broom, ChartLineUp, ForkKnife, GearSix, SignOut, type Icon } from '@phosphor-icons/react';
+import { canSomewhere, readPreferences, type Permission } from '@gh/contracts';
+import { Bed, Broom, CaretRight, ChartLineUp, ForkKnife, GearSix, List, type Icon } from '@phosphor-icons/react';
 import { useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { initials } from '../lib/format';
 import { useMe } from '../lib/session';
+import { MyAccountPanel } from './MyAccountPanel';
 import { OutboxPanel } from './OutboxPanel';
+import { Picture } from './Picture';
 import { Dialog } from './Panel';
 import { Button } from './ui';
 import s from './AppShell.module.css';
@@ -40,14 +42,7 @@ export const NAV: NavItem[] = [
 ];
 
 export function Mark({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 64 64" aria-hidden>
-      <rect width="64" height="64" rx="14" fill="var(--brand)" />
-      <path d="M20 12h24a4 4 0 0 1 4 4v26l-16 10-16-10V16a4 4 0 0 1 4-4z" fill="var(--on-ink)" />
-      <circle cx="32" cy="22" r="4" fill="var(--brand)" />
-      <path d="M24 34h16v4H24z" fill="var(--ink)" />
-    </svg>
-  );
+  return <img className={className} src="/brand/mark.svg" alt="" width={36} height={36} />;
 }
 
 function SyncButton({ onOpen, dark }: { onOpen: () => void; dark?: boolean }) {
@@ -79,7 +74,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const me = useMe();
   const [outboxOpen, setOutboxOpen] = useState(false);
   const [leaving, setLeaving] = useState<number | null>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [drawer, setDrawer] = useState(false);
   const items = NAV.filter((n) => n.any.some((p) => canSomewhere(me.view.access, p)));
+  // On phones: a bottom bar, or a side menu opened from the top bar (the person's choice).
+  const pref = readPreferences(me.view.user.preferences).navLayout;
+  const side = pref === 'side' || (pref === 'auto' && items.length > 5);
 
   const logout = async (force = false) => {
     const res = await me.logout(force);
@@ -103,8 +103,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     ) : null;
 
   return (
-    <div className={s.shell}>
-      <aside className={s.rail}>
+    <div className={`${s.shell} ${side ? s.sideMode : ''}`}>
+      {drawer ? (
+        <button type="button" className={s.scrim} aria-label="Close the menu" onClick={() => setDrawer(false)} />
+      ) : null}
+      <aside className={`${s.rail} ${drawer ? s.railOpen : ''}`} aria-label="Menu">
         <div className={s.brand}>
           <Mark className={s.brandMark} />
           <div className={s.brandText}>
@@ -117,7 +120,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {propertyPicker}
         <nav className={s.nav} aria-label="Main">
           {items.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} end={to === '/'} className={s.navLink}>
+            <NavLink key={to} to={to} end={to === '/'} className={s.navLink} onClick={() => setDrawer(false)}>
               <Icon size={22} weight="duotone" aria-hidden />
               {label}
             </NavLink>
@@ -125,35 +128,43 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         <div className={s.railFoot}>
           <SyncButton onOpen={() => setOutboxOpen(true)} dark />
-          <button type="button" className={s.user} onClick={() => void logout()}>
-            <span className={s.avatar}>{initials(me.view.user.name)}</span>
+          <button
+            type="button"
+            className={s.user}
+            onClick={() => {
+              setDrawer(false);
+              setAccountOpen(true);
+            }}
+          >
+            <Avatar />
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', fontWeight: 700 }}>{me.view.user.name}</span>
-              <span style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--on-ink-muted)' }}>
-                Log out
+              <span style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--rail-muted)' }}>
+                My account
               </span>
             </span>
-            <SignOut size={18} aria-hidden />
+            <CaretRight size={18} aria-hidden />
           </button>
         </div>
       </aside>
       <div className={s.main}>
         <header className={s.topbar}>
-          <Mark className={s.brandMark} />
+          {side ? (
+            <Button variant="ghost" iconOnly icon={<List size={22} />} onClick={() => setDrawer(true)}>
+              Open the menu
+            </Button>
+          ) : (
+            <Mark className={s.brandMark} />
+          )}
           {propertyPicker ?? (
             <span className={s.brandName} style={{ flex: 1 }}>
               {me.property?.name ?? me.view.company?.name}
             </span>
           )}
           <SyncButton onOpen={() => setOutboxOpen(true)} />
-          <Button
-            variant="ghost"
-            iconOnly
-            icon={<SignOut size={20} color="var(--on-ink)" />}
-            onClick={() => void logout()}
-          >
-            Log out
-          </Button>
+          <button type="button" className={s.meButton} onClick={() => setAccountOpen(true)} aria-label="My account">
+            <Avatar />
+          </button>
         </header>
         {me.offline ? (
           <div className={s.offlineBar} role="status">
@@ -171,6 +182,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           </NavLink>
         ))}
       </nav>
+      {accountOpen ? (
+        <MyAccountPanel
+          onClose={() => setAccountOpen(false)}
+          onLogout={() => {
+            setAccountOpen(false);
+            void logout();
+          }}
+        />
+      ) : null}
       {outboxOpen ? <OutboxPanel onClose={() => setOutboxOpen(false)} /> : null}
       {leaving !== null ? (
         <Dialog
@@ -192,5 +212,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Dialog>
       ) : null}
     </div>
+  );
+}
+
+function Avatar() {
+  const me = useMe();
+  const u = me.view.user;
+  return u.hasPhoto ? (
+    <Picture kind="person" id={u.id} token="saved" alt="" className={s.avatar} fallback={initials(u.name)} />
+  ) : (
+    <span className={s.avatar}>{initials(u.name)}</span>
   );
 }

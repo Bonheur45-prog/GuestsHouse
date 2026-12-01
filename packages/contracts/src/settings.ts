@@ -11,7 +11,8 @@ import { z } from 'zod';
 
 export const PAYMENT_METHODS = ['cash', 'mtn_momo', 'airtel_money', 'card', 'bank'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
-export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod | 'account', string> = {
+  account: 'Company account',
   cash: 'Cash',
   mtn_momo: 'MTN MoMo',
   airtel_money: 'Airtel Money',
@@ -130,4 +131,20 @@ export function effectiveSettings(companyStored: unknown, propertyStored: unknow
   const company = readSettings(companyStored);
   const overrides = propertySettingsSchema.safeParse(propertyStored ?? {});
   return overrides.success ? { ...company, ...overrides.data } : company;
+}
+
+/** Each person's own choices for the app. Saved with the account, so they follow the person. */
+export const NAV_LAYOUTS = ['auto', 'side', 'bottom'] as const;
+export type NavLayout = (typeof NAV_LAYOUTS)[number];
+
+export const userPreferencesSchema = z.object({
+  /** On phones: a bottom bar, or a side menu opened from the top bar. "auto": the bottom bar for up to five screens, the side menu for more. */
+  navLayout: z.enum(NAV_LAYOUTS).default('auto'),
+});
+export type UserPreferences = z.infer<typeof userPreferencesSchema>;
+export const userPreferencesPatchSchema = z.strictObject({ navLayout: z.enum(NAV_LAYOUTS).optional() });
+
+export function readPreferences(stored: unknown): UserPreferences {
+  const parsed = userPreferencesSchema.safeParse(stored ?? {});
+  return parsed.success ? parsed.data : userPreferencesSchema.parse({});
 }

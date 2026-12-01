@@ -25,6 +25,11 @@ export function api(token?: string) {
   };
 }
 
+/** Sends raw bytes (a picture) the way the app does. */
+export function upload(token: string, url: string, bytes: Buffer, type = 'application/octet-stream') {
+  return request(app).post(url).set('Authorization', `Bearer ${token}`).set('Content-Type', type).send(bytes);
+}
+
 export async function newCompany(name = 'Lake View'): Promise<Company> {
   const email = `owner-${unique()}@example.com`;
   const password = 'correct horse battery';

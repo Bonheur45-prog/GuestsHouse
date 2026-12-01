@@ -139,6 +139,7 @@ export const ACCOUNTS = {
   card: { code: '1030', name: 'Card payments', type: 'asset' },
   bank: { code: '1040', name: 'Bank', type: 'asset' },
   guests: { code: '1100', name: 'Guests owe (unpaid bills)', type: 'asset' },
+  accounts: { code: '1150', name: 'Company accounts owe', type: 'asset' },
   deposits: { code: '2050', name: 'Guest deposits and prepayments', type: 'liability' },
   vat: { code: '2200', name: 'VAT owed', type: 'liability' },
   roomIncome: { code: '4000', name: 'Room income', type: 'income' },
@@ -163,3 +164,16 @@ export const OFFLINE_ACTIONS = [
   'room.housekeeping',
 ] as const;
 export type OfflineAction = (typeof OFFLINE_ACTIONS)[number];
+
+export const RATE_ADJUSTMENTS = ['none', 'percent', 'fixed'] as const;
+export type RateAdjustment = (typeof RATE_ADJUSTMENTS)[number];
+
+export const BOOKING_PAYERS = ['each', 'group'] as const;
+export type BookingPayer = (typeof BOOKING_PAYERS)[number];
+export const BOOKING_PAYER_LABEL: Record<BookingPayer, string> = {
+  each: 'Each room pays its own bill',
+  group: 'One bill for the whole group',
+};
+
+/** The payment "method" used when a guest's bill is moved to a company account. */
+export const ACCOUNT_METHOD = 'account';

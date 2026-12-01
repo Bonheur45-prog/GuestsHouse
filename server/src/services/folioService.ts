@@ -15,6 +15,7 @@ import { assertCan, type Actor } from './actor';
 import { audit } from './audit';
 import { businessDay, grossFor, isDayClosed, settingsAt } from './context';
 import { incomeAccount, moneyAccount, post, reverse } from './ledger';
+import { nightPrices } from './rateService';
 import { iso } from './views';
 
 /**
@@ -83,7 +84,7 @@ export function chargeView(c: typeof t.charges.$inferSelect, byName: Map<string,
 export function paymentView(p: typeof t.payments.$inferSelect, byName: Map<string, string>): PaymentView {
   return {
     id: p.id,
-    method: p.method as PaymentMethod,
+    method: p.method as PaymentMethod | 'account',
     amount: p.amount,
     reference: p.reference,
     day: p.day,
@@ -104,8 +105,10 @@ export async function remainingRoomTotal(tx: Tx, stay: StayRow): Promise<number>
     .from(t.charges)
     .where(and(eq(t.charges.stayId, stay.id), isNull(t.charges.voidedAt), sql`${t.charges.night} is not null`));
   const done = new Set(posted.map((p) => p.night));
+  const prices = await nightPrices(tx, stay.id);
   let total = 0;
-  for (let d = stay.arrival; d < stay.departure; d = nextDay(d)) if (!done.has(d)) total += stay.nightlyRate;
+  for (let d = stay.arrival; d < stay.departure; d = nextDay(d))
+    if (!done.has(d)) total += prices.get(d) ?? stay.nightlyRate;
   return total;
 }
 
@@ -218,6 +221,7 @@ export async function postDueNights(tx: Tx, actor: Actor, stay: StayRow, upTo: s
   const settings = await settingsAt(tx, actor, stay.propertyId);
   const [room] = await tx.select({ number: t.rooms.number }).from(t.rooms).where(eq(t.rooms.id, stay.roomId));
   const fallbackDay = await businessDay(tx, actor, stay.propertyId);
+  const prices = await nightPrices(tx, stay.id);
   let count = 0;
   for (let night = stay.arrival; night < stay.departure && night <= upTo; night = nextDay(night)) {
     if (done.has(night)) continue;
@@ -226,7 +230,7 @@ export async function postDueNights(tx: Tx, actor: Actor, stay: StayRow, upTo: s
       kind: 'room',
       description: `Room ${room?.number ?? ''}, night of ${shortDay(night)}${stay.breakfastIncluded ? ', with breakfast' : ''}`,
       quantity: 1,
-      unitPrice: stay.nightlyRate,
+      unitPrice: prices.get(night) ?? stay.nightlyRate,
       night,
       day,
       settings,
@@ -284,6 +288,7 @@ export async function recordPayment(
     reference?: string | null | undefined;
     currency: string;
     memo: string;
+    bookingId?: string | null;
   },
 ): Promise<string> {
   assertCan(actor, 'money:take_payment', input.propertyId);
@@ -300,6 +305,7 @@ export async function recordPayment(
     propertyId: input.propertyId,
     stayId: input.stayId ?? null,
     orderId: input.orderId ?? null,
+    bookingId: input.bookingId ?? null,
     shiftId,
     method: input.method,
     amount: input.amount,
@@ -353,4 +359,57 @@ export async function voidPayment(tx: Tx, actor: Actor, paymentId: string, reaso
     details: { amount: payment.amount, stayId: payment.stayId, orderId: payment.orderId },
   });
   return payment;
+}
+
+/**
+ * Moves what a guest still owes to their company account: the stay's bill is settled by a
+ * payment of method "account", and the account owes it instead (Dr company accounts,
+ * Cr guests). Paid later through the account's own payments.
+ */
+export async function moveToAccount(
+  tx: Tx,
+  actor: Actor,
+  stay: StayRow,
+  accountId: string,
+  amount: number,
+  memo: string,
+): Promise<string> {
+  const [account] = await tx.select().from(t.accounts).where(eq(t.accounts.id, accountId));
+  if (!account || account.archivedAt) fail('bad_request', { accountId: 'Choose a company account' });
+  const day = await businessDay(tx, actor, stay.propertyId);
+  const id = newId();
+  await tx.insert(t.payments).values({
+    id,
+    companyId: actor.companyId,
+    propertyId: stay.propertyId,
+    stayId: stay.id,
+    accountId,
+    method: 'account',
+    amount,
+    reference: account.name,
+    day,
+    currency: stay.currency,
+    createdBy: actor.userId,
+  });
+  await post(tx, {
+    companyId: actor.companyId,
+    propertyId: stay.propertyId,
+    day,
+    source: 'payment',
+    sourceId: id,
+    memo,
+    currency: stay.currency,
+    lines: [
+      { account: 'accounts', debit: amount },
+      { account: 'guests', credit: amount },
+    ],
+  });
+  await audit(tx, actor, {
+    action: 'account.billed',
+    entity: 'account',
+    entityId: accountId,
+    summary: `${amount} moved to ${account.name}'s account: ${memo}`,
+    details: { stayId: stay.id, amount },
+  });
+  return id;
 }

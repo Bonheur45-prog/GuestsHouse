@@ -15,7 +15,7 @@ import type {
   StaySource,
   StayStatus,
 } from './domain';
-import type { PaymentMethod, PropertySettings } from './settings';
+import type { PaymentMethod, PropertySettings, UserPreferences } from './settings';
 
 /** The shapes the server answers with. Dates are ISO strings; days are "YYYY-MM-DD". */
 
@@ -37,7 +37,15 @@ export interface AccessView {
 
 export interface SessionView {
   accessToken: string;
-  user: { id: string; name: string; email: string; isPlatformAdmin: boolean; mustChangePassword: boolean };
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    isPlatformAdmin: boolean;
+    mustChangePassword: boolean;
+    preferences: UserPreferences;
+    hasPhoto: boolean;
+  };
   company: {
     id: string;
     name: string;
@@ -62,6 +70,7 @@ export interface RoomTypeView {
   nightlyRate: number;
   maxGuests: number;
   description: string | null;
+  photo: string | null;
   archivedAt: string | null;
 }
 
@@ -75,6 +84,8 @@ export interface RoomView {
   floor: number | null;
   status: RoomStatus;
   notes: string | null;
+  /** A token that changes with the picture; null when there is none. */
+  photo: string | null;
   archivedAt: string | null;
 }
 
@@ -116,8 +127,19 @@ export interface GuestView {
   idNumberHidden: boolean;
   nationality: string | null;
   notes: string | null;
+  dateOfBirth: string | null;
+  address: string | null;
+  vip: boolean;
+  blocked: boolean;
+  blockedReason: string | null;
+  photo: string | null;
+  /** Null when there is none, or the caller may not see ID documents. */
+  idPhoto: string | null;
   stays?: number;
   lastStay?: string | null;
+  nights?: number;
+  spent?: number;
+  balance?: number;
 }
 
 export interface StaySummary {
@@ -139,6 +161,15 @@ export interface StaySummary {
   balance: number;
   checkedInAt: string | null;
   checkedOutAt: string | null;
+  bookingId: string | null;
+  bookingName: string | null;
+  accountId: string | null;
+  accountName: string | null;
+  ratePlanId: string | null;
+  ratePlanName: string | null;
+  manualRate: boolean;
+  guestPhoto: string | null;
+  vip: boolean;
 }
 
 export interface ChargeView {
@@ -159,7 +190,7 @@ export interface ChargeView {
 
 export interface PaymentView {
   id: string;
-  method: PaymentMethod;
+  method: PaymentMethod | 'account';
   amount: number;
   reference: string | null;
   day: string;
@@ -187,6 +218,9 @@ export interface StayDetail extends StaySummary {
   folio: FolioView;
   movedFrom: { roomNumber: string; at: string; reason: string }[];
   currency: string;
+  nightPrices: { night: string; amount: number }[];
+  roomTypeName: string;
+  roomPhoto: string | null;
 }
 
 export interface BoardRoom {
@@ -314,6 +348,7 @@ export interface MenuItemView {
   station: MenuStation;
   kind: 'food' | 'drink';
   available: boolean;
+  photo: string | null;
   archivedAt: string | null;
 }
 export interface MenuView {
@@ -361,6 +396,7 @@ export interface PersonView {
   isOwner: boolean;
   roles: HeldRoleView[];
   lastLoginAt: string | null;
+  photo: string | null;
 }
 
 export interface RoleView {
@@ -396,4 +432,125 @@ export interface PlatformCompanyView {
   rooms: number;
   people: number;
   lastActivityAt: string | null;
+}
+
+export interface RatePlanView {
+  id: string;
+  propertyId: string;
+  name: string;
+  description: string | null;
+  breakfastIncluded: boolean;
+  adjustmentKind: 'none' | 'percent' | 'fixed';
+  adjustment: number;
+  minNights: number;
+  isDefault: boolean;
+  archivedAt: string | null;
+}
+
+export interface RatePeriodView {
+  id: string;
+  roomTypeId: string;
+  name: string;
+  startDay: string;
+  endDay: string;
+  nightlyRate: number;
+  weekendRate: number | null;
+  minNights: number | null;
+}
+
+export interface QuoteView {
+  roomTypeId: string;
+  ratePlanId: string | null;
+  nights: { night: string; amount: number; periodName: string | null }[];
+  total: number;
+  minNights: number;
+  /** Why this can not be booked as asked, in plain words; null when it can. */
+  problem: string | null;
+}
+
+export interface CalendarStay {
+  id: string;
+  roomId: string;
+  guestName: string;
+  status: StayStatus;
+  arrival: string;
+  departure: string;
+  balance: number;
+  bookingId: string | null;
+  bookingName: string | null;
+  vip: boolean;
+}
+
+export interface CalendarView {
+  propertyId: string;
+  from: string;
+  to: string;
+  today: string;
+  rooms: {
+    id: string;
+    number: string;
+    typeName: string;
+    buildingName: string;
+    wingName: string | null;
+    status: RoomStatus;
+    photo: string | null;
+  }[];
+  stays: CalendarStay[];
+}
+
+export interface BookingView {
+  id: string;
+  propertyId: string;
+  reference: string;
+  name: string;
+  contactName: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
+  payer: 'each' | 'group';
+  accountId: string | null;
+  accountName: string | null;
+  notes: string | null;
+  stays: StaySummary[];
+  total: number;
+  paid: number;
+  balance: number;
+  createdAt: string;
+}
+
+export interface AccountView {
+  id: string;
+  name: string;
+  contactName: string | null;
+  phone: string | null;
+  email: string | null;
+  taxNumber: string | null;
+  address: string | null;
+  creditLimit: number;
+  paymentTermsDays: number;
+  notes: string | null;
+  archivedAt: string | null;
+  /** Bills moved to the account, minus what the account paid. */
+  owes: number;
+  oldestUnpaidDay: string | null;
+}
+
+export interface AccountStatementLine {
+  day: string;
+  kind: 'bill' | 'payment';
+  description: string;
+  amount: number;
+  balance: number;
+  id: string;
+  voided: boolean;
+}
+
+export interface AccountStatement {
+  account: AccountView;
+  lines: AccountStatementLine[];
+}
+
+/** What GET /api/rates answers: a property's rate plans and the price periods of its room types. */
+export interface RatesView {
+  plans: RatePlanView[];
+  periods: RatePeriodView[];
 }

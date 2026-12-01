@@ -11,6 +11,7 @@ import {
 import { Plus } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Panel } from '../../components/Panel';
+import { Picture, PictureUpload } from '../../components/Picture';
 import { useToast } from '../../components/Toast';
 import {
   Badge,
@@ -59,22 +60,32 @@ export function PeopleTab() {
               key={p.id}
               onClick={() => setEdit({ person: p })}
               lead={
-                <span
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: '50%',
-                    background: p.status === 'active' ? 'var(--brand-soft)' : 'var(--surface-sunk)',
-                    color: 'var(--brand-strong)',
-                    display: 'grid',
-                    placeItems: 'center',
-                    fontWeight: 700,
-                    fontSize: 'var(--text-xs)',
-                    flex: 'none',
-                  }}
-                >
-                  {initials(p.name)}
-                </span>
+                p.photo ? (
+                  <Picture
+                    kind="person"
+                    id={p.id}
+                    token={p.photo}
+                    alt=""
+                    style={{ width: 36, height: 36, borderRadius: '50%', flex: 'none' }}
+                  />
+                ) : (
+                  <span
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: '50%',
+                      background: p.status === 'active' ? 'var(--brand-soft)' : 'var(--surface-sunk)',
+                      color: 'var(--brand-strong)',
+                      display: 'grid',
+                      placeItems: 'center',
+                      fontWeight: 700,
+                      fontSize: 'var(--text-xs)',
+                      flex: 'none',
+                    }}
+                  >
+                    {initials(p.name)}
+                  </span>
+                )
               }
               title={p.name}
               sub={
@@ -281,6 +292,18 @@ function PersonPanel({
           onChange={(e) => setForm({ ...form, password: e.target.value })}
           error={errors.password}
         />
+      ) : null}
+      {person ? (
+        <Section title="Picture">
+          <PictureUpload
+            kind="person"
+            id={person.id}
+            token={person.photo}
+            label={`picture of ${person.name.split(' ')[0]}`}
+            capture="user"
+            onChanged={() => toast('Picture saved. It shows the next time the list is opened.')}
+          />
+        </Section>
       ) : null}
       <Section title="Roles">
         {held.map((h, i) => (

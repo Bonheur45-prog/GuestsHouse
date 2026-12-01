@@ -20,6 +20,18 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   /** How many connections the server keeps open to the database. */
   DATABASE_POOL_SIZE: z.coerce.number().int().min(1).max(50).default(10),
+  /** Cloudflare R2. Without all four, files are kept in STORAGE_DIR on this server. */
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_BUCKET: z.string().optional(),
+  STORAGE_DIR: z.string().default('storage-data'),
+  /** Brevo (email). Without a key, emails are recorded but not sent. */
+  BREVO_API_KEY: z.string().optional(),
+  MAIL_FROM_EMAIL: z.string().default('no-reply@guestshouse.app'),
+  MAIL_FROM_NAME: z.string().default('GuestsHouse'),
+  /** The app's address, for links in emails. */
+  APP_URL: z.string().default('http://localhost:5173'),
 });
 
 export type Env = z.infer<typeof envSchema>;

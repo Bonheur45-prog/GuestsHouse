@@ -4,8 +4,9 @@
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
 }
 .side {
-  background: var(--ink);
-  color: var(--on-ink);
+  background: linear-gradient(160deg, var(--brand-soft) 0%, var(--surface) 70%);
+  color: var(--ink);
+  border-right: 1px solid var(--line);
   padding: var(--space-10);
   display: flex;
   flex-direction: column;
@@ -19,7 +20,7 @@
   margin-top: var(--space-8);
 }
 .side p {
-  color: var(--on-ink-muted);
+  color: var(--text-muted);
   max-width: 40ch;
   margin-top: var(--space-4);
   font-size: var(--text-lg);
@@ -34,8 +35,10 @@
   width: 84px;
   height: 112px;
   border-radius: 12px 12px 42px 42px;
-  background: var(--ink-raised);
-  border: 1px solid var(--ink-line);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  box-shadow: var(--shadow-raised);
   display: grid;
   place-items: center;
   font-family: var(--font-display);
@@ -52,11 +55,13 @@
   height: 12px;
   margin-left: -6px;
   border-radius: 50%;
-  background: var(--ink);
+  background: var(--brand-soft);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .tagIn {
   background: var(--brand);
   border-color: var(--brand);
+  color: var(--brand-contrast);
 }
 .tagArriving {
   border-color: var(--ochre);
@@ -100,6 +105,36 @@
   }
   .tags,
   .side p {
+    display: none;
+  }
+}
+.product {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-xl);
+  color: var(--brand);
+}
+.product img {
+  width: 40px;
+  height: 40px;
+}
+.maker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  margin-top: var(--space-8);
+}
+.maker img {
+  height: 32px;
+  width: auto;
+}
+@media (max-width: 860px) {
+  .maker {
     display: none;
   }
 }

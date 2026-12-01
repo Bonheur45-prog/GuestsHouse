@@ -163,6 +163,9 @@ export const rolePatchBody = z.strictObject({
 export const guestBody = z.strictObject({
   id: id.optional(),
   fullName: name(),
+  dateOfBirth: calendarDay.optional(),
+  address: optionalText(200),
+  vip: z.boolean().optional(),
   phone,
   email: email.optional().or(z.literal('').transform(() => undefined)),
   idType: z.enum(ID_TYPES).optional(),
@@ -194,6 +197,9 @@ export const stayBody = z.strictObject({
   nightlyRate: amount.optional(),
   breakfastIncluded: z.boolean().optional(),
   source: z.enum(STAY_SOURCES).default('walk_in'),
+  ratePlanId: id.optional(),
+  /** A company account the guest's bill goes to. */
+  accountId: id.optional(),
   /** True for a guest arriving now; false for a reservation. */
   checkInNow: z.boolean(),
   notes: optionalText(500),
@@ -208,6 +214,8 @@ export const checkoutBody = z.strictObject({
   lateFee: z.boolean().default(false),
   /** Let the guest leave owing money. Needs the discount permission. */
   allowBalance: z.boolean().default(false),
+  /** Move what is still owed to the stay's company account. */
+  toAccount: z.boolean().default(false),
   reason: reason.optional(),
 });
 export const cancelStayBody = z.strictObject({ reason, noShow: z.boolean().default(false) });
@@ -313,3 +321,135 @@ export const platformCompanyPatchBody = z.strictObject({
   trialEndsAt: calendarDay.optional(),
   plan: z.string().trim().max(40).optional(),
 });
+
+// ---------------------------------------------------------------- stage 1: guests, calendar, rates, groups, accounts
+
+export const guestFlagsBody = z.strictObject({
+  vip: z.boolean().optional(),
+  blocked: z.boolean().optional(),
+  blockedReason: z.string().trim().max(300).optional(),
+});
+
+export const rescheduleBody = z.strictObject({
+  roomId: id,
+  arrival: calendarDay,
+  departure: calendarDay,
+  reason: z.string().trim().max(300).optional(),
+});
+
+export const stayGuestBody = z.strictObject({ guestId: id.optional(), guest: guestBody.optional() });
+
+export const ratePlanBody = z.strictObject({
+  id: id.optional(),
+  propertyId: id,
+  name: name(60),
+  description: optionalText(200),
+  breakfastIncluded: z.boolean(),
+  adjustmentKind: z.enum(['none', 'percent', 'fixed']),
+  adjustment: z.number().int().min(-1_000_000).max(1_000_000),
+  minNights: z.number().int().min(1).max(60),
+  isDefault: z.boolean().optional(),
+});
+export const ratePlanPatchBody = z.strictObject({
+  name: name(60).optional(),
+  description: optionalText(200),
+  breakfastIncluded: z.boolean().optional(),
+  adjustmentKind: z.enum(['none', 'percent', 'fixed']).optional(),
+  adjustment: z.number().int().min(-1_000_000).max(1_000_000).optional(),
+  minNights: z.number().int().min(1).max(60).optional(),
+  isDefault: z.boolean().optional(),
+  archived: z.boolean().optional(),
+});
+
+export const ratePeriodBody = z
+  .strictObject({
+    id: id.optional(),
+    roomTypeId: id,
+    name: name(60),
+    startDay: calendarDay,
+    endDay: calendarDay,
+    nightlyRate: amount,
+    weekendRate: amount.optional(),
+    minNights: z.number().int().min(1).max(60).optional(),
+  })
+  .refine((b) => b.endDay >= b.startDay, { message: 'The last night must be on or after the first', path: ['endDay'] });
+
+export const quoteQuery = z.strictObject({
+  roomId: id.optional(),
+  roomTypeId: id.optional(),
+  ratePlanId: id.optional(),
+  arrival: calendarDay,
+  departure: calendarDay,
+});
+
+export const accountBody = z.strictObject({
+  id: id.optional(),
+  name: name(),
+  contactName: optionalText(120),
+  phone,
+  email: email.optional().or(z.literal('').transform(() => undefined)),
+  taxNumber: optionalText(40),
+  address: optionalText(200),
+  creditLimit: amountOrZero.default(0),
+  paymentTermsDays: z.number().int().min(0).max(365).default(30),
+  notes: optionalText(500),
+});
+export const accountPatchBody = z.strictObject({
+  name: name().optional(),
+  contactName: optionalText(120),
+  phone,
+  email: email.optional().or(z.literal('').transform(() => undefined)),
+  taxNumber: optionalText(40),
+  address: optionalText(200),
+  creditLimit: amountOrZero.optional(),
+  paymentTermsDays: z.number().int().min(0).max(365).optional(),
+  notes: optionalText(500),
+  archived: z.boolean().optional(),
+});
+export const accountPaymentBody = z.strictObject({
+  id,
+  propertyId: id,
+  method: z.enum(PAYMENT_METHODS),
+  amount,
+  reference: optionalText(80),
+});
+
+export const bookingRoomInput = z.strictObject({
+  stayId: id,
+  roomId: id,
+  adults: z.number().int().min(1).max(20).default(1),
+  children: z.number().int().min(0).max(20).default(0),
+  guest: guestBody.optional(),
+});
+
+export const bookingBody = z
+  .strictObject({
+    id,
+    propertyId: id,
+    name: name(),
+    contactName: optionalText(120),
+    contactPhone: phone,
+    contactEmail: email.optional().or(z.literal('').transform(() => undefined)),
+    payer: z.enum(['each', 'group']),
+    accountId: id.optional(),
+    ratePlanId: id.optional(),
+    arrival: calendarDay,
+    departure: calendarDay,
+    source: z.enum(STAY_SOURCES).default('phone'),
+    notes: optionalText(500),
+    rooms: z.array(bookingRoomInput).min(1, 'Choose at least one room').max(100),
+    payment: paymentInline.optional(),
+  })
+  .refine((b) => b.departure > b.arrival, { message: 'Leaving must be after arriving', path: ['departure'] })
+  .refine((b) => new Set(b.rooms.map((r) => r.roomId)).size === b.rooms.length, {
+    message: 'A room is chosen twice',
+    path: ['rooms'],
+  });
+
+export const bookingPaymentBody = z.strictObject({
+  id,
+  method: z.enum(PAYMENT_METHODS),
+  amount,
+  reference: optionalText(80),
+});
+export const bookingCheckoutBody = z.strictObject({ toAccount: z.boolean().default(false) });

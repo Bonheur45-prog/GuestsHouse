@@ -5,11 +5,17 @@ import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 import { fail } from '../lib/errors';
 import { assertCan, type Actor } from './actor';
+import { audit } from './audit';
+import { photoToken } from './views';
 
 type GuestRow = typeof t.guests.$inferSelect;
 
 /** A guest as this person may see them. ID numbers need their own permission. */
-export function guestView(actor: Actor, g: GuestRow, extra?: { stays?: number; lastStay?: string | null }): GuestView {
+export function guestView(
+  actor: Actor,
+  g: GuestRow,
+  extra?: { stays?: number; lastStay?: string | null; nights?: number; spent?: number; balance?: number },
+): GuestView {
   const mayId =
     can(actor.access, 'frontdesk:guest_id') ||
     Object.values(actor.access.byProperty).some((p) => p.includes('frontdesk:guest_id'));
@@ -23,6 +29,13 @@ export function guestView(actor: Actor, g: GuestRow, extra?: { stays?: number; l
     idNumberHidden: !mayId && Boolean(g.idNumber),
     nationality: g.nationality,
     notes: g.notes,
+    dateOfBirth: g.dateOfBirth,
+    address: g.address,
+    vip: g.vip,
+    blocked: g.blocked,
+    blockedReason: g.blockedReason,
+    photo: photoToken(g.photoKey),
+    idPhoto: mayId ? photoToken(g.idPhotoKey) : null,
     ...(extra ?? {}),
   };
 }
@@ -71,6 +84,9 @@ export async function guestForStay(
       idNumber: g.idNumber || null,
       nationality: g.nationality || null,
       notes: g.notes || null,
+      dateOfBirth: g.dateOfBirth ?? null,
+      address: g.address || null,
+      vip: g.vip ?? false,
     })
     .returning();
   return created!;
@@ -102,8 +118,18 @@ export async function searchGuests(tx: Tx, actor: Actor, q: string): Promise<Gue
         .groupBy(t.stays.guestId)
     : [];
   const byGuest = new Map(stats.map((s) => [s.guestId, s]));
+  const money = await guestStats(
+    tx,
+    rows.map((r) => r.id),
+  );
   return rows.map((g) =>
-    guestView(actor, g, { stays: byGuest.get(g.id)?.count ?? 0, lastStay: byGuest.get(g.id)?.last ?? null }),
+    guestView(actor, g, {
+      stays: byGuest.get(g.id)?.count ?? 0,
+      lastStay: byGuest.get(g.id)?.last ?? null,
+      nights: money.get(g.id)?.nights ?? 0,
+      spent: money.get(g.id)?.spent ?? 0,
+      balance: money.get(g.id)?.balance ?? 0,
+    }),
   );
 }
 
@@ -124,7 +150,18 @@ export async function getGuest(tx: Tx, actor: Actor, id: string) {
     .innerJoin(t.rooms, eq(t.rooms.id, t.stays.roomId))
     .where(eq(t.stays.guestId, id))
     .orderBy(desc(t.stays.arrival));
-  return { guest: guestView(actor, g, { stays: stays.length, lastStay: stays[0]?.arrival ?? null }), stays };
+  const stats = await guestStats(tx, [id]);
+  const s = stats.get(id);
+  return {
+    guest: guestView(actor, g, {
+      stays: stays.length,
+      lastStay: stays[0]?.arrival ?? null,
+      nights: s?.nights ?? 0,
+      spent: s?.spent ?? 0,
+      balance: s?.balance ?? 0,
+    }),
+    stays,
+  };
 }
 
 export async function updateGuest(
@@ -151,9 +188,84 @@ export async function updateGuest(
       ...(body.idNumber !== undefined ? { idNumber: body.idNumber || null } : {}),
       ...(body.nationality !== undefined ? { nationality: body.nationality || null } : {}),
       ...(body.notes !== undefined ? { notes: body.notes || null } : {}),
+      ...(body.dateOfBirth !== undefined ? { dateOfBirth: body.dateOfBirth || null } : {}),
+      ...(body.address !== undefined ? { address: body.address || null } : {}),
+      ...(body.vip !== undefined ? { vip: body.vip } : {}),
       updatedAt: new Date(),
     })
     .where(and(eq(t.guests.id, id)))
     .returning();
+  return guestView(actor, updated!);
+}
+
+/** Nights stayed, money spent and money still owed, per guest. */
+export async function guestStats(
+  tx: Tx,
+  guestIds: string[],
+): Promise<Map<string, { nights: number; spent: number; balance: number }>> {
+  const out = new Map<string, { nights: number; spent: number; balance: number }>();
+  if (!guestIds.length) return out;
+  const charged = await tx
+    .select({
+      guestId: t.stays.guestId,
+      spent: sql<number>`coalesce(sum(${t.charges.amount}), 0)::float8`,
+      nights: sql<number>`count(*) filter (where ${t.charges.night} is not null)::int`,
+    })
+    .from(t.charges)
+    .innerJoin(t.stays, eq(t.stays.id, t.charges.stayId))
+    .where(and(inArray(t.stays.guestId, guestIds), sql`${t.charges.voidedAt} is null`))
+    .groupBy(t.stays.guestId);
+  const paid = await tx
+    .select({ guestId: t.stays.guestId, paid: sql<number>`coalesce(sum(${t.payments.amount}), 0)::float8` })
+    .from(t.payments)
+    .innerJoin(t.stays, eq(t.stays.id, t.payments.stayId))
+    .where(and(inArray(t.stays.guestId, guestIds), sql`${t.payments.voidedAt} is null`))
+    .groupBy(t.stays.guestId);
+  for (const id of guestIds) {
+    const c = charged.find((x) => x.guestId === id);
+    const p = paid.find((x) => x.guestId === id);
+    out.set(id, {
+      nights: Number(c?.nights ?? 0),
+      spent: Number(c?.spent ?? 0),
+      balance: Number(c?.spent ?? 0) - Number(p?.paid ?? 0),
+    });
+  }
+  return out;
+}
+
+/** VIP and blocked flags. Blocking a guest stops new stays and check-ins for them. */
+export async function setGuestFlags(
+  tx: Tx,
+  actor: Actor,
+  id: string,
+  body: { vip?: boolean | undefined; blocked?: boolean | undefined; blockedReason?: string | undefined },
+): Promise<GuestView> {
+  const [g] = await tx.select().from(t.guests).where(eq(t.guests.id, id));
+  if (!g) fail('not_found');
+  if (body.vip !== undefined) assertCan(actor, 'frontdesk:guests');
+  if (body.blocked !== undefined) {
+    assertCan(actor, 'frontdesk:discount');
+    if (body.blocked && !body.blockedReason?.trim())
+      fail('bad_request', { blockedReason: 'Say why the guest is blocked' });
+  }
+  const [updated] = await tx
+    .update(t.guests)
+    .set({
+      ...(body.vip !== undefined ? { vip: body.vip } : {}),
+      ...(body.blocked !== undefined
+        ? { blocked: body.blocked, blockedReason: body.blocked ? body.blockedReason!.trim() : null }
+        : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(t.guests.id, id))
+    .returning();
+  if (body.blocked !== undefined) {
+    await audit(tx, actor, {
+      action: body.blocked ? 'guest.blocked' : 'guest.unblocked',
+      entity: 'guest',
+      entityId: id,
+      summary: body.blocked ? `${g.fullName} blocked: ${body.blockedReason}` : `${g.fullName} unblocked`,
+    });
+  }
   return guestView(actor, updated!);
 }

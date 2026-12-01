@@ -48,6 +48,10 @@ export const users = pgTable(
     status: text('status').notNull().default('active'),
     isPlatformAdmin: boolean('is_platform_admin').notNull().default(false),
     mustChangePassword: boolean('must_change_password').notNull().default(false),
+    /** The person's own choices for the app (menu layout...), see userPreferencesSchema. */
+    preferences: jsonb('preferences').notNull().default({}),
+    /** Storage key of the person's photo, if any. */
+    photoKey: text('photo_key'),
     lastLoginAt: at('last_login_at'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

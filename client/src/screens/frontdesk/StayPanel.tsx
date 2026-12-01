@@ -1,8 +1,11 @@
 import {
   CHARGE_KIND_LABEL,
   daysBetween,
-  effectiveSettings,
   ID_TYPE_LABEL,
+  ID_TYPES,
+  type GuestView,
+  type IdType,
+  effectiveSettings,
   MANUAL_CHARGE_KINDS,
   newId,
   PAYMENT_METHOD_LABEL,
@@ -37,6 +40,8 @@ import { api, write } from '../../lib/api';
 import { dateTimeLabel, dayLabel, money, nightsLabel } from '../../lib/format';
 import { useMe } from '../../lib/session';
 import { useResource } from '../../lib/useResource';
+import { GuestIdCard } from '../../components/Cards';
+import { PictureUpload } from '../../components/Picture';
 import { Receipt } from './Receipt';
 
 type Tab = 'pay' | 'charge' | 'change';
@@ -60,6 +65,13 @@ function fromSummary(s: StaySummary, currency: string): Detail {
       idNumberHidden: false,
       nationality: null,
       notes: null,
+      dateOfBirth: null,
+      address: null,
+      vip: s.vip,
+      blocked: false,
+      blockedReason: null,
+      photo: s.guestPhoto,
+      idPhoto: null,
     },
     notes: null,
     folio: {
@@ -72,6 +84,9 @@ function fromSummary(s: StaySummary, currency: string): Detail {
     },
     movedFrom: [],
     currency,
+    nightPrices: [],
+    roomTypeName: '',
+    roomPhoto: null,
   };
 }
 
@@ -171,6 +186,10 @@ export function StayPanel({
         </Badge>
         {stay.breakfastIncluded ? <Badge tone="leaf">Breakfast included</Badge> : null}
         {stay.lateCheckoutDue ? <Badge tone="ochre">Past check-out time</Badge> : null}
+        {stay.bookingName ? <Badge tone="brand">Group: {stay.bookingName}</Badge> : null}
+        {stay.accountName ? <Badge tone="brand">Billed to {stay.accountName}</Badge> : null}
+        {stay.ratePlanName ? <Badge>{stay.ratePlanName}</Badge> : null}
+        {stay.manualRate ? <Badge tone="ochre">Special price</Badge> : null}
       </div>
 
       <section style={{ display: 'grid', gap: 'var(--space-2)' }}>
@@ -315,14 +334,41 @@ export function StayPanel({
         </div>
       </Section>
 
+      {stay.nightPrices.length > 1 && new Set(stay.nightPrices.map((n) => n.amount)).size > 1 ? (
+        <Section title="Price per night">
+          <Rows>
+            {stay.nightPrices.map((n) => (
+              <Row
+                key={n.night}
+                title={dayLabel(n.night)}
+                end={<span className="num">{money(n.amount, stay.currency)}</span>}
+              />
+            ))}
+          </Rows>
+        </Section>
+      ) : null}
+
       <Section title="Guest">
-        <Rows>
-          <Row title="Phone" end={stay.guest.phone ?? 'Not given'} />
-          <Row
-            title={stay.guest.idType ? ID_TYPE_LABEL[stay.guest.idType] : 'ID document'}
-            end={stay.guest.idNumberHidden ? 'Hidden' : (stay.guest.idNumber ?? 'Not given')}
+        {stay.guest.blocked ? (
+          <Banner tone="error">
+            This guest is blocked{stay.guest.blockedReason ? `: ${stay.guest.blockedReason}` : '.'}
+          </Banner>
+        ) : null}
+        <GuestIdCard guest={stay.guest} number={`Room ${stay.roomNumber}`} />
+        {live && !offlineCopy && !me.offline && me.can('frontdesk:checkin') ? (
+          <WhoIsStaying stay={stay} onDone={after} />
+        ) : null}
+        {!offlineCopy && !me.offline && me.canSomewhere('frontdesk:guests') ? (
+          <PictureUpload
+            kind="guest-photo"
+            id={stay.guest.id}
+            token={stay.guest.photo}
+            label="portrait"
+            capture="user"
+            onChanged={() => void res.reload()}
           />
-          {stay.guest.nationality ? <Row title="Nationality" end={stay.guest.nationality} /> : null}
+        ) : null}
+        <Rows>
           {stay.notes ? <Row title="Notes" sub={stay.notes} /> : null}
           {stay.movedFrom.map((m) => (
             <Row key={m.at} title={`Moved from room ${m.roomNumber}`} sub={`${dateTimeLabel(m.at)}: ${m.reason}`} />
@@ -336,6 +382,7 @@ export function StayPanel({
           lateFee={settings.lateCheckoutFee}
           lateDue={Boolean(stay.lateCheckoutDue)}
           onClose={() => setDialog(null)}
+          accountName={stay.accountId ? stay.accountName : null}
           onDone={(r) => {
             const problem = after(r, `${stay.guestName} checked out. Room ${stay.roomNumber} needs cleaning.`);
             if (!problem) setDialog(null);
@@ -384,6 +431,133 @@ export function StayPanel({
       ) : null}
       {printing ? <Receipt stay={stay} onDone={() => setPrinting(false)} /> : null}
     </Panel>
+  );
+}
+
+/**
+ * Put the real guest on a stay: in a group, every room starts under the organiser's name
+ * until each guest arrives and shows their ID.
+ */
+function WhoIsStaying({
+  stay,
+  onDone,
+}: {
+  stay: StayDetail;
+  onDone: (r: { ok: boolean; error?: string; data?: unknown }, done: string) => string | null;
+}) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const [matches, setMatches] = useState<GuestView[]>([]);
+  const [g, setG] = useState({
+    fullName: '',
+    phone: '',
+    idType: 'national_id' as IdType,
+    idNumber: '',
+    nationality: '',
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const send = async (body: object, who: string) => {
+    setBusy(true);
+    const r = await api.post<StayDetail>(`/api/stays/${stay.id}/guest`, body);
+    setBusy(false);
+    const problem = onDone(
+      r.ok ? r : { ok: false, error: r.fields ? `${r.error} ${Object.values(r.fields).join(' ')}` : r.error },
+      `${who} is now the guest in room ${stay.roomNumber}`,
+    );
+    setError(problem);
+    if (!problem) setOpen(false);
+  };
+  if (!open)
+    return (
+      <Button size="small" onClick={() => setOpen(true)}>
+        {stay.bookingId ? 'Name the guest in this room' : 'Someone else is staying'}
+      </Button>
+    );
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gap: 'var(--space-3)',
+        padding: 'var(--space-4)',
+        border: '1px solid var(--line)',
+        borderRadius: 'var(--radius-md)',
+      }}
+    >
+      <strong>Who is staying in room {stay.roomNumber}?</strong>
+      {error ? <Banner tone="error">{error}</Banner> : null}
+      <TextField
+        label="Returning guest?"
+        placeholder="Search by name or phone"
+        value={search}
+        onChange={async (e) => {
+          setSearch(e.target.value);
+          const term = e.target.value.trim();
+          if (term.length < 2) return setMatches([]);
+          const r = await api.get<GuestView[]>(`/api/guests?q=${encodeURIComponent(term)}`);
+          if (r.ok) setMatches(r.data.slice(0, 5));
+        }}
+      />
+      {matches.length ? (
+        <Rows>
+          {matches.map((m) => (
+            <Row
+              key={m.id}
+              title={m.fullName}
+              sub={m.phone ?? undefined}
+              onClick={() => void send({ guestId: m.id }, m.fullName)}
+            />
+          ))}
+        </Rows>
+      ) : null}
+      <TextField label="Full name" value={g.fullName} onChange={(e) => setG({ ...g, fullName: e.target.value })} />
+      <Grid2>
+        <TextField
+          label="Phone (optional)"
+          type="tel"
+          value={g.phone}
+          onChange={(e) => setG({ ...g, phone: e.target.value })}
+        />
+        <TextField
+          label="Nationality (optional)"
+          value={g.nationality}
+          onChange={(e) => setG({ ...g, nationality: e.target.value })}
+        />
+      </Grid2>
+      <Grid2>
+        <SelectField
+          label="ID document"
+          value={g.idType}
+          onChange={(e) => setG({ ...g, idType: e.target.value as IdType })}
+          options={ID_TYPES.map((x) => ({ value: x, label: ID_TYPE_LABEL[x] }))}
+        />
+        <TextField label="ID number" value={g.idNumber} onChange={(e) => setG({ ...g, idNumber: e.target.value })} />
+      </Grid2>
+      <div style={{ display: 'flex', gap: 'var(--space-2)', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+        <Button onClick={() => setOpen(false)}>Back</Button>
+        <Button
+          variant="primary"
+          busy={busy}
+          disabled={g.fullName.trim().length < 2}
+          onClick={() =>
+            void send(
+              {
+                guest: {
+                  id: newId(),
+                  fullName: g.fullName.trim(),
+                  ...(g.phone.trim() ? { phone: g.phone.trim() } : {}),
+                  ...(g.nationality.trim() ? { nationality: g.nationality.trim() } : {}),
+                  ...(g.idNumber.trim() ? { idType: g.idType, idNumber: g.idNumber.trim() } : {}),
+                },
+              },
+              g.fullName.trim(),
+            )
+          }
+        >
+          Save guest
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -660,18 +834,21 @@ function CheckoutDialog({
   stay,
   lateFee,
   lateDue,
+  accountName,
   onClose,
   onDone,
 }: {
   stay: StayDetail;
   lateFee: number;
   lateDue: boolean;
+  accountName: string | null;
   onClose: () => void;
   onDone: (r: { ok: boolean; queued?: boolean; error?: string; data?: unknown }) => string | null;
 }) {
   const me = useMe();
   const [addFee, setAddFee] = useState(lateDue && lateFee > 0);
   const [allow, setAllow] = useState(false);
+  const [toAccount, setToAccount] = useState(Boolean(accountName));
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -686,7 +863,7 @@ function CheckoutDialog({
           <Button
             variant="primary"
             busy={busy}
-            disabled={owes > 0 && !(allow && reason.trim().length >= 3)}
+            disabled={owes > 0 && !(accountName && toAccount) && !(allow && reason.trim().length >= 3)}
             onClick={async () => {
               setBusy(true);
               const r = await write<StayDetail>(
@@ -696,8 +873,9 @@ function CheckoutDialog({
                 `/api/stays/${stay.id}/checkout`,
                 {
                   lateFee: addFee,
-                  allowBalance: owes > 0 && allow,
-                  ...(owes > 0 && allow ? { reason: reason.trim() } : {}),
+                  toAccount: owes > 0 && Boolean(accountName) && toAccount,
+                  allowBalance: owes > 0 && !(accountName && toAccount) && allow,
+                  ...(owes > 0 && !(accountName && toAccount) && allow ? { reason: reason.trim() } : {}),
                 },
               );
               setBusy(false);
@@ -717,7 +895,17 @@ function CheckoutDialog({
           hint={lateDue ? 'The guest is past check-out time.' : undefined}
         />
       ) : null}
-      {owes > 0 ? (
+      {owes > 0 && accountName ? (
+        <Check
+          label={`Send ${money(owes, stay.currency)} to ${accountName}`}
+          hint="The company pays it later from its account. Over its credit limit, a manager must agree."
+          checked={toAccount}
+          onChange={setToAccount}
+        />
+      ) : null}
+      {owes > 0 && accountName && toAccount ? (
+        <p>The guest leaves owing nothing; {accountName} owes the bill. The room will be marked for cleaning.</p>
+      ) : owes > 0 ? (
         <>
           <Banner tone="warn">
             The guest owes {money(owes, stay.currency)}. Take the payment first

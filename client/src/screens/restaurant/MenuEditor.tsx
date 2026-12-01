@@ -1,6 +1,7 @@
 import { menuItemBody, type MenuItemView, type MenuView } from '@gh/contracts';
 import { Plus } from '@phosphor-icons/react';
 import { useState } from 'react';
+import { PictureUpload } from '../../components/Picture';
 import { Panel } from '../../components/Panel';
 import { useToast } from '../../components/Toast';
 import {
@@ -105,7 +106,7 @@ export function MenuEditor({ menu, onChange }: { menu: MenuView | null; onChange
       {editing ? (
         <ItemPanel
           menu={menu}
-          item={editing === 'new' ? null : editing}
+          item={editing === 'new' ? null : (menu.items.find((i) => i.id === editing.id) ?? editing)}
           onClose={() => setEditing(null)}
           onSaved={onChange}
         />
@@ -232,6 +233,17 @@ function ItemPanel({
           ]}
         />
       </Grid2>
+      {item ? (
+        <PictureUpload
+          kind="menu-item"
+          id={item.id}
+          token={item.photo}
+          label="picture of this dish"
+          onChanged={(photo) =>
+            onSaved({ ...menu, items: menu.items.map((x) => (x.id === item.id ? { ...x, photo } : x)) })
+          }
+        />
+      ) : null}
       <Check
         label="Available today"
         hint="Turn off when it is sold out; it stays on the menu."

@@ -19,7 +19,10 @@ export default tseslint.config(
         {
           paths: [
             { name: 'pg', message: 'Only src/data talks to the database. Use inCompany() or asPlatform().' },
-            { name: 'drizzle-orm/node-postgres', message: 'Only src/data talks to the database. Use inCompany() or asPlatform().' },
+            {
+              name: 'drizzle-orm/node-postgres',
+              message: 'Only src/data talks to the database. Use inCompany() or asPlatform().',
+            },
           ],
         },
       ],

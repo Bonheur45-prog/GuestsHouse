@@ -2,6 +2,37 @@
 
 Every change to tenancy, permissions or money, explained. Newest first.
 
+## Stage 1: rates and seasons, groups, company accounts, pictures
+
+**Tenancy.** Six new company tables (`rate_plans`, `rate_periods`, `stay_nights`, `bookings`,
+`accounts`, `account_payments`) have `companyColumn()` and `apply_tenancy()` in
+`0003_stage1_tenancy.sql`, so the forced row-level security covers them like every other
+table. `test/db/tenancy.test.ts` seeds each one for a second company and proves it cannot be
+read or written across. Pictures are stored under `companies/<company id>/...`; a picture is
+read only when its stored key starts with the caller's company folder, and the access check
+runs before the upload body is read.
+
+**Prices.** The server alone prices a stay: room type price, replaced on the nights a season
+covers (the shortest season wins; Friday and Saturday may have their own price), then the
+rate plan adds or takes off a percentage or an amount. Each night's price is written to
+`stay_nights` when the stay is made, so later changes to prices never change a booked stay.
+A typed price still needs `frontdesk:discount`, sets `manual_rate` and is audited. Minimum
+stays come from the plan or the arrival night's season; only someone with the discount
+permission can book shorter.
+
+**Company accounts (money).** Sending a guest's bill to a company posts a payment of method
+`account` on the stay (Dr 1150 company accounts, Cr 1100 guests), so the guest's bill is
+settled and the company owes it. A CHECK makes `method = 'account'` and `account_id` come
+together. A company's payment posts Dr cash/mobile/bank, Cr 1150; cancelling it posts the
+reverse with a reason. Over the credit limit, only someone with `frontdesk:discount` can
+send the bill. The deposit rule is skipped for stays billed to a company. Group payments are
+shared out over the group's stays, each part a normal payment with its own ledger entry.
+
+**Proved by** `test/db/stage1.test.ts`: seasons and weekend prices, plan adjustments, minimum
+stays, calendar moves that keep or reprice nights, group booking, group payment and group
+check-in and check-out, company-account check-out, statement, credit limit, account payment
+and its cancellation, blocked guests, picture upload rules, and saved menu preferences.
+
 ## Deposit rule and first passwords
 
 **Deposit.** When a company turns on "Ask for a deposit before check-in", the server refuses
