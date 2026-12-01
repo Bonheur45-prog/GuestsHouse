@@ -88,6 +88,62 @@ describe('tenancy', () => {
     await api(a.token).get(`/api/messages/p:${a.propertyId}`);
     const deskShift = (await openShift(a, desk)).body;
     await api(desk).post(`/api/shifts/${deskShift.id}/close`, { countedCash: 1 });
+    // Stage 3: a repair job and its history.
+    const jobId = newId();
+    await api(a.token).post('/api/maintenance', { id: jobId, propertyId: a.propertyId, place: 'Roof', title: 'Leak' });
+    await api(a.token).patch(`/api/maintenance/${jobId}`, { note: 'Called the roofer' });
+    const priced = (
+      await api(a.token).post('/api/laundry/prices', { propertyId: a.propertyId, name: 'Shirt', price: 500 })
+    ).body;
+    await api(a.token).post('/api/laundry/tickets', {
+      id: newId(),
+      stayId,
+      lines: [{ priceId: priced.prices[0].id, quantity: 2 }],
+    });
+    const linen = (await api(a.token).post('/api/laundry/linen', { propertyId: a.propertyId, name: 'Sheet', par: 10 }))
+      .body;
+    await api(a.token).post('/api/laundry/linen/moves', {
+      id: newId(),
+      itemId: linen.linen[0].id,
+      kind: 'bought',
+      quantity: 10,
+    });
+    await api(a.token).post('/api/stock/items', {
+      propertyId: a.propertyId,
+      name: 'Rice',
+      unit: 'kg',
+      category: 'food',
+      lowLevel: 1,
+    });
+    const stock = (await api(a.token).post(`/api/stock/suppliers?propertyId=${a.propertyId}`, { name: 'Market' })).body;
+    await api(a.token).post('/api/stock/deliveries', {
+      id: newId(),
+      propertyId: a.propertyId,
+      supplierId: stock.suppliers[0].id,
+      lines: [{ itemId: stock.items[0].id, quantity: 5, cost: 5000 }],
+    });
+    await api(a.token).post('/api/lost-found', {
+      id: newId(),
+      propertyId: a.propertyId,
+      place: 'Lobby',
+      description: 'Umbrella',
+    });
+    await api(a.token).post('/api/housekeeping/assign', {
+      propertyId: a.propertyId,
+      assignments: [{ roomId: property.rooms[1]!.id, userId: a.session.user.id }],
+    });
+    await api(a.token).post(`/api/housekeeping/rooms/${property.rooms[1]!.id}`, {
+      status: 'clean',
+      cleaningId: newId(),
+    });
+    await api(a.token).post('/api/stock/use', { id: newId(), itemId: stock.items[0].id, kind: 'use', quantity: 1 });
+    await api(a.token).post('/api/stock/supplier-payments', {
+      id: newId(),
+      propertyId: a.propertyId,
+      supplierId: stock.suppliers[0].id,
+      amount: 1000,
+      method: 'bank',
+    });
     const cat = await api(a.token).post('/api/restaurant/menu/categories', { name: 'Mains' });
     await api(a.token).post('/api/restaurant/menu/items', {
       categoryId: cat.body.categories[0].id,

@@ -216,6 +216,12 @@
     text-decoration: none;
     font-size: 0.72rem;
     font-weight: 700;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
+    min-width: 0;
+    text-align: center;
   }
   .tab[aria-current='page'] {
     color: var(--brand);

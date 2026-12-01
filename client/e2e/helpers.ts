@@ -22,7 +22,12 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
 
 /** Goes to a screen through the menu, whichever menu this width shows. */
 export async function openScreen(page: Page, name: string): Promise<void> {
-  const menu = page.getByRole('button', { name: 'Open the menu' });
-  if (await menu.isVisible()) await menu.click();
-  await page.getByRole('link', { name, exact: true }).first().click();
+  const link = page.getByRole('link', { name, exact: true }).filter({ visible: true }).first();
+  if (!(await link.isVisible())) {
+    // On a phone: the side menu button, or "More" in a full bottom bar.
+    const menu = page.getByRole('button', { name: 'Open the menu' });
+    if (await menu.isVisible()) await menu.click();
+    else await page.getByRole('button', { name: 'More', exact: true }).click();
+  }
+  await page.getByRole('link', { name, exact: true }).filter({ visible: true }).first().click();
 }

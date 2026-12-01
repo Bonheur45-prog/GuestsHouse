@@ -34,6 +34,27 @@ export const PERMISSIONS = {
   housekeeping: [
     'housekeeping:view', // see which rooms need cleaning
     'housekeeping:update', // mark rooms cleaning, clean, inspected, out of order
+    'housekeeping:assign', // give rooms to housekeepers, edit checklists
+    'housekeeping:inspect', // inspect a cleaned room and pass or send it back
+    'housekeeping:lost_found', // record and return lost and found items
+  ],
+  maintenance: [
+    'maintenance:report', // report something broken, with a photo
+    'maintenance:work', // see repair jobs and update the ones given to you
+    'maintenance:manage', // set priority, give jobs to people, close or cancel jobs
+  ],
+  laundry: [
+    'laundry:take', // take a guest's laundry and charge it to the room
+    'laundry:work', // move laundry through washing, ready and returned
+    'laundry:prices', // edit the laundry price list
+    'laundry:linen', // count and move hotel linen
+  ],
+  stock: [
+    'stock:view', // see stock levels and movements
+    'stock:receive', // record deliveries from suppliers
+    'stock:use', // record stock used or moved to the kitchen or bar
+    'stock:count', // record stock counts
+    'stock:manage', // edit items, suppliers, prices and low-stock levels
   ],
   tax: [
     'tax:settings', // change VAT settings
@@ -83,6 +104,21 @@ export const PERMISSION_LABEL: Record<Permission, string> = {
   'restaurant:void': 'Cancel order lines sent to the kitchen',
   'housekeeping:view': 'See rooms to clean',
   'housekeeping:update': 'Update room cleaning status',
+  'housekeeping:assign': 'Give rooms to housekeepers, edit checklists',
+  'housekeeping:inspect': 'Inspect cleaned rooms',
+  'housekeeping:lost_found': 'Record and return lost and found items',
+  'maintenance:report': 'Report something broken',
+  'maintenance:work': 'Work on repair jobs',
+  'maintenance:manage': 'Manage repair jobs and who does them',
+  'laundry:take': 'Take guest laundry and charge it to the room',
+  'laundry:work': 'Wash and return laundry',
+  'laundry:prices': 'Edit the laundry price list',
+  'laundry:linen': 'Count and move hotel linen',
+  'stock:view': 'See stock',
+  'stock:receive': 'Record deliveries',
+  'stock:use': 'Record stock used',
+  'stock:count': 'Count stock',
+  'stock:manage': 'Edit stock items, suppliers and prices',
   'tax:settings': 'Change VAT settings',
   'tax:reports': 'See the VAT report',
   'admin:settings': 'Change company settings and modules',

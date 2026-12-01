@@ -51,6 +51,10 @@ export const settingsSchema = z.object({
   /** Whether a meal may be charged to a guest's room bill instead of paid at once. */
   chargeMealsToRoom: z.boolean().default(true),
 
+  // Laundry (only used when the Laundry module is on)
+  /** Extra for same-day laundry, as a percent of the price list. */
+  laundryExpressPercent: z.number().int().min(0).max(200).default(50),
+
   // Money
   paymentMethods: z.array(z.enum(PAYMENT_METHODS)).min(1).default(['cash', 'mtn_momo', 'airtel_money']),
   /** Whether each cashier opens and closes a cash shift and hands the cash over. */
@@ -96,6 +100,7 @@ export const PROPERTY_OVERRIDABLE = [
   'checkOutTime',
   'lateCheckoutGraceMinutes',
   'lateCheckoutFee',
+  'laundryExpressPercent',
   'breakfastIncluded',
   'mealsInRooms',
   'roomServiceFeeKind',

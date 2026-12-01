@@ -64,6 +64,11 @@ export const roomTypes = pgTable(
     nightlyRate: money('nightly_rate').notNull(),
     maxGuests: integer('max_guests').notNull().default(2),
     description: text('description'),
+    /** What a housekeeper ticks when cleaning a room of this type. */
+    checklist: text('checklist')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     photoKey: text('photo_key'),
     archivedAt: at('archived_at'),
     createdAt: createdAt(),

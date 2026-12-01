@@ -1,0 +1,213 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-6) var(--space-10);
+  max-width: 1280px;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+.head h1 {
+  font-size: var(--text-2xl);
+}
+.muted {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+.column {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--surface-sunk);
+  border-radius: var(--radius-lg);
+  min-width: 0;
+}
+.column h2 {
+  font-size: var(--text-md);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.count {
+  min-width: 24px;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+.ticket {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.express {
+  border-left: 4px solid var(--ochre);
+}
+.ticketHead {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+.room {
+  min-width: 48px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--brand);
+  color: var(--brand-contrast);
+  font-weight: 700;
+  text-align: center;
+}
+.guest {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.guest strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.guest span {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+.lines {
+  margin: 0;
+  padding-left: var(--space-4);
+  font-size: var(--text-sm);
+}
+.ticketFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.btns {
+  display: flex;
+  gap: var(--space-1);
+}
+.picker {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.picker li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  border-bottom: 1px solid var(--line);
+}
+.pickName {
+  display: grid;
+}
+.pickName span {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.stepper span {
+  min-width: 28px;
+  text-align: center;
+  font-weight: 700;
+  font-size: var(--text-lg);
+}
+.stepper button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.stepper button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.linen {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: var(--space-3);
+}
+.linenCard {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+}
+.linenCard:hover {
+  border-color: var(--brand);
+}
+.linenHead {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--brand);
+}
+.linenHead strong {
+  flex: 1;
+  color: var(--text);
+}
+.linenNums {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.linenNums strong {
+  display: block;
+  font-size: var(--text-xl);
+  color: var(--ink);
+}
+.addPrice {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: end;
+}
+@media (max-width: 900px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .page {
+    padding: var(--space-4) var(--space-4) var(--space-8);
+  }
+  .addPrice {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -561,7 +561,15 @@ export interface RatesView {
 
 export type AlertTone = 'danger' | 'warn' | 'info';
 export type AlertKind =
-  'cash_difference' | 'voids' | 'out_of_order' | 'leaving_unpaid' | 'account_overdue' | 'day_not_closed' | 'no_shift';
+  | 'cash_difference'
+  | 'voids'
+  | 'out_of_order'
+  | 'leaving_unpaid'
+  | 'account_overdue'
+  | 'day_not_closed'
+  | 'no_shift'
+  | 'urgent_repairs'
+  | 'low_stock';
 
 /** Something the owner or a manager should look at. Built fresh on every read. */
 export interface TodayAlert {
@@ -618,12 +626,25 @@ export interface TodayView {
     mayOpenShift: boolean;
     kitchenWaiting: number | null;
     openOrders: number | null;
+    /** Repair jobs given to this person and not yet fixed. */
+    myJobs: number | null;
+    /** Rooms given to this person to clean today and not clean yet. */
+    myRooms: number | null;
   };
 }
 
 /* ---------- Stage 2: inbox and staff messages ---------- */
 
-export const NOTIFICATION_KINDS = ['cash_difference', 'void', 'out_of_order', 'left_owing'] as const;
+export const NOTIFICATION_KINDS = [
+  'cash_difference',
+  'void',
+  'out_of_order',
+  'left_owing',
+  'maintenance',
+  'laundry',
+  'low_stock',
+  'inspection',
+] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 export interface NotificationView {
@@ -667,4 +688,187 @@ export interface ThreadDetail {
   name: string;
   isGroup: boolean;
   messages: MessageView[];
+}
+
+/* ---------- Stage 3: maintenance ---------- */
+
+export interface JobEventView {
+  id: string;
+  userName: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface JobView {
+  id: string;
+  propertyId: string;
+  roomId: string | null;
+  roomNumber: string | null;
+  place: string | null;
+  title: string;
+  details: string | null;
+  priority: import('./domain').JobPriority;
+  status: import('./domain').JobStatus;
+  holdsRoom: boolean;
+  assigneeId: string | null;
+  assigneeName: string | null;
+  reportedByName: string;
+  photo: string | null;
+  createdAt: string;
+  endedAt: string | null;
+  events: JobEventView[];
+}
+
+export interface JobsView {
+  jobs: JobView[];
+  /** People who may be given jobs at this property. */
+  workers: { id: string; name: string }[];
+}
+
+/* ---------- Stage 3: laundry ---------- */
+
+export interface LaundryPriceView {
+  id: string;
+  name: string;
+  price: number;
+  archived: boolean;
+}
+
+export interface LaundryTicketView {
+  id: string;
+  number: string;
+  propertyId: string;
+  stayId: string;
+  guestName: string;
+  roomNumber: string;
+  status: import('./domain').LaundryStatus;
+  express: boolean;
+  lines: { name: string; quantity: number; unitPrice: number; amount: number }[];
+  total: number;
+  currency: string;
+  notes: string | null;
+  createdByName: string;
+  createdAt: string;
+  returnedAt: string | null;
+}
+
+export interface LinenItemView {
+  id: string;
+  name: string;
+  /** How many the property should own. */
+  par: number;
+  onShelf: number;
+  atLaundry: number;
+  /** On the shelf plus at the laundry. */
+  owned: number;
+  lastCountAt: string | null;
+}
+
+export interface LaundryView {
+  tickets: LaundryTicketView[];
+  prices: LaundryPriceView[];
+  linen: LinenItemView[] | null;
+  expressPercent: number;
+}
+
+/* ---------- Stage 3: stock ---------- */
+
+export interface StockItemView {
+  id: string;
+  name: string;
+  unit: string;
+  category: import('./domain').StockCategory;
+  quantity: number;
+  lowLevel: number;
+  low: boolean;
+  averageCost: number;
+  /** Quantity times average cost. */
+  value: number;
+  archived: boolean;
+}
+
+export interface SupplierView {
+  id: string;
+  name: string;
+  phone: string | null;
+  /** Deliveries not yet paid. */
+  owed: number;
+}
+
+export interface StockMoveView {
+  id: string;
+  itemName: string;
+  unit: string;
+  kind: import('./domain').StockMoveKind;
+  quantity: number;
+  value: number;
+  note: string | null;
+  supplierName: string | null;
+  byName: string;
+  createdAt: string;
+}
+
+export interface StockView {
+  items: StockItemView[];
+  suppliers: SupplierView[];
+  moves: StockMoveView[];
+  /** This month, at average cost. */
+  month: { received: number; used: number; lost: number };
+  totalValue: number;
+}
+
+/* ---------- Stage 3: housekeeping and lost and found ---------- */
+
+export interface CleaningView {
+  id: string;
+  byName: string;
+  at: string;
+  checked: string[];
+  linenChanged: boolean;
+  /** null: not inspected yet. */
+  passed: boolean | null;
+  inspectedByName: string | null;
+  inspectionNote: string | null;
+}
+
+export interface HousekeepingRoomView {
+  roomId: string;
+  number: string;
+  buildingName: string;
+  roomTypeId: string;
+  status: import('./domain').RoomStatus;
+  occupied: boolean;
+  departingToday: boolean;
+  assigneeId: string | null;
+  assigneeName: string | null;
+  checklist: string[];
+  lastCleaning: CleaningView | null;
+  lastChange: { at: string; byName: string | null; note: string | null } | null;
+}
+
+export interface HousekeepingView {
+  day: string;
+  rooms: HousekeepingRoomView[];
+  /** People who clean, for giving out rooms (only for those who may). */
+  housekeepers: { id: string; name: string }[] | null;
+  roomTypes: { id: string; name: string; checklist: string[] }[];
+}
+
+export type LostStatus = 'kept' | 'returned' | 'disposed';
+
+export interface LostItemView {
+  id: string;
+  description: string;
+  roomNumber: string | null;
+  place: string | null;
+  status: LostStatus;
+  foundByName: string;
+  foundAt: string;
+  photo: string | null;
+  handedTo: string | null;
+  handledByName: string | null;
+  handledAt: string | null;
+  note: string | null;
+  /** The guest who last stayed in the room before it was found, to help find the owner. */
+  lastGuest: string | null;
 }

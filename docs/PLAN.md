@@ -27,8 +27,8 @@ Tick an item only when it is built, tested and pushed.
 ## Stage 2 — A space for every role
 
 - [x] Owner overview across properties: money today, week, month; occupancy; arrivals; alerts (cash differences, unpaid guests, voids, out-of-order rooms); trends
-- [ ] Manager, receptionist, accountant, housekeeper, laundry, waiter, kitchen, maintenance home screens ("My day")
-  - Done: one Today screen for everyone, built from each person's permissions (shift, kitchen, orders, rooms to clean, arrivals, departures, money). Laundry and maintenance join when their modules arrive in Stage 3.
+- [x] Manager, receptionist, accountant, housekeeper, laundry, waiter, kitchen, maintenance home screens ("My day")
+  - Done: one Today screen for everyone, built from each person's permissions (shift, kitchen, orders, rooms to clean, arrivals, departures, money). Stage 3 added rooms given to me, repairs given to me, urgent repairs and low stock.
 - [x] Notifications inbox (in app), events for arrivals, cash differences, voids, low stock, maintenance
   - Done: cash differences, cancellations, rooms out of order, guests leaving owing. Arrivals are on Today. Low stock and maintenance notices come with those modules in Stage 3.
 - [x] Staff messaging (property group and direct)
@@ -36,11 +36,11 @@ Tick an item only when it is built, tested and pushed.
 
 ## Stage 3 — Departments
 
-- [ ] Laundry module: guest laundry tickets (items, received, washing, ready, returned), price list, charge to room; hotel linen tracking
-- [ ] Housekeeping: assignments per housekeeper, checklists per room type, inspection, linen change
-- [ ] Maintenance: requests with photos, priority, assignee, rooms out of order until fixed
-- [ ] Stock for kitchen and bar: items, suppliers, receiving, usage, counts, low-stock alerts, cost of sales
-- [ ] Lost and found
+- [x] Laundry module: guest laundry tickets (items, received, washing, ready, returned), price list, charge to room; hotel linen tracking
+- [x] Housekeeping: assignments per housekeeper, checklists per room type, inspection, linen change
+- [x] Maintenance: requests with photos, priority, assignee, rooms out of order until fixed
+- [x] Stock for kitchen and bar: items, suppliers, receiving, usage, counts, low-stock alerts, cost of sales
+- [x] Lost and found
 
 ## Stage 4 — Finance and reports
 
