@@ -52,6 +52,12 @@ export const ERROR = {
   },
   link_invalid: { status: 400, message: 'This link does not work any more. Ask for a new one.' },
   email_not_sent: { status: 502, message: 'The email could not be sent. Try again later.' },
+  subscription_ended: {
+    status: 402,
+    message: 'Your subscription has ended, so nothing can be changed. The owner can pay in Settings, Plan and billing.',
+  },
+  plan_limit: { status: 403, message: 'Your plan does not allow more. The owner can change the plan in Settings.' },
+  support_read_only: { status: 403, message: 'Support access can look, but not change anything.' },
   pin_wrong: { status: 401, message: 'That PIN is not right.' },
   pin_locked: { status: 429, message: 'Too many wrong PINs. Wait 15 minutes, or log in with your email and password.' },
   device_unknown: {

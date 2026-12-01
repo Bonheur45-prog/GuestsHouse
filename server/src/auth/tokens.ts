@@ -17,18 +17,27 @@ export interface AccessClaims {
   companyId: string | null;
   sessionId: string;
   isPlatformAdmin: boolean;
+  /** A platform admin looking at a company, read-only, with the owner's leave. */
+  support?: boolean;
+  /** When the token ends (seconds since 1970), as read from it. */
+  expiresAt?: number;
 }
 
 function key(): Uint8Array {
   return new TextEncoder().encode(env().JWT_SECRET);
 }
 
-export async function signAccessToken(claims: AccessClaims): Promise<string> {
-  return new SignJWT({ cid: claims.companyId, sid: claims.sessionId, pa: claims.isPlatformAdmin })
+export async function signAccessToken(claims: AccessClaims, minutes = ACCESS_TOKEN_MINUTES): Promise<string> {
+  return new SignJWT({
+    cid: claims.companyId,
+    sid: claims.sessionId,
+    pa: claims.isPlatformAdmin,
+    ...(claims.support ? { sup: true } : {}),
+  })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(claims.userId)
     .setIssuedAt()
-    .setExpirationTime(`${ACCESS_TOKEN_MINUTES}m`)
+    .setExpirationTime(`${Math.max(1, Math.floor(minutes))}m`)
     .setAudience('guestshouse')
     .sign(key());
 }
@@ -42,6 +51,8 @@ export async function verifyAccessToken(token: string): Promise<AccessClaims | n
       companyId: typeof payload.cid === 'string' ? payload.cid : null,
       sessionId: payload.sid,
       isPlatformAdmin: payload.pa === true,
+      ...(payload.sup === true ? { support: true } : {}),
+      ...(typeof payload.exp === 'number' ? { expiresAt: payload.exp } : {}),
     };
   } catch {
     return null;

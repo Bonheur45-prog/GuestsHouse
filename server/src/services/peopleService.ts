@@ -1,4 +1,5 @@
 import { ALL_PERMISSIONS, newId, OWNER_ROLE_KEY, type Permission, type PersonView, type RoleView } from '@gh/contracts';
+import { readSettings } from '@gh/contracts';
 import type { personBody, personPatchBody, roleBody, rolePatchBody } from '@gh/contracts';
 import type { z } from 'zod';
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
@@ -322,5 +323,6 @@ export async function invitationFor(tx: Tx, actor: Actor, userId: string) {
     companyId: actor.companyId,
     companyName: c?.name ?? '',
     inviterName: actor.userName,
+    brandColor: readSettings(actor.company.settings).brandColor,
   };
 }

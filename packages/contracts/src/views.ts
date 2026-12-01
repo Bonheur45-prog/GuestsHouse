@@ -58,8 +58,13 @@ export interface SessionView {
     settings: Settings;
     planModules: Module[];
     disabledModules: Module[];
+    billing: import('./billing').BillingStatus;
+    /** The logo's picture token (read from /api/files/logo/<company id>); null: none. */
+    logo: string | null;
   } | null;
   access: AccessView | null;
+  /** GuestsHouse support looking at this company, read-only, until then. */
+  support?: { until: string } | null;
   properties: { id: string; name: string; settings: PropertySettings }[];
   /** The server's clock, so a device can see if its own clock is wrong. */
   serverTime: string;
@@ -434,6 +439,17 @@ export interface PlatformCompanyView {
   rooms: number;
   people: number;
   lastActivityAt: string | null;
+  planId: string | null;
+  planName: string | null;
+  cycle: import('./billing').BillingCycle;
+  paidUntil: string | null;
+  billing: import('./billing').BillingStatus;
+  /** Invoices still to pay. */
+  owed: number;
+  /** Stays made in the last 30 days: is the company really using it? */
+  staysLast30: number;
+  /** Support access the owner allowed, until when (null: none now). */
+  supportUntil: string | null;
 }
 
 export interface RatePlanView {

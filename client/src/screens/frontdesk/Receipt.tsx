@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { dateTimeLabel, dayLabel, money } from '../../lib/format';
 import { useMe } from '../../lib/session';
+import { Picture } from '../../components/Picture';
 
 /** The guest's bill as a printable page (or "Save as PDF" from the print window). */
 export function Receipt({ stay, onDone }: { stay: StayDetail; onDone: () => void }) {
@@ -21,7 +22,18 @@ export function Receipt({ stay, onDone }: { stay: StayDetail; onDone: () => void
   return createPortal(
     <div className="print-only" style={{ fontFamily: 'var(--font-body)', color: 'black', padding: 24, maxWidth: 640 }}>
       <style>{`@media screen { .print-only { display: none } } @media print { body > *:not(.print-only) { display: none !important } .print-only { display: block } }`}</style>
-      <h1 style={{ fontSize: 22 }}>{me.view.company?.name}</h1>
+      {me.view.company?.logo ? (
+        <Picture
+          kind="logo"
+          id={me.view.company.id}
+          token={me.view.company.logo}
+          alt=""
+          style={{ width: 'auto', height: 56, objectFit: 'contain', marginBottom: 8 }}
+        />
+      ) : null}
+      <h1 style={{ fontSize: 22, color: me.view.company?.settings.brandColor ? 'var(--brand)' : undefined }}>
+        {me.view.company?.name}
+      </h1>
       <p>{me.property?.name}</p>
       {settings.receiptHeader ? <p style={{ whiteSpace: 'pre-line' }}>{settings.receiptHeader}</p> : null}
       {settings.taxNumber && me.view.access?.modules.includes('tax') ? <p>TIN {settings.taxNumber}</p> : null}

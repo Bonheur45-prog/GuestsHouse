@@ -8,7 +8,7 @@ import { hashToken, newRefreshToken } from '../auth/tokens';
 import { endAllSessions } from '../auth/authService';
 import { fail } from '../lib/errors';
 import { mailer, type Mail, type SendResult } from './mailer';
-import { invitation, passwordReset } from './messages';
+import { branded, invitation, passwordReset } from './messages';
 
 export const INVITE_DAYS = 7;
 export const RESET_MINUTES = 60;
@@ -73,15 +73,19 @@ export async function sendInvitation(p: {
   companyId: string;
   companyName: string;
   inviterName: string;
+  brandColor?: string | null;
 }): Promise<SendResult> {
   const token = await makeToken(p.userId, 'invite', INVITE_DAYS * 86_400_000);
-  const m = invitation({
-    name: p.name,
-    companyName: p.companyName,
-    inviterName: p.inviterName,
-    link: link('/welcome', token),
-    days: INVITE_DAYS,
-  });
+  const m = branded(
+    invitation({
+      name: p.name,
+      companyName: p.companyName,
+      inviterName: p.inviterName,
+      link: link('/welcome', token),
+      days: INVITE_DAYS,
+    }),
+    p.brandColor,
+  );
   return sendAndLog(p.companyId, 'invitation', { to: p.email, toName: p.name, ...m });
 }
 

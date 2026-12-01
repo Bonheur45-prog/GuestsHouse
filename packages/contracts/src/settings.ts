@@ -70,6 +70,13 @@ export const settingsSchema = z.object({
   /** Email a booking confirmation when a reservation is made. */
   guestEmails: z.boolean().default(true),
 
+  // Branding: the company's own colour in the app, on bills and in emails (null: GuestsHouse's)
+  brandColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'A colour like #0b3a8f')
+    .nullable()
+    .default(null),
+
   // Receipts
   receiptHeader: z.string().max(300).default(''),
   receiptFooter: z.string().max(300).default('Thank you for staying with us.'),
@@ -170,4 +177,44 @@ export const userPreferencesPatchSchema = z.strictObject({
 export function readPreferences(stored: unknown): UserPreferences {
   const parsed = userPreferencesSchema.safeParse(stored ?? {});
   return parsed.success ? parsed.data : userPreferencesSchema.parse({});
+}
+
+/** The four brand tokens worked out from one colour, readable whatever colour is chosen. */
+export interface BrandPalette {
+  brand: string;
+  strong: string;
+  soft: string;
+  contrast: string;
+}
+
+const channel = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+const toHex = (rgb: number[]) =>
+  `#${rgb
+    .map((v) =>
+      Math.round(Math.max(0, Math.min(255, v)))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+const lum = (rgb: number[]) => {
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+
+/**
+ * A colour too light for white text (a pale yellow) is darkened until white text on it reads
+ * at 4.5:1, so buttons stay legible whatever the owner picks.
+ */
+export function brandPalette(hex: string): BrandPalette {
+  let rgb = [0, 1, 2].map((i) => channel(hex, i));
+  for (let i = 0; i < 20 && 1.05 / (lum(rgb) + 0.05) < 4.5; i += 1) rgb = rgb.map((v) => v * 0.9);
+  return {
+    brand: toHex(rgb),
+    strong: toHex(rgb.map((v) => v * 0.75)),
+    soft: toHex(rgb.map((v) => v + (255 - v) * 0.9)),
+    contrast: '#ffffff',
+  };
 }

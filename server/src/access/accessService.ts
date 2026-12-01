@@ -1,5 +1,14 @@
-import { activeModules, ALL_PERMISSIONS, buildAccess, isModule, OWNER_ROLE_KEY, type Module } from '@gh/contracts';
-import { and, eq } from 'drizzle-orm';
+import {
+  activeModules,
+  ALL_PERMISSIONS,
+  billingStatus,
+  buildAccess,
+  isModule,
+  OWNER_ROLE_KEY,
+  zonedNow,
+  type Module,
+} from '@gh/contracts';
+import { and, eq, gt, isNull } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 import { fail } from '../lib/errors';
 import type { Actor } from '../services/actor';
@@ -49,5 +58,61 @@ export async function loadActor(tx: Tx, userId: string, companyId: string): Prom
       planModules,
       disabledModules,
     },
+    billing: billingStatus({
+      status: company.status,
+      trialEndsOn: company.trialEndsAt ? zonedNow(company.timezone, company.trialEndsAt).day : null,
+      paidUntil: company.paidUntil,
+      today: zonedNow(company.timezone).day,
+    }),
+  };
+}
+
+/** Every permission except seeing guests' ID numbers: support never needs them (build rule 13). */
+const SUPPORT_PERMISSIONS = ALL_PERMISSIONS.filter((p) => p !== 'frontdesk:guest_id');
+
+/**
+ * A platform admin looking at a company, read-only. Only while the owner's support access is
+ * open; every write is refused before it reaches a service (see requirePermission.ts).
+ */
+export async function loadSupportActor(tx: Tx, adminId: string, companyId: string): Promise<Actor> {
+  const [grant] = await tx
+    .select({ id: t.supportGrants.id })
+    .from(t.supportGrants)
+    .where(
+      and(
+        eq(t.supportGrants.companyId, companyId),
+        isNull(t.supportGrants.endedAt),
+        gt(t.supportGrants.endsAt, new Date()),
+      ),
+    );
+  if (!grant) fail('not_logged_in');
+  const [company] = await tx.select().from(t.companies).where(eq(t.companies.id, companyId));
+  if (!company) fail('not_logged_in');
+  const planModules = company.planModules.filter(isModule) as Module[];
+  const disabledModules = company.disabledModules.filter(isModule) as Module[];
+  return {
+    userId: adminId,
+    userName: 'GuestsHouse support',
+    companyId,
+    access: buildAccess(
+      activeModules(planModules, disabledModules),
+      [{ permissions: SUPPORT_PERMISSIONS, propertyId: null }],
+      false,
+    ),
+    company: {
+      name: company.name,
+      timezone: company.timezone,
+      currency: company.currency,
+      settings: company.settings,
+      planModules,
+      disabledModules,
+    },
+    billing: billingStatus({
+      status: company.status,
+      trialEndsOn: company.trialEndsAt ? zonedNow(company.timezone, company.trialEndsAt).day : null,
+      paidUntil: company.paidUntil,
+      today: zonedNow(company.timezone).day,
+    }),
+    support: true,
   };
 }

@@ -1,4 +1,4 @@
-import { canSomewhere, readPreferences, type InboxView, type Permission } from '@gh/contracts';
+import { brandPalette, canSomewhere, readPreferences, type InboxView, type Permission } from '@gh/contracts';
 import {
   Bed,
   Bell,
@@ -25,6 +25,7 @@ import { InboxPanel } from './InboxPanel';
 import { MyAccountPanel } from './MyAccountPanel';
 import { OutboxPanel } from './OutboxPanel';
 import { Picture } from './Picture';
+import { TopNotices } from './TopNotices';
 import { Dialog } from './Panel';
 import { Button } from './ui';
 import s from './AppShell.module.css';
@@ -80,6 +81,37 @@ export function Mark({ className }: { className?: string }) {
   return <img className={className} src="/brand/mark.svg" alt="" width={36} height={36} />;
 }
 
+/** The company's own logo when it has one, else the GuestsHouse mark. */
+function CompanyMark({ className }: { className?: string }) {
+  const me = useMe();
+  const company = me.view.company;
+  if (!company?.logo) return <Mark className={className} />;
+  return (
+    <Picture
+      kind="logo"
+      id={company.id}
+      token={company.logo}
+      alt=""
+      className={className}
+      style={{ objectFit: 'contain', background: 'var(--surface)' }}
+      fallback={<Mark className={className} />}
+    />
+  );
+}
+
+const BRAND_VARS = ['--brand', '--brand-strong', '--brand-soft', '--brand-contrast'] as const;
+
+/** Puts the company's own colour on every brand token while it is logged in. */
+function useBrandColor(hex: string | null | undefined) {
+  useEffect(() => {
+    if (!hex) return;
+    const p = brandPalette(hex);
+    const root = document.documentElement.style;
+    [p.brand, p.strong, p.soft, p.contrast].forEach((v, i) => root.setProperty(BRAND_VARS[i]!, v));
+    return () => BRAND_VARS.forEach((v) => root.removeProperty(v));
+  }, [hex]);
+}
+
 function SyncButton({ onOpen, dark }: { onOpen: () => void; dark?: boolean }) {
   const me = useMe();
   const attention = me.outbox.filter((i) => i.status === 'attention').length;
@@ -107,6 +139,7 @@ function SyncButton({ onOpen, dark }: { onOpen: () => void; dark?: boolean }) {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const me = useMe();
+  useBrandColor(me.view.company?.settings.brandColor);
   const [outboxOpen, setOutboxOpen] = useState(false);
   const [leaving, setLeaving] = useState<number | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -173,7 +206,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       ) : null}
       <aside className={`${s.rail} ${drawer ? s.railOpen : ''}`} aria-label="Menu">
         <div className={s.brand}>
-          <Mark className={s.brandMark} />
+          <CompanyMark className={s.brandMark} />
           <div className={s.brandText}>
             <span className={s.brandName}>{me.view.company?.name ?? 'GuestsHouse'}</span>
             <span className={s.brandSub}>
@@ -221,7 +254,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               Open the menu
             </Button>
           ) : (
-            <Mark className={s.brandMark} />
+            <CompanyMark className={s.brandMark} />
           )}
           {propertyPicker ?? (
             <span className={s.brandName} style={{ flex: 1 }}>
@@ -234,6 +267,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Avatar />
           </button>
         </header>
+        <TopNotices />
         {me.offline ? (
           <div className={s.offlineBar} role="status">
             No connection. Check-ins, bills, payments and orders are saved on this device and sent when the connection

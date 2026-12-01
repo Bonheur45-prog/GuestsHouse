@@ -6,7 +6,7 @@ import type { Actor } from '../services/actor';
 import { settingsAt } from '../services/context';
 import { stayDetail } from '../services/stayService';
 import type { Mail } from './mailer';
-import { bookingConfirmation, receipt } from './messages';
+import { bookingConfirmation, branded, receipt } from './messages';
 
 export type StayMailKind = 'receipt' | 'confirmation';
 export const STAY_MAIL_LOG_KIND: Record<StayMailKind, string> = {
@@ -55,7 +55,7 @@ export async function stayMail(
       phone: property?.phone ?? null,
       reference: stay.id.slice(-6).toUpperCase(),
     });
-    return { mail: { to: address!, ...m }, companyId: actor.companyId };
+    return { mail: { to: address!, ...branded(m, settings.brandColor) }, companyId: actor.companyId };
   }
 
   const charges = folio.charges.filter((c) => !c.voidedAt);
@@ -75,7 +75,7 @@ export async function stayMail(
     currency: stay.currency,
     taxNumber: actor.access.modules.includes('tax') && settings.taxNumber ? settings.taxNumber : null,
   });
-  return { mail: { to: address!, ...m }, companyId: actor.companyId };
+  return { mail: { to: address!, ...branded(m, settings.brandColor) }, companyId: actor.companyId };
 }
 
 /** Whether a booking confirmation for this stay was already sent (repeated creates send once). */

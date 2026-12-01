@@ -1,3 +1,4 @@
+import { assertPlanRoom } from './billingService';
 import { can, newId, ROOM_HOLDING_STAY_STATUSES, type PropertyView, type z } from '@gh/contracts';
 import type {
   buildingBody,
@@ -86,6 +87,7 @@ async function one(tx: Tx, actor: Actor, propertyId: string): Promise<PropertyVi
 export async function createProperty(tx: Tx, actor: Actor, body: z.infer<typeof propertyBody>): Promise<PropertyView> {
   // A new property is a company-wide decision.
   assertCan(actor, 'admin:properties');
+  await assertPlanRoom(tx, actor, 'properties', 1);
   const id = body.id ?? newId();
   await tx.insert(t.properties).values({
     id,
@@ -319,6 +321,7 @@ export async function createRooms(tx: Tx, actor: Actor, body: z.infer<typeof roo
   assertCan(actor, 'admin:properties', b.propertyId);
   const [rt] = await tx.select().from(t.roomTypes).where(eq(t.roomTypes.id, body.roomTypeId));
   if (!rt || rt.propertyId !== b.propertyId) fail('bad_request', { roomTypeId: 'Choose a room type of this property' });
+  await assertPlanRoom(tx, actor, 'rooms', body.number ? 1 : (body.to ?? 0) - (body.from ?? 0) + 1);
   if (body.wingId) {
     const [w] = await tx.select().from(t.wings).where(eq(t.wings.id, body.wingId));
     if (!w || w.buildingId !== b.id) fail('bad_request', { wingId: 'Choose a wing of this building' });

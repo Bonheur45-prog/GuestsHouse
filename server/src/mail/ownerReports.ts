@@ -1,4 +1,4 @@
-import { addDays, propertiesWith, readPreferences, zonedNow } from '@gh/contracts';
+import { addDays, propertiesWith, readPreferences, readSettings, zonedNow } from '@gh/contracts';
 import { and, eq, ne } from 'drizzle-orm';
 import { loadActor } from '../access/accessService';
 import { env } from '../config/env';
@@ -9,7 +9,7 @@ import { periodReport } from '../services/moneyService';
 import { visiblePropertyIds } from '../services/propertyService';
 import { buildReport } from '../services/reportService';
 import { sendAndLog } from './flows';
-import { ownerReport } from './messages';
+import { branded, ownerReport } from './messages';
 
 export const OWNER_REPORT_KIND = 'owner_report';
 /** Reports go out from this hour of the company's own morning. */
@@ -109,7 +109,7 @@ export async function sendOwnerReports(now: Date = new Date()): Promise<number> 
         const r = await sendAndLog(
           company.id,
           OWNER_REPORT_KIND,
-          { to: person.email, ...m },
+          { to: person.email, ...branded(m, readSettings(actor.company.settings).brandColor) },
           { userId: person.id, day: local.day },
         );
         if (r.ok) sent += 1;

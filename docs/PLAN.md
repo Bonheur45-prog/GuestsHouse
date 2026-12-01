@@ -56,10 +56,11 @@ Tick an item only when it is built, tested and pushed.
 
 ## Stage 5 — Platform admin and billing
 
-- [ ] Plans and prices, subscriptions, invoices per company, trial end and grace period
-- [ ] Usage per company, read-only support access, platform audit log, announcements
-- [ ] Company branding (logo, colour) on the app, bills and emails
+- [x] Plans and prices, subscriptions, invoices per company, trial end and grace period
+- [x] Usage per company, read-only support access, platform audit log, announcements
+- [x] Company branding (logo, colour) on the app, bills and emails
 - [ ] Payment collection through Flutterwave or Paystack (adapter; manual payment recording until then)
+  - Done: manual payment recording on every invoice. TODO: the online provider, once an account is open.
 
 ## Stage 6 — Ready for the booking platform
 

@@ -2,6 +2,46 @@
 
 Every change to tenancy, permissions or money, explained. Newest first.
 
+## Stage 5: plans and billing, support access, branding
+
+**Tenancy.** New company tables `platform_invoices`, `platform_payments` and
+`support_grants` get `apply_tenancy()` in `0023`, so a company reads only its own invoices.
+`plans` and `announcements` may be read by everyone and changed only in the platform scope;
+`platform_settings` and `platform_audit` are platform only. Payments and the platform log are
+append-only in the database. The company logo is a picture in the company's own folder, found
+through the company's own row, so another company's logo is "not found" (tested).
+
+**Permissions.** New permission `admin:billing` (the owner holds it, like every permission).
+The platform routes all start with `requirePlatformAdmin()`, which refuses any token that
+carries a company. **Support access** is the one way GuestsHouse sees inside a company: the
+owner opens it for 1 to 72 hours (`admin:settings`); while it is open, a platform admin gets a
+token for that company marked "support", which lasts at most an hour and never past the
+owner's end. The support actor holds every permission except `frontdesk:guest_id`, and every
+request that is not a read is refused before any service runs (`support_read_only`),
+including the admin's own account routes. Each look goes into the company's audit log with
+the admin's name and into the platform log. The owner can end it at once; the token stops
+working on its next request. Tests: `support.test.ts`.
+
+**Money.** The platform's money is never in a company's books. Invoices are whole numbers,
+numbered GH-year-sequence, never deleted: an open invoice with no payment can be cancelled
+with a reason. Payments are recorded by hand, cannot exceed what is left, and are never
+changed. Paying a subscription invoice in full moves the company's "paid until" day to the
+end of that period. Next period's invoice is issued by itself a week before the paid period
+(or trial) ends, once per period. Where a company stands is decided in one function
+(`billingStatus` in the contracts): trial, paid, payment due for 14 days, then read-only.
+**Read-only** means every request that is not a read is refused with "subscription_ended",
+except the billing page; people can still log in and see everything. A plan's room and
+property limits are checked when rooms or properties are added. Tests: `billing.test.ts`.
+
+**Also fixed.** The platform's company list read a column (`audit_log.at`) that does not
+exist, so it failed as soon as a company had activity; it now reads `created_at`. The test
+that found it is in `billing.test.ts`.
+
+**Known limits.** The billing and report timers run inside the API process; with two API
+servers at once an automatic invoice could be issued twice (the check runs per period, but
+not under a lock). TODO: move both to one scheduled job when there is more than one server.
+Online payment (Flutterwave or Paystack) is not connected yet.
+
 ## Stage 4: reports, email, purchase orders
 
 **Tenancy.** A hole found while building the reports and closed: a foreign key check does

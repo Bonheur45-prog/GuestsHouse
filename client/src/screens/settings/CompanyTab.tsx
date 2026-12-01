@@ -1,4 +1,5 @@
 import { DevicesSection } from './DevicesSection';
+import { BrandSection, SupportSection } from './BrandSupport';
 import { PAYMENT_METHOD_LABEL, PAYMENT_METHODS, type PaymentMethod, type Settings } from '@gh/contracts';
 import { useEffect, useState } from 'react';
 import { useToast } from '../../components/Toast';
@@ -89,6 +90,8 @@ export function CompanyTab() {
           Money in {res.data.currency}, times in {res.data.timezone.replace('_', ' ')}.
         </p>
       </Section>
+
+      <BrandSection color={form.brandColor} onColor={(c) => set('brandColor', c)} />
 
       <Section title="Stays">
         <Grid2>
@@ -336,6 +339,7 @@ export function CompanyTab() {
         </div>
       ) : null}
       {me.can('admin:settings', false) && !me.offline ? <DevicesSection /> : null}
+      {me.can('admin:settings', false) && !me.view.support ? <SupportSection /> : null}
     </div>
   );
 }

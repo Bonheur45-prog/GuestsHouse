@@ -159,6 +159,46 @@
 .sync_offline .syncDot {
   background: var(--text-faint);
 }
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-5);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  background: var(--brand-soft);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+.notice[data-tone='warn'] {
+  background: var(--ochre-soft);
+  color: var(--ochre-strong);
+}
+.notice[data-tone='bad'] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.notice[data-tone='support'] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.noticeAction {
+  flex: none;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
 .offlineBar {
   background: var(--ochre-soft);
   color: var(--ochre-strong);

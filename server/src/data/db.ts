@@ -37,6 +37,10 @@ export const PLATFORM_REASON = {
   cli: 'cli',
   /** Single-use email links (invitation, forgotten password) and the scheduled owner reports. */
   email: 'email',
+  /** Billing: invoices issued on time, and how to pay shown to a company's owner. */
+  billing: 'billing',
+  /** Read-only support access that a company's owner allowed. */
+  support: 'support',
 } as const;
 export type PlatformReason = (typeof PLATFORM_REASON)[keyof typeof PLATFORM_REASON];
 
