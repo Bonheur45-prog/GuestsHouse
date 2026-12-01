@@ -221,8 +221,14 @@ function PersonPanel({
       const added = await api.post<{ people: PersonView[]; emailError?: string }>('/api/people', parsed.data);
       if (added.ok) {
         setBusy(false);
-        if (added.data.emailError) toast(`${form.name} added, but the invitation was not sent: ${added.data.emailError}`, 'error');
-        else toast(byEmail ? `${form.name} added. An email asks them to choose a password.` : `${form.name} added. Give them their email and first password.`);
+        if (added.data.emailError)
+          toast(`${form.name} added, but the invitation was not sent: ${added.data.emailError}`, 'error');
+        else
+          toast(
+            byEmail
+              ? `${form.name} added. An email asks them to choose a password.`
+              : `${form.name} added. Give them their email and first password.`,
+          );
         return onSaved(added.data.people);
       }
       r = added;
@@ -249,7 +255,9 @@ function PersonPanel({
     <Panel
       title={person ? person.name : 'Add a person'}
       subtitle={
-        person ? person.email : 'They log in with this email. They choose their password from an invitation email, or you set a first one.'
+        person
+          ? person.email
+          : 'They log in with this email. They choose their password from an invitation email, or you set a first one.'
       }
       onClose={onClose}
       footer={

@@ -44,7 +44,10 @@ export async function stayMail(
       arrival: stay.arrival,
       departure: stay.departure,
       nights,
-      total: Math.max(folio.expectedRoomTotal, stay.nightPrices.reduce((s, n) => s + n.amount, 0)),
+      total: Math.max(
+        folio.expectedRoomTotal,
+        stay.nightPrices.reduce((s, n) => s + n.amount, 0),
+      ),
       paid: folio.totalPaid,
       currency: stay.currency,
       checkInTime: settings.checkInTime,

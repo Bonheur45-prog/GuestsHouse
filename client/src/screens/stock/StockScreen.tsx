@@ -1,49 +1,42 @@
 import {
-  newId,
-  PAYMENT_METHOD_LABEL,
-  STOCK_CATEGORIES,
   STOCK_CATEGORY_LABEL,
   STOCK_MOVE_LABEL,
-  type PaymentMethod,
+  type PurchaseOrderView,
   type StockItemView,
   type StockView,
   type SupplierView,
 } from '@gh/contracts';
-import { Package, Plus, Trash } from '@phosphor-icons/react';
+import { ClipboardText, Package, Plus, SlidersHorizontal } from '@phosphor-icons/react';
 import { useState } from 'react';
-import { Panel } from '../../components/Panel';
 import { useToast } from '../../components/Toast';
-import {
-  Badge,
-  Banner,
-  Button,
-  Empty,
-  MoneyField,
-  Row,
-  Rows,
-  Segmented,
-  SelectField,
-  Spinner,
-  TextField,
-} from '../../components/ui';
-import { api, query, type Result } from '../../lib/api';
+import { Badge, Banner, Button, Empty, Segmented, Spinner } from '../../components/ui';
+import { query, type Result } from '../../lib/api';
 import { ago, money } from '../../lib/format';
 import { useMe } from '../../lib/session';
 import { useResource } from '../../lib/useResource';
+import { NewOrderPanel, OrderPanel, OrdersTab, type OrderAction } from './Orders';
 import s from './Stock.module.css';
+import { AdjustPanel, CountPanel, ItemPanel, PayPanel, RestockPanel, SupplierPanel } from './StockForms';
+import { qty, StockGauge } from './StockGauge';
 
-type Tab = 'items' | 'suppliers' | 'history';
-type Open = 'delivery' | 'use' | 'count' | 'item' | 'supplier' | { pay: SupplierView } | { edit: StockItemView } | null;
+type Tab = 'levels' | 'orders' | 'suppliers' | 'activity';
+type Open =
+  | null
+  | 'restock'
+  | 'adjust'
+  | 'count'
+  | 'item'
+  | { edit: StockItemView }
+  | { supplier: SupplierView | null }
+  | { pay: SupplierView }
+  | OrderAction;
 
-const qty = (n: number) => (Math.round(n * 1000) / 1000).toLocaleString('en', { maximumFractionDigits: 3 });
-const toNumber = (v: string) => (v.trim() === '' ? NaN : Number(v.replace(',', '.')));
-
-/** Kitchen and bar stock: deliveries, use, counts and suppliers, on one screen. */
+/** Kitchen and bar stock in StockPro's style: levels, orders, suppliers and every movement. */
 export default function StockScreen() {
   const me = useMe();
   const pid = me.propertyId;
   const res = useResource<StockView>(pid ? `/api/stock${query({ propertyId: pid })}` : null);
-  const [tab, setTab] = useState<Tab>('items');
+  const [tab, setTab] = useState<Tab>('levels');
   const [open, setOpen] = useState<Open>(null);
   const toast = useToast();
   const v = res.data;
@@ -56,29 +49,62 @@ export default function StockScreen() {
     return null;
   };
   const live = v?.items.filter((i) => !i.archived) ?? [];
+  const sorted = [...live].sort((a, b) => Number(b.low) - Number(a.low) || a.name.localeCompare(b.name));
+  // A panel shows the newest copy of its order after each save.
+  const fresh = (o: PurchaseOrderView) => v?.orders.find((x) => x.id === o.id) ?? o;
+  const supplierOf = (o: PurchaseOrderView): SupplierView =>
+    v?.suppliers.find((x) => x.id === o.supplierId) ?? {
+      id: o.supplierId,
+      name: o.supplierName,
+      phone: o.supplierPhone,
+      owed: o.owed,
+      notes: null,
+      openOrders: 0,
+      bought: 0,
+    };
+  const o = typeof open === 'object' && open !== null ? open : null;
+  const editing = o && 'edit' in o ? o.edit : null;
+  const supplierOpen = o && 'supplier' in o ? o : null;
+  const paying = o && 'pay' in o ? o.pay : null;
+  const payingOrder = o && 'payOrder' in o ? o.payOrder : null;
+  const newOrder = o && 'new' in o ? o.new : null;
+  const receiving = o && 'receive' in o ? o.receive : null;
+  const showing = o && 'show' in o ? o.show : null;
+
   return (
     <div className={s.page}>
       <header className={s.head}>
-        <h1>Stock</h1>
+        <div>
+          <h1>Stock</h1>
+          <p className={s.sub}>Every change here is logged: who, when and why.</p>
+        </div>
         <div className={s.actions}>
-          {me.can('stock:receive') ? (
+          {me.can('stock:count') ? (
             <Button
-              variant="primary"
-              icon={<Plus size={18} />}
-              disabled={me.offline || !live.length || !v?.suppliers.length}
-              onClick={() => setOpen('delivery')}
+              icon={<ClipboardText size={18} />}
+              disabled={me.offline || !live.length}
+              onClick={() => setOpen('count')}
             >
-              Record a delivery
+              Count
             </Button>
           ) : null}
           {me.can('stock:use') ? (
-            <Button disabled={me.offline || !live.length} onClick={() => setOpen('use')}>
-              Use stock
+            <Button
+              icon={<SlidersHorizontal size={18} />}
+              disabled={me.offline || !live.length}
+              onClick={() => setOpen('adjust')}
+            >
+              Adjust
             </Button>
           ) : null}
-          {me.can('stock:count') ? (
-            <Button disabled={me.offline || !live.length} onClick={() => setOpen('count')}>
-              Count stock
+          {me.can('stock:receive') ? (
+            <Button
+              variant="primary"
+              icon={<Package size={18} />}
+              disabled={me.offline || !live.length || !v?.suppliers.length}
+              onClick={() => setOpen('restock')}
+            >
+              Restock
             </Button>
           ) : null}
         </div>
@@ -117,524 +143,241 @@ export default function StockScreen() {
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'items', label: 'Items' },
+            { value: 'levels', label: 'Stock levels' },
+            {
+              value: 'orders',
+              label: `Orders${v.orders.filter((o) => o.status === 'ordered' || o.status === 'partly_received').length ? ` (${v.orders.filter((o) => o.status === 'ordered' || o.status === 'partly_received').length})` : ''}`,
+            },
             { value: 'suppliers', label: 'Suppliers' },
-            { value: 'history', label: 'History' },
+            { value: 'activity', label: 'Activity' },
           ]}
         />
       ) : null}
 
-      {v && tab === 'items' ? (
+      {v && tab === 'levels' ? (
         <>
-          {me.can('stock:manage') ? (
+          {!live.length ? (
+            <Empty title="No stock items yet">Add rice, beer, cooking oil… then restock them.</Empty>
+          ) : (
+            <div className={s.levels}>
+              {sorted.slice(0, 8).map((i) => (
+                <div key={i.id} className={s.level}>
+                  <span className={s.levelName}>{i.name}</span>
+                  <StockGauge quantity={i.quantity} lowLevel={i.lowLevel} unit={i.unit} />
+                </div>
+              ))}
+            </div>
+          )}
+          {live.length ? (
+            <section className={s.card}>
+              <div className={s.cardHead}>
+                <h2>All items</h2>
+                {me.can('stock:manage') ? (
+                  <Button icon={<Plus size={18} />} onClick={() => setOpen('item')} disabled={me.offline}>
+                    Add an item
+                  </Button>
+                ) : null}
+              </div>
+              <div className={s.scroll}>
+                <table className={s.table}>
+                  <thead>
+                    <tr>
+                      <th>Item</th>
+                      <th>Kind</th>
+                      <th data-align="right">On hand</th>
+                      <th data-align="right">Order at</th>
+                      <th data-align="right">On order</th>
+                      <th data-align="right">Average cost</th>
+                      <th data-align="right">Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sorted.map((i) => (
+                      <tr
+                        key={i.id}
+                        data-click={me.can('stock:manage') ? '' : undefined}
+                        onClick={() => (me.can('stock:manage') ? setOpen({ edit: i }) : undefined)}
+                      >
+                        <td className={s.strong}>
+                          {i.name} {i.low ? <Badge tone="danger">Low</Badge> : null}
+                        </td>
+                        <td>{STOCK_CATEGORY_LABEL[i.category]}</td>
+                        <td data-align="right" className={i.low ? s.bad : undefined}>
+                          {qty(i.quantity)} {i.unit}
+                        </td>
+                        <td data-align="right">{i.lowLevel ? qty(i.lowLevel) : '—'}</td>
+                        <td data-align="right">{i.onOrder ? `${qty(i.onOrder)} ${i.unit}` : '—'}</td>
+                        <td data-align="right">{money(i.averageCost, me.currency)}</td>
+                        <td data-align="right">{money(i.value, me.currency)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ) : me.can('stock:manage') ? (
             <div>
               <Button icon={<Plus size={18} />} onClick={() => setOpen('item')} disabled={me.offline}>
                 Add an item
               </Button>
             </div>
           ) : null}
-          {!live.length ? (
-            <Empty title="No stock items yet">Add rice, beer, cooking oil… then record deliveries.</Empty>
-          ) : null}
-          <div className={s.items}>
-            {[...live]
-              .sort((a, b) => Number(b.low) - Number(a.low))
-              .map((i) => (
-                <button
-                  key={i.id}
-                  type="button"
-                  className={`${s.item} ${i.low ? s.low : ''}`}
-                  onClick={() => (me.can('stock:manage') ? setOpen({ edit: i }) : undefined)}
-                >
-                  <span className={s.itemHead}>
-                    <Package size={22} weight="duotone" aria-hidden />
-                    <strong>{i.name}</strong>
-                    {i.low ? <Badge tone="ochre">Low</Badge> : null}
-                  </span>
-                  <span className={s.qty}>
-                    <strong className="num">{qty(i.quantity)}</strong> {i.unit}
-                  </span>
-                  <span className={s.muted}>
-                    {STOCK_CATEGORY_LABEL[i.category]}, {money(i.averageCost, me.currency)} a {i.unit} on average, worth{' '}
-                    {money(i.value, me.currency)}
-                    {i.lowLevel ? `, order at ${qty(i.lowLevel)}` : ''}
-                  </span>
-                </button>
-              ))}
-          </div>
         </>
       ) : null}
+
+      {v && tab === 'orders' ? <OrdersTab v={v} onOpen={setOpen} /> : null}
 
       {v && tab === 'suppliers' ? (
-        <>
-          {me.can('stock:manage') ? (
-            <div>
-              <Button icon={<Plus size={18} />} onClick={() => setOpen('supplier')} disabled={me.offline}>
+        <section className={s.card}>
+          <div className={s.cardHead}>
+            <h2>Suppliers</h2>
+            {me.can('stock:manage') ? (
+              <Button icon={<Plus size={18} />} onClick={() => setOpen({ supplier: null })} disabled={me.offline}>
                 Add a supplier
               </Button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
           {!v.suppliers.length ? (
             <Empty title="No suppliers yet">Add the market, the brewery, the butcher…</Empty>
-          ) : null}
-          <Rows>
-            {v.suppliers.map((x) => (
-              <Row
-                key={x.id}
-                title={x.name}
-                sub={x.phone ?? undefined}
-                end={
-                  <span style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
-                    <span className="num" style={{ color: x.owed > 0 ? 'var(--ochre-strong)' : undefined }}>
-                      {x.owed > 0 ? `Owed ${money(x.owed, me.currency)}` : 'Nothing owed'}
-                    </span>
-                    {x.owed > 0 && me.can('money:expenses') ? (
-                      <Button size="small" onClick={() => setOpen({ pay: x })} disabled={me.offline}>
-                        Pay
-                      </Button>
-                    ) : null}
-                  </span>
-                }
-              />
-            ))}
-          </Rows>
-        </>
+          ) : (
+            <div className={s.scroll}>
+              <table className={s.table}>
+                <thead>
+                  <tr>
+                    <th>Supplier</th>
+                    <th>Phone</th>
+                    <th data-align="right">Open orders</th>
+                    <th data-align="right">Bought</th>
+                    <th data-align="right">Owed</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {v.suppliers.map((x) => (
+                    <tr
+                      key={x.id}
+                      data-click={me.can('stock:manage') ? '' : undefined}
+                      onClick={() => (me.can('stock:manage') ? setOpen({ supplier: x }) : undefined)}
+                    >
+                      <td className={s.strong}>
+                        {x.name}
+                        {x.notes ? <div className={s.muted}>{x.notes}</div> : null}
+                      </td>
+                      <td>
+                        {x.phone ? (
+                          <a href={`tel:${x.phone}`} onClick={(e) => e.stopPropagation()}>
+                            {x.phone}
+                          </a>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td data-align="right">{x.openOrders || '—'}</td>
+                      <td data-align="right">{money(x.bought, me.currency)}</td>
+                      <td data-align="right" className={x.owed > 0 ? s.bad : undefined}>
+                        {x.owed > 0 ? money(x.owed, me.currency) : 'Nothing'}
+                      </td>
+                      <td data-align="right" onClick={(e) => e.stopPropagation()}>
+                        {x.owed > 0 && me.can('money:expenses') ? (
+                          <Button size="small" onClick={() => setOpen({ pay: x })} disabled={me.offline}>
+                            Pay
+                          </Button>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       ) : null}
 
-      {v && tab === 'history' ? (
-        v.moves.length ? (
-          <Rows>
-            {v.moves.map((m) => (
-              <Row
-                key={m.id}
-                title={`${m.itemName}: ${m.quantity > 0 ? '+' : ''}${qty(m.quantity)} ${m.unit}`}
-                sub={`${STOCK_MOVE_LABEL[m.kind]}${m.supplierName ? ` from ${m.supplierName}` : ''}, ${m.byName}, ${ago(m.createdAt)}${m.note ? `. ${m.note}` : ''}`}
-                end={<span className="num">{money(Math.abs(m.value), me.currency)}</span>}
-              />
-            ))}
-          </Rows>
-        ) : (
-          <Empty title="Nothing recorded yet">Deliveries, use and counts show here.</Empty>
-        )
+      {v && tab === 'activity' ? (
+        <section className={s.card}>
+          <div className={s.cardHead}>
+            <h2>Recent activity</h2>
+          </div>
+          {v.moves.length ? (
+            <div className={s.scroll}>
+              <table className={s.table}>
+                <thead>
+                  <tr>
+                    <th>Type</th>
+                    <th>Item</th>
+                    <th data-align="right">Change</th>
+                    <th data-align="right">Value</th>
+                    <th>Why</th>
+                    <th>Who</th>
+                    <th data-align="right">When</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {v.moves.map((m) => (
+                    <tr key={m.id}>
+                      <td>
+                        <Badge tone={m.quantity >= 0 ? 'leaf' : 'danger'}>{STOCK_MOVE_LABEL[m.kind]}</Badge>
+                      </td>
+                      <td className={s.strong}>{m.itemName}</td>
+                      <td data-align="right" className={m.quantity >= 0 ? s.plus : s.minus}>
+                        {m.quantity > 0 ? '+' : ''}
+                        {qty(m.quantity)} {m.unit}
+                      </td>
+                      <td data-align="right">{money(Math.abs(m.value), me.currency)}</td>
+                      <td>{m.supplierName ? `From ${m.supplierName}` : (m.note ?? '—')}</td>
+                      <td>{m.byName}</td>
+                      <td data-align="right">{ago(m.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <Empty title="Nothing recorded yet">Restocks, use, spoilage and counts show here.</Empty>
+          )}
+        </section>
       ) : null}
 
-      {v && open === 'delivery' ? (
-        <DeliveryPanel v={v} onClose={() => setOpen(null)} onSave={done('Delivery recorded')} />
+      {v && open === 'restock' ? (
+        <RestockPanel v={v} onClose={() => setOpen(null)} onSave={done('Delivery recorded')} />
       ) : null}
-      {v && open === 'use' ? <UsePanel v={v} onClose={() => setOpen(null)} onSave={done('Recorded')} /> : null}
+      {v && open === 'adjust' ? <AdjustPanel v={v} onClose={() => setOpen(null)} onSave={done('Recorded')} /> : null}
       {v && open === 'count' ? <CountPanel v={v} onClose={() => setOpen(null)} onSave={done('Count saved')} /> : null}
-      {open === 'item' || (open && typeof open === 'object' && 'edit' in open) ? (
-        <ItemPanel
-          item={open !== 'item' && typeof open === 'object' && 'edit' in open ? open.edit : null}
+      {open === 'item' || editing ? (
+        <ItemPanel item={editing} onClose={() => setOpen(null)} onSave={done('Item saved')} />
+      ) : null}
+      {supplierOpen ? (
+        <SupplierPanel supplier={supplierOpen.supplier} onClose={() => setOpen(null)} onSave={done('Supplier saved')} />
+      ) : null}
+      {paying ? <PayPanel supplier={paying} onClose={() => setOpen(null)} onSave={done('Payment recorded')} /> : null}
+      {payingOrder ? (
+        <PayPanel
+          supplier={supplierOf(payingOrder)}
+          order={fresh(payingOrder)}
           onClose={() => setOpen(null)}
-          onSave={done('Item saved')}
+          onSave={done('Payment recorded')}
         />
       ) : null}
-      {open === 'supplier' ? <SupplierPanel onClose={() => setOpen(null)} onSave={done('Supplier added')} /> : null}
-      {open && typeof open === 'object' && 'pay' in open ? (
-        <PayPanel supplier={open.pay} onClose={() => setOpen(null)} onSave={done('Payment recorded')} />
+      {v && newOrder ? (
+        <NewOrderPanel v={v} start={newOrder} onClose={() => setOpen(null)} onSave={done('Order placed')} />
+      ) : null}
+      {v && receiving ? (
+        <RestockPanel v={v} order={fresh(receiving)} onClose={() => setOpen(null)} onSave={done('Delivery recorded')} />
+      ) : null}
+      {v && showing ? (
+        <OrderPanel
+          order={fresh(showing)}
+          onClose={() => setOpen(null)}
+          onOpen={setOpen}
+          onSave={async (call) => {
+            const r = await call;
+            if (!r.ok) return r.fields ? `${r.error} ${Object.values(r.fields).join(' ')}` : r.error;
+            res.setData(r.data);
+            toast('Saved');
+            return null;
+          }}
+        />
       ) : null}
     </div>
-  );
-}
-
-type Save = (call: Promise<Result<StockView>>) => Promise<string | null>;
-
-function useSubmit(onSave: Save) {
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const submit = async (call: () => Promise<Result<StockView>>) => {
-    setBusy(true);
-    setError(null);
-    setError(await onSave(call()));
-    setBusy(false);
-  };
-  return { error, setError, busy, submit };
-}
-
-function DeliveryPanel({ v, onClose, onSave }: { v: StockView; onClose: () => void; onSave: Save }) {
-  const me = useMe();
-  const items = v.items.filter((i) => !i.archived);
-  const [supplierId, setSupplierId] = useState(v.suppliers[0]?.id ?? '');
-  const [reference, setReference] = useState('');
-  const [lines, setLines] = useState([
-    { key: newId(), itemId: items[0]?.id ?? '', quantity: '', cost: '' as number | '' },
-  ]);
-  const [id] = useState(newId);
-  const { error, setError, busy, submit } = useSubmit(onSave);
-  const total = lines.reduce((n, l) => n + (l.cost || 0), 0);
-  const set = (k: string, patch: Partial<(typeof lines)[number]>) =>
-    setLines((ls) => ls.map((l) => (l.key === k ? { ...l, ...patch } : l)));
-  return (
-    <Panel
-      title="Record a delivery"
-      onClose={onClose}
-      wide
-      footer={
-        <Button
-          variant="primary"
-          busy={busy}
-          onClick={() => {
-            const bad = lines.find((l) => !(toNumber(l.quantity) > 0) || l.cost === '');
-            if (bad) return setError('Give each line how much came and what it cost.');
-            void submit(() =>
-              api.post<StockView>('/api/stock/deliveries', {
-                id,
-                propertyId: me.propertyId,
-                supplierId,
-                reference: reference.trim() || undefined,
-                lines: lines.map((l) => ({ itemId: l.itemId, quantity: toNumber(l.quantity), cost: l.cost || 0 })),
-              }),
-            );
-          }}
-        >
-          {`Save, ${money(total, me.currency)} owed to the supplier`}
-        </Button>
-      }
-    >
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      <SelectField
-        label="Supplier"
-        value={supplierId}
-        onChange={(e) => setSupplierId(e.target.value)}
-        options={v.suppliers.map((x) => ({ value: x.id, label: x.name }))}
-      />
-      <TextField
-        label="Invoice or delivery note number (optional)"
-        value={reference}
-        onChange={(e) => setReference(e.target.value)}
-      />
-      {lines.map((l) => {
-        const item = items.find((i) => i.id === l.itemId);
-        return (
-          <div key={l.key} className={s.line}>
-            <SelectField
-              label="Item"
-              value={l.itemId}
-              onChange={(e) => set(l.key, { itemId: e.target.value })}
-              options={items.map((i) => ({ value: i.id, label: i.name }))}
-            />
-            <TextField
-              label={`How much (${item?.unit ?? ''})`}
-              inputMode="decimal"
-              value={l.quantity}
-              onChange={(e) => set(l.key, { quantity: e.target.value.replace(/[^0-9.,]/g, '') })}
-            />
-            <MoneyField
-              label="Cost of this line"
-              currency={me.currency}
-              value={l.cost}
-              onChange={(c) => set(l.key, { cost: c })}
-            />
-            <Button
-              variant="ghost"
-              iconOnly
-              icon={<Trash size={18} />}
-              disabled={lines.length === 1}
-              onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
-            >
-              Remove line
-            </Button>
-          </div>
-        );
-      })}
-      <div>
-        <Button
-          icon={<Plus size={18} />}
-          onClick={() =>
-            setLines((ls) => [...ls, { key: newId(), itemId: items[0]?.id ?? '', quantity: '', cost: '' }])
-          }
-        >
-          Add a line
-        </Button>
-      </div>
-      <p className={s.muted}>The supplier is owed the total until it is paid from the Suppliers tab.</p>
-    </Panel>
-  );
-}
-
-function UsePanel({ v, onClose, onSave }: { v: StockView; onClose: () => void; onSave: Save }) {
-  const items = v.items.filter((i) => !i.archived);
-  const [itemId, setItemId] = useState(items[0]?.id ?? '');
-  const [kind, setKind] = useState<'use' | 'waste'>('use');
-  const [amount, setAmount] = useState('');
-  const [note, setNote] = useState('');
-  const [id, setId] = useState(newId);
-  const { error, busy, submit } = useSubmit(async (call) => {
-    const e = await onSave(call);
-    if (e) setId(newId());
-    return e;
-  });
-  const item = items.find((i) => i.id === itemId);
-  return (
-    <Panel
-      title="Use stock"
-      onClose={onClose}
-      footer={
-        <Button
-          variant="primary"
-          busy={busy}
-          disabled={!(toNumber(amount) > 0)}
-          onClick={() =>
-            void submit(() =>
-              api.post<StockView>('/api/stock/use', {
-                id,
-                itemId,
-                kind,
-                quantity: toNumber(amount),
-                note: note.trim() || undefined,
-              }),
-            )
-          }
-        >
-          Save
-        </Button>
-      }
-    >
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      <SelectField
-        label="Item"
-        value={itemId}
-        onChange={(e) => setItemId(e.target.value)}
-        options={items.map((i) => ({ value: i.id, label: `${i.name} (${qty(i.quantity)} ${i.unit} in stock)` }))}
-      />
-      <Segmented
-        label="What happened"
-        value={kind}
-        onChange={setKind}
-        options={[
-          { value: 'use', label: 'Used in the kitchen or bar' },
-          { value: 'waste', label: 'Spoilt or thrown away' },
-        ]}
-      />
-      <TextField
-        label={`How much (${item?.unit ?? ''})`}
-        inputMode="decimal"
-        value={amount}
-        onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))}
-      />
-      <TextField label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-    </Panel>
-  );
-}
-
-function CountPanel({ v, onClose, onSave }: { v: StockView; onClose: () => void; onSave: Save }) {
-  const me = useMe();
-  const items = v.items.filter((i) => !i.archived);
-  const [counts, setCounts] = useState<Record<string, string>>({});
-  const [id, setId] = useState(newId);
-  const { error, busy, submit } = useSubmit(async (call) => {
-    const e = await onSave(call);
-    if (e) setId(newId());
-    return e;
-  });
-  const entered = items.filter((i) => counts[i.id] !== undefined && counts[i.id] !== '');
-  const missing = entered.reduce((n, i) => n + Math.max(0, (i.quantity - toNumber(counts[i.id]!)) * i.averageCost), 0);
-  return (
-    <Panel
-      title="Count stock"
-      subtitle="Type what is on the shelf. Leave an item empty to skip it."
-      onClose={onClose}
-      wide
-      footer={
-        <Button
-          variant="primary"
-          busy={busy}
-          disabled={!entered.length}
-          onClick={() =>
-            void submit(() =>
-              api.post<StockView>('/api/stock/counts', {
-                id,
-                propertyId: me.propertyId,
-                counts: entered.map((i) => ({ itemId: i.id, quantity: toNumber(counts[i.id]!) })),
-              }),
-            )
-          }
-        >
-          {missing > 0 ? `Save, ${money(Math.round(missing), me.currency)} missing` : 'Save count'}
-        </Button>
-      }
-    >
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      <ul className={s.count}>
-        {items.map((i) => {
-          const typed = counts[i.id];
-          const diff = typed !== undefined && typed !== '' ? toNumber(typed) - i.quantity : 0;
-          return (
-            <li key={i.id}>
-              <span>
-                <strong>{i.name}</strong>
-                <span className={s.muted}>
-                  Books say {qty(i.quantity)} {i.unit}
-                  {diff ? `, ${diff > 0 ? '+' : ''}${qty(diff)}` : ''}
-                </span>
-              </span>
-              <input
-                aria-label={`${i.name}, ${i.unit} on the shelf`}
-                inputMode="decimal"
-                placeholder={qty(i.quantity)}
-                value={typed ?? ''}
-                onChange={(e) => setCounts((c) => ({ ...c, [i.id]: e.target.value.replace(/[^0-9.,]/g, '') }))}
-              />
-            </li>
-          );
-        })}
-      </ul>
-    </Panel>
-  );
-}
-
-function ItemPanel({ item, onClose, onSave }: { item: StockItemView | null; onClose: () => void; onSave: Save }) {
-  const me = useMe();
-  const [f, setF] = useState({
-    name: item?.name ?? '',
-    unit: item?.unit ?? 'kg',
-    category: item?.category ?? 'food',
-    lowLevel: item ? String(item.lowLevel) : '',
-  });
-  const { error, busy, submit } = useSubmit(onSave);
-  const body = { name: f.name.trim(), unit: f.unit.trim(), category: f.category, lowLevel: toNumber(f.lowLevel) || 0 };
-  return (
-    <Panel
-      title={item ? item.name : 'Add an item'}
-      onClose={onClose}
-      footer={
-        <>
-          {item ? (
-            <Button
-              variant="danger"
-              onClick={() => void submit(() => api.patch<StockView>(`/api/stock/items/${item.id}`, { archived: true }))}
-            >
-              Remove
-            </Button>
-          ) : null}
-          <Button
-            variant="primary"
-            busy={busy}
-            disabled={body.name.length < 2 || !body.unit}
-            onClick={() =>
-              void submit(() =>
-                item
-                  ? api.patch<StockView>(`/api/stock/items/${item.id}`, body)
-                  : api.post<StockView>('/api/stock/items', { propertyId: me.propertyId, ...body }),
-              )
-            }
-          >
-            Save
-          </Button>
-        </>
-      }
-    >
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      <TextField
-        label="Name"
-        placeholder="Rice"
-        value={f.name}
-        onChange={(e) => setF({ ...f, name: e.target.value })}
-      />
-      <TextField
-        label="Unit"
-        placeholder="kg, litre, bottle, piece"
-        value={f.unit}
-        onChange={(e) => setF({ ...f, unit: e.target.value })}
-      />
-      <SelectField
-        label="Kind"
-        value={f.category}
-        onChange={(e) => setF({ ...f, category: e.target.value as typeof f.category })}
-        options={STOCK_CATEGORIES.map((c) => ({ value: c, label: STOCK_CATEGORY_LABEL[c] }))}
-      />
-      <TextField
-        label="Order more when it falls to"
-        inputMode="decimal"
-        value={f.lowLevel}
-        onChange={(e) => setF({ ...f, lowLevel: e.target.value.replace(/[^0-9.,]/g, '') })}
-        hint="The storekeeper and managers are told when stock reaches this level. Leave empty for no warning."
-      />
-    </Panel>
-  );
-}
-
-function SupplierPanel({ onClose, onSave }: { onClose: () => void; onSave: Save }) {
-  const me = useMe();
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const { error, busy, submit } = useSubmit(onSave);
-  return (
-    <Panel
-      title="Add a supplier"
-      onClose={onClose}
-      footer={
-        <Button
-          variant="primary"
-          busy={busy}
-          disabled={name.trim().length < 2}
-          onClick={() =>
-            void submit(() =>
-              api.post<StockView>(`/api/stock/suppliers${query({ propertyId: me.propertyId ?? undefined })}`, {
-                name: name.trim(),
-                ...(phone.trim() ? { phone: phone.trim() } : {}),
-              }),
-            )
-          }
-        >
-          Add
-        </Button>
-      }
-    >
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} />
-      <TextField label="Phone (optional)" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-    </Panel>
-  );
-}
-
-function PayPanel({ supplier, onClose, onSave }: { supplier: SupplierView; onClose: () => void; onSave: Save }) {
-  const me = useMe();
-  const methods = me.view.company?.settings.paymentMethods ?? ['cash'];
-  const [amount, setAmount] = useState<number | ''>(supplier.owed);
-  const [method, setMethod] = useState<PaymentMethod>(methods[0] as PaymentMethod);
-  const [id, setId] = useState(newId);
-  const { error, busy, submit } = useSubmit(async (call) => {
-    const e = await onSave(call);
-    if (e) setId(newId());
-    return e;
-  });
-  return (
-    <Panel
-      title={`Pay ${supplier.name}`}
-      subtitle={`Owed ${money(supplier.owed, me.currency)}`}
-      onClose={onClose}
-      footer={
-        <Button
-          variant="primary"
-          busy={busy}
-          disabled={!amount}
-          onClick={() =>
-            void submit(() =>
-              api.post<StockView>('/api/stock/supplier-payments', {
-                id,
-                propertyId: me.propertyId,
-                supplierId: supplier.id,
-                amount,
-                method,
-              }),
-            )
-          }
-        >
-          {amount ? `Pay ${money(amount, me.currency)}` : 'Pay'}
-        </Button>
-      }
-    >
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      <MoneyField label="Amount" currency={me.currency} value={amount} onChange={setAmount} />
-      <SelectField
-        label="Paid by"
-        value={method}
-        onChange={(e) => setMethod(e.target.value as PaymentMethod)}
-        options={methods.map((m) => ({ value: m, label: PAYMENT_METHOD_LABEL[m as PaymentMethod] }))}
-        hint={method === 'cash' ? 'Cash comes out of your open cash shift.' : undefined}
-      />
-    </Panel>
   );
 }

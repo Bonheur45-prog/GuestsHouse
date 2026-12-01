@@ -30,6 +30,11 @@ export const amount = z.number().int('Use a whole number').min(1, 'Must be more 
 export const amountOrZero = z.number().int('Use a whole number').min(0).max(1_000_000_000);
 const name = (max = 120) => z.string().trim().min(1, 'Required').max(max);
 const optionalText = (max = 300) => z.string().trim().max(max).optional();
+/** The code on a pack (EAN, UPC, a shop's own): letters, digits and a few signs. */
+const barcode = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9._-]{3,40}$/, 'Not a barcode');
 const reason = z.string().trim().min(3, 'Say why, in a few words').max(300);
 export const email = z.string().trim().toLowerCase().email('Not a valid email').max(200);
 export const password = z.string().min(8, 'At least 8 characters').max(200);
@@ -569,6 +574,7 @@ export const stockItemBody = z.strictObject({
   unit: z.string().trim().min(1).max(20),
   category: z.enum(STOCK_CATEGORIES),
   lowLevel: z.number().min(0).max(1_000_000).multipleOf(0.001),
+  barcode: barcode.optional(),
 });
 export const stockItemPatch = z.strictObject({
   name: z.string().trim().min(2).max(80).optional(),
@@ -576,6 +582,8 @@ export const stockItemPatch = z.strictObject({
   category: z.enum(STOCK_CATEGORIES).optional(),
   lowLevel: z.number().min(0).max(1_000_000).multipleOf(0.001).optional(),
   archived: z.boolean().optional(),
+  /** null takes the barcode away. */
+  barcode: barcode.nullable().optional(),
 });
 
 export const supplierBody = z.strictObject({
@@ -584,10 +592,19 @@ export const supplierBody = z.strictObject({
   notes: optionalText(300),
 });
 
+export const supplierPatch = z.strictObject({
+  name: z.string().trim().min(2).max(80).optional(),
+  phone: phone.nullable().optional(),
+  notes: z.string().trim().max(300).nullable().optional(),
+  archived: z.boolean().optional(),
+});
+
 export const deliveryBody = z.strictObject({
   id,
   propertyId: id,
   supplierId: id,
+  /** The purchase order this delivery fills, if any. */
+  orderId: id.optional(),
   reference: optionalText(60),
   /** What was received and what each line cost in all (from the supplier's invoice). */
   lines: z
@@ -619,10 +636,34 @@ export const supplierPaymentBody = z.strictObject({
   id,
   propertyId: id,
   supplierId: id,
+  /** The purchase order this pays for, if any. */
+  orderId: id.optional(),
   amount,
   method: z.enum(PAYMENT_METHODS),
   note: optionalText(300),
 });
+
+export const purchaseOrderBody = z.strictObject({
+  id,
+  propertyId: id,
+  supplierId: id,
+  expectedDay: calendarDay.optional(),
+  notes: optionalText(300),
+  lines: z
+    .array(z.strictObject({ itemId: id, quantity, unitCost: amountOrZero }))
+    .min(1, 'Add at least one item')
+    .max(60)
+    .refine((ls) => new Set(ls.map((l) => l.itemId)).size === ls.length, 'Each item only once'),
+});
+
+/** The supplier's invoice arrived: its number and when it is due. */
+export const orderInvoiceBody = z.strictObject({
+  invoiceNumber: z.string().trim().min(1, 'Type the invoice number').max(60),
+  invoiceDay: calendarDay,
+  dueDay: calendarDay.optional(),
+});
+
+export const orderCancelBody = z.strictObject({ reason: z.string().trim().min(3, 'Say why').max(300) });
 
 /* ---------- Stage 3: housekeeping and lost and found ---------- */
 

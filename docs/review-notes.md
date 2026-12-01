@@ -2,6 +2,52 @@
 
 Every change to tenancy, permissions or money, explained. Newest first.
 
+## Stage 4: reports, email, purchase orders
+
+**Tenancy.** A hole found while building the reports and closed: a foreign key check does
+not go through row-level security, so a write could point at another company's property or
+room by its id (an owner passes every permission check on "every property"). `0017` adds
+two database triggers, attached by `apply_tenancy()` to every table that has a
+`property_id` or a `room_id`: the row is refused (`GH404`, answered as "not found") unless
+that property or room belongs to the row's own company. `apply_tenancy()` is run again on
+every company table. New company tables `email_log` (`0019`), `purchase_orders` and
+`purchase_order_lines` (`0021`) get `apply_tenancy()`. `user_tokens` (invitation and reset
+links) has no company: it is reached only in the platform scope (`PLATFORM_REASON.email`),
+with a policy that allows nothing else. Tests: `stage4.test.ts` (another company's property
+is "not found" for reports and for writes), `purchase.test.ts` (another company can not
+cancel or order against someone else's supplier), and the table-by-table tenancy test.
+
+**Permissions.** Each report states its own permission (`money:reports`, `money:shifts_all`
+or `tax:reports`) and covers only the properties where the person holds it; asking for a
+property outside that is "not found". Purchase orders need `stock:manage`; receiving on an
+order needs `stock:receive`; paying an order needs `money:expenses` (unchanged). Sending a
+guest an email needs `frontdesk:view` at that stay's property. The two new public routes
+(`/api/auth/forgot`, `/api/auth/link`) sit behind the origin check and the login rate
+limits; "forgot" answers the same whether or not the address exists and replies before any
+work; every bad, used or expired link answers `link_invalid`.
+
+**Money.** Reports only read the journal and the records. A purchase order moves no money:
+deliveries still post Dr Stock, Cr Suppliers owed, and payments Dr Suppliers owed, Cr cash
+or bank, as in Stage 3. A delivery or payment may now carry the order it belongs to, which
+is checked to be for the same supplier and property; paid and owed per order are sums of
+those records. Order lines are append-only in the database; cancelling an order keeps what
+already arrived (in stock and owed). Noting the supplier's invoice records its number and
+dates only.
+
+**Email and secrets.** Brevo's key is read from `BREVO_API_KEY` only. With no key nothing
+is sent and every screen says so (never "sent"). Links carry a random token; only its hash
+is stored, it is single-use, an invitation lasts 7 days and a reset 60 minutes, a new link
+ends the old ones, and setting a password ends every session's refresh token. The email log
+keeps the address, subject and result, never the body or a link. An invited person is
+created with a random password nobody knows until they choose their own. Owner reports run
+on a timer in the API process every 15 minutes from 07:00 company time; the log (person,
+kind, day) makes each go once a day. With two API servers at the same moment one report
+could go twice; that is the known limit (TODO: move to a scheduled job when there is more
+than one server).
+
+**Tests.** `test/db/stage4.test.ts`, `email.test.ts`, `purchase.test.ts`; browser test
+`e2e/stock.spec.ts`. All 59 database tests and 12 browser tests pass.
+
 ## Stage 3: maintenance, laundry, stock, housekeeping, lost and found
 
 **Tenancy.** Fourteen new company tables (repair jobs and their history, laundry prices,

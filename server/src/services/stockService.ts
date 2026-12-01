@@ -12,6 +12,7 @@ import {
   type StockView,
   type supplierBody,
   type supplierPaymentBody,
+  type supplierPatch,
 } from '@gh/contracts';
 import { and, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import type { z } from 'zod';
@@ -23,6 +24,7 @@ import { businessDay, isDayClosed, settingsAt } from './context';
 import { openShiftOf } from './folioService';
 import { moneyAccount, post, reverse } from './ledger';
 import { peopleWith, notifyPeople } from './notifyService';
+import { onOrderAt, orderRow, ordersAt, poReference, refreshStatus } from './purchaseService';
 
 /*
  * Stock in the books: what is on the shelf is an asset (Stock, 1300) at average cost.
@@ -98,6 +100,8 @@ export async function stockView(tx: Tx, actor: Actor, propertyId: string): Promi
     .where(and(eq(t.stockMoves.propertyId, propertyId), gte(t.stockMoves.day, `${today.slice(0, 8)}01`)))
     .groupBy(t.stockMoves.kind);
   const month = (k: string) => Number(monthRows.find((r) => r.kind === k)?.v ?? 0);
+  const onOrder = await onOrderAt(tx, propertyId);
+  const orders = await ordersAt(tx, propertyId);
   const viewItems = items.map((i) => {
     const quantity = q.get(i.id) ?? 0;
     return {
@@ -111,6 +115,8 @@ export async function stockView(tx: Tx, actor: Actor, propertyId: string): Promi
       averageCost: i.averageCost,
       value: Math.round(quantity * i.averageCost),
       archived: i.archivedAt !== null,
+      barcode: i.barcode,
+      onOrder: onOrder.get(i.id) ?? 0,
     };
   });
   return {
@@ -120,6 +126,11 @@ export async function stockView(tx: Tx, actor: Actor, propertyId: string): Promi
       name: s.name,
       phone: s.phone,
       owed: Number(delivered.find((d) => d.id === s.id)?.n ?? 0) - Number(paid.find((p) => p.id === s.id)?.n ?? 0),
+      notes: s.notes,
+      openOrders: orders.filter(
+        (o) => o.supplierId === s.id && (o.status === 'ordered' || o.status === 'partly_received'),
+      ).length,
+      bought: Number(delivered.find((d) => d.id === s.id)?.n ?? 0),
     })),
     moves: moves.map((m) => {
       const item = items.find((i) => i.id === m.itemId);
@@ -139,11 +150,23 @@ export async function stockView(tx: Tx, actor: Actor, propertyId: string): Promi
     }),
     month: { received: month('receive'), used: -month('use'), lost: -(month('waste') + month('count')) },
     totalValue: viewItems.filter((i) => !i.archived).reduce((n, i) => n + i.value, 0),
+    orders,
   };
+}
+
+/** A barcode belongs to one item at a property. */
+async function barcodeFree(tx: Tx, propertyId: string, barcode: string | null | undefined, exceptId?: string) {
+  if (!barcode) return;
+  const [taken] = await tx
+    .select({ id: t.stockItems.id, name: t.stockItems.name })
+    .from(t.stockItems)
+    .where(and(eq(t.stockItems.propertyId, propertyId), eq(t.stockItems.barcode, barcode)));
+  if (taken && taken.id !== exceptId) fail('bad_request', { barcode: `${taken.name} already has this barcode` });
 }
 
 export async function addItem(tx: Tx, actor: Actor, body: z.infer<typeof stockItemBody>): Promise<StockView> {
   assertCan(actor, 'stock:manage', body.propertyId);
+  await barcodeFree(tx, body.propertyId, body.barcode);
   await tx.insert(t.stockItems).values({ id: newId(), companyId: actor.companyId, ...body });
   return stockView(tx, actor, body.propertyId);
 }
@@ -157,6 +180,7 @@ export async function updateItem(
   const [i] = await tx.select().from(t.stockItems).where(eq(t.stockItems.id, id));
   if (!i) fail('not_found');
   assertCan(actor, 'stock:manage', i.propertyId);
+  await barcodeFree(tx, i.propertyId, body.barcode, i.id);
   const { archived, ...rest } = body;
   await tx
     .update(t.stockItems)
@@ -179,6 +203,24 @@ export async function addSupplier(
     phone: body.phone ?? null,
     notes: body.notes ?? null,
   });
+  return stockView(tx, actor, propertyId);
+}
+
+export async function updateSupplier(
+  tx: Tx,
+  actor: Actor,
+  propertyId: string,
+  id: string,
+  body: z.infer<typeof supplierPatch>,
+): Promise<StockView> {
+  assertCan(actor, 'stock:manage', propertyId);
+  const [s] = await tx.select().from(t.suppliers).where(eq(t.suppliers.id, id));
+  if (!s) fail('not_found');
+  const { archived, ...rest } = body;
+  await tx
+    .update(t.suppliers)
+    .set({ ...rest, ...(archived !== undefined ? { archivedAt: archived ? new Date() : null } : {}) })
+    .where(eq(t.suppliers.id, id));
   return stockView(tx, actor, propertyId);
 }
 
@@ -208,6 +250,22 @@ export async function receive(tx: Tx, actor: Actor, body: z.infer<typeof deliver
   if (again) return stockView(tx, actor, body.propertyId);
   const [supplier] = await tx.select().from(t.suppliers).where(eq(t.suppliers.id, body.supplierId));
   if (!supplier || supplier.archivedAt) fail('not_found');
+  const order = body.orderId ? await orderRow(tx, body.orderId, true) : null;
+  if (order) {
+    if (order.propertyId !== body.propertyId || order.supplierId !== supplier.id) fail('not_found');
+    if (order.status === 'cancelled' || order.status === 'received')
+      fail(
+        'bad_request',
+        undefined,
+        `${poReference(order.number)} is ${order.status === 'cancelled' ? 'cancelled' : 'fully received'}.`,
+      );
+    const ordered = await tx
+      .select({ itemId: t.purchaseOrderLines.itemId })
+      .from(t.purchaseOrderLines)
+      .where(eq(t.purchaseOrderLines.orderId, order.id));
+    if (body.lines.some((l) => !ordered.some((o) => o.itemId === l.itemId)))
+      fail('bad_request', { lines: `An item is not on ${poReference(order.number)}` });
+  }
   const items = await itemsAt(
     tx,
     body.propertyId,
@@ -221,6 +279,7 @@ export async function receive(tx: Tx, actor: Actor, body: z.infer<typeof deliver
     propertyId: body.propertyId,
     supplierId: supplier.id,
     reference: body.reference ?? null,
+    orderId: order?.id ?? null,
     total,
     currency: actor.company.currency,
     day,
@@ -257,13 +316,14 @@ export async function receive(tx: Tx, actor: Actor, body: z.infer<typeof deliver
     day,
     source: 'stock_delivery',
     sourceId: body.id,
-    memo: `Delivery from ${supplier.name}${body.reference ? ` (${body.reference})` : ''}`,
+    memo: `Delivery from ${supplier.name}${order ? `, ${poReference(order.number)}` : ''}${body.reference ? ` (${body.reference})` : ''}`,
     currency: actor.company.currency,
     lines: [
       { account: 'inventory', debit: total },
       { account: 'suppliers', credit: total },
     ],
   });
+  if (order) await refreshStatus(tx, order);
   return stockView(tx, actor, body.propertyId);
 }
 
@@ -396,6 +456,10 @@ export async function paySupplier(tx: Tx, actor: Actor, body: z.infer<typeof sup
   if (again) return stockView(tx, actor, body.propertyId);
   const [supplier] = await tx.select().from(t.suppliers).where(eq(t.suppliers.id, body.supplierId));
   if (!supplier) fail('not_found');
+  if (body.orderId) {
+    const order = await orderRow(tx, body.orderId);
+    if (order.propertyId !== body.propertyId || order.supplierId !== supplier.id) fail('not_found');
+  }
   const day = await openDay(tx, actor, body.propertyId);
   const settings = await settingsAt(tx, actor, body.propertyId);
   const shift = await openShiftOf(tx, actor, body.propertyId);
@@ -406,6 +470,7 @@ export async function paySupplier(tx: Tx, actor: Actor, body: z.infer<typeof sup
     companyId: actor.companyId,
     propertyId: body.propertyId,
     supplierId: supplier.id,
+    orderId: body.orderId ?? null,
     amount: body.amount,
     method: body.method,
     shiftId: body.method === 'cash' ? (shift?.id ?? null) : null,

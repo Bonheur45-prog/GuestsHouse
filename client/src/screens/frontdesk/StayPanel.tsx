@@ -1005,7 +1005,10 @@ function EmailStay({ stay, onClose }: { stay: StayDetail; onClose: () => void })
   const [busy, setBusy] = useState(false);
   async function send() {
     setBusy(true);
-    const r = await api.post<{ to: string }>(`/api/stays/${stay.id}/email`, { kind, ...(to.trim() ? { to: to.trim() } : {}) });
+    const r = await api.post<{ to: string }>(`/api/stays/${stay.id}/email`, {
+      kind,
+      ...(to.trim() ? { to: to.trim() } : {}),
+    });
     setBusy(false);
     if (!r.ok) return setError(r.fields?.to ?? r.error);
     toast(`Email sent to ${r.data.to}`);

@@ -52,7 +52,7 @@ Tick an item only when it is built, tested and pushed.
 - [x] Every report to PDF and Excel
 - [x] Brevo email: receipts, booking confirmations, invitations, password reset, scheduled daily/weekly owner reports (tested with a fake mail server in CI)
   - Done: with no `BREVO_API_KEY` nothing is sent and every screen says so; each attempt is in the email log.
-- [ ] Stock in StockPro's style: stock levels, restock and adjust, purchase orders (order, receive, supplier invoice, paid and owed), suppliers
+- [x] Stock in StockPro's style: stock levels, restock and adjust, purchase orders (order, receive, supplier invoice, paid and owed), suppliers, barcode scan
 
 ## Stage 5 — Platform admin and billing
 

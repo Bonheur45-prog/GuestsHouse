@@ -82,7 +82,9 @@ describe('email', () => {
     expect((await api().post('/api/auth/link', { token, password: 'a brand new password' })).status).toBe(200);
     // The old password no longer works (and every refresh token was ended).
     expect((await api().post('/api/auth/login', { email: c.email, password: c.password })).status).toBe(401);
-    expect((await api().post('/api/auth/login', { email: c.email, password: 'a brand new password' })).status).toBe(200);
+    expect((await api().post('/api/auth/login', { email: c.email, password: 'a brand new password' })).status).toBe(
+      200,
+    );
   });
 
   it('emails a booking confirmation once, and a receipt on request', async () => {

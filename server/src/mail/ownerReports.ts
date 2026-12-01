@@ -46,7 +46,8 @@ async function buildFor(actor: Actor, today: string, weekly: boolean) {
     const alerts: string[] = [];
     const owed = await buildReport(tx, actor, 'receivables', { from, to, day: to, propertyId: null }).catch(() => null);
     const old = owed?.figures.find((f) => f.label === 'Over 60 days');
-    if (old && old.value > 0) alerts.push('Some guests or companies have owed money for over 60 days. See the Owed report.');
+    if (old && old.value > 0)
+      alerts.push('Some guests or companies have owed money for over 60 days. See the Owed report.');
     return { from, to, properties, alerts };
   });
 }
@@ -55,7 +56,12 @@ async function buildFor(actor: Actor, today: string, weekly: boolean) {
 export async function sendOwnerReports(now: Date = new Date()): Promise<number> {
   const companies = await asPlatform(PLATFORM_REASON.email, (tx) =>
     tx
-      .select({ id: t.companies.id, name: t.companies.name, timezone: t.companies.timezone, currency: t.companies.currency })
+      .select({
+        id: t.companies.id,
+        name: t.companies.name,
+        timezone: t.companies.timezone,
+        currency: t.companies.currency,
+      })
       .from(t.companies)
       .where(ne(t.companies.status, 'suspended')),
   );
@@ -79,7 +85,11 @@ export async function sendOwnerReports(now: Date = new Date()): Promise<number> 
             .select({ id: t.emailLog.id })
             .from(t.emailLog)
             .where(
-              and(eq(t.emailLog.userId, person.id), eq(t.emailLog.kind, OWNER_REPORT_KIND), eq(t.emailLog.day, local.day)),
+              and(
+                eq(t.emailLog.userId, person.id),
+                eq(t.emailLog.kind, OWNER_REPORT_KIND),
+                eq(t.emailLog.day, local.day),
+              ),
             ),
         );
         if (already.length) continue;
@@ -96,7 +106,12 @@ export async function sendOwnerReports(now: Date = new Date()): Promise<number> 
           alerts: data.alerts,
         });
         // Logged as tried even when it failed, so a broken address is not mailed every 15 minutes.
-        const r = await sendAndLog(company.id, OWNER_REPORT_KIND, { to: person.email, ...m }, { userId: person.id, day: local.day });
+        const r = await sendAndLog(
+          company.id,
+          OWNER_REPORT_KIND,
+          { to: person.email, ...m },
+          { userId: person.id, day: local.day },
+        );
         if (r.ok) sent += 1;
       } catch (err) {
         logger.error({ err: String(err), companyId: company.id }, 'Owner report failed');
@@ -108,7 +123,8 @@ export async function sendOwnerReports(now: Date = new Date()): Promise<number> 
 
 /** Starts the in-process timer. One server only: a second one would be stopped by the log check. */
 export function startOwnerReports(): () => void {
-  const run = () => void sendOwnerReports().catch((err: unknown) => logger.error({ err: String(err) }, 'Owner reports'));
+  const run = () =>
+    void sendOwnerReports().catch((err: unknown) => logger.error({ err: String(err) }, 'Owner reports'));
   const first = setTimeout(run, 30_000);
   const timer = setInterval(run, EVERY_MS);
   return () => {

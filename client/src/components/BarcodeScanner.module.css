@@ -1,0 +1,19 @@
+.view {
+  width: min(100%, 420px);
+  min-height: 220px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--ink);
+}
+.view video {
+  display: block;
+  width: 100%;
+}
+.hint {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.typed {
+  display: grid;
+  gap: var(--space-3);
+}

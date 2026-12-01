@@ -247,3 +247,13 @@ export const STOCK_MOVE_LABEL: Record<StockMoveKind, string> = {
   waste: 'Spoilt or thrown away',
   count: 'Count difference',
 };
+
+/** A purchase order to a supplier (StockPro's flow). */
+export const PURCHASE_ORDER_STATUSES = ['ordered', 'partly_received', 'received', 'cancelled'] as const;
+export type PurchaseOrderStatus = (typeof PURCHASE_ORDER_STATUSES)[number];
+export const PURCHASE_ORDER_STATUS_LABEL: Record<PurchaseOrderStatus, string> = {
+  ordered: 'Ordered',
+  partly_received: 'Partly received',
+  received: 'Received',
+  cancelled: 'Cancelled',
+};

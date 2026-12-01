@@ -15,7 +15,9 @@ export function linkFromAddress(): { kind: 'welcome' | 'reset'; token: string } 
 export function ChoosePasswordScreen({ kind, token }: { kind: 'welcome' | 'reset'; token: string }) {
   const [next, setNext] = useState('');
   const [again, setAgain] = useState('');
-  const [error, setError] = useState<string | null>(token ? null : 'This link is not complete. Open it again from the email.');
+  const [error, setError] = useState<string | null>(
+    token ? null : 'This link is not complete. Open it again from the email.',
+  );
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
 

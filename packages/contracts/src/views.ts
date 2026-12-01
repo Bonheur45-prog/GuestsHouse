@@ -785,6 +785,9 @@ export interface StockItemView {
   /** Quantity times average cost. */
   value: number;
   archived: boolean;
+  barcode: string | null;
+  /** Still coming on open orders. */
+  onOrder: number;
 }
 
 export interface SupplierView {
@@ -793,6 +796,50 @@ export interface SupplierView {
   phone: string | null;
   /** Deliveries not yet paid. */
   owed: number;
+  notes: string | null;
+  /** Open orders (not fully received, not cancelled). */
+  openOrders: number;
+  /** Everything received from this supplier, at cost. */
+  bought: number;
+}
+
+export interface PurchaseOrderLineView {
+  itemId: string;
+  itemName: string;
+  unit: string;
+  quantity: number;
+  unitCost: number;
+  received: number;
+}
+
+export interface PurchaseOrderView {
+  id: string;
+  /** PO-0001 */
+  reference: string;
+  propertyId: string;
+  supplierId: string;
+  supplierName: string;
+  supplierPhone: string | null;
+  status: import('./domain').PurchaseOrderStatus;
+  expectedDay: string | null;
+  notes: string | null;
+  lines: PurchaseOrderLineView[];
+  /** What the order is worth at the agreed prices. */
+  orderedValue: number;
+  /** What the goods received so far cost (from the deliveries). */
+  receivedValue: number;
+  paid: number;
+  /** receivedValue - paid, never below zero. */
+  owed: number;
+  /** Paid before the goods came. */
+  prepaid: number;
+  invoiceNumber: string | null;
+  invoiceDay: string | null;
+  dueDay: string | null;
+  cancelReason: string | null;
+  byName: string;
+  createdAt: string;
+  currency: string;
 }
 
 export interface StockMoveView {
@@ -815,6 +862,8 @@ export interface StockView {
   /** This month, at average cost. */
   month: { received: number; used: number; lost: number };
   totalValue: number;
+  /** Newest first: every open order, then the last 40 closed ones. */
+  orders: PurchaseOrderView[];
 }
 
 /* ---------- Stage 3: housekeeping and lost and found ---------- */

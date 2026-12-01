@@ -54,16 +54,17 @@ export default function ReportsScreen() {
   const properties = useResource<PropertyView[]>('/api/properties', { cacheKey: 'properties' });
   const info = REPORTS[kind];
   const range = preset === 'custom' ? custom : presetRange(preset, today);
+  const { from, to } = range;
   const params = useMemo(
     () => ({
       ...(info.period === 'range'
-        ? range
+        ? { from, to }
         : info.period === 'day'
-          ? { day: preset === 'yesterday' ? addDays(today, -1) : range.to }
-          : { to: range.to }),
+          ? { day: preset === 'yesterday' ? addDays(today, -1) : to }
+          : { to }),
       ...(propertyId || info.period === 'day' ? { propertyId: propertyId || me.propertyId || undefined } : {}),
     }),
-    [info.period, range.from, range.to, propertyId, preset, today, me.propertyId],
+    [info.period, from, to, propertyId, preset, today, me.propertyId],
   );
   const res = useResource<ReportDoc>(me.offline ? null : `/api/reports/doc/${kind}${query(params)}`);
   const doc = res.data;

@@ -1,4 +1,8 @@
 import {
+  orderCancelBody,
+  orderInvoiceBody,
+  purchaseOrderBody,
+  supplierPatch,
   deliveryBody,
   deviceBody,
   id,
@@ -37,6 +41,7 @@ import {
 import {
   addItem as addStockItem,
   addSupplier,
+  updateSupplier,
   countStock,
   paySupplier,
   receive,
@@ -47,6 +52,7 @@ import {
 } from '../services/stockService';
 import { getJobView, listJobs, reportJob, updateJob } from '../services/maintenanceService';
 import { today } from '../services/todayService';
+import { cancelOrder, createOrder, noteInvoice } from '../services/purchaseService';
 import { pId, query, work } from './helpers';
 
 /** GET /api/today: the first screen for every person; each block follows their permissions. */
@@ -164,6 +170,26 @@ export function stockRouter(): Router {
     const propertyId = query(req, 'propertyId', id);
     const body = parse(supplierBody, req.body);
     res.status(201).json(await work(req, (tx, a) => addSupplier(tx, a, propertyId, body)));
+  });
+  r.patch('/suppliers/:id', requirePermission('stock:manage'), async (req, res) => {
+    const propertyId = query(req, 'propertyId', id);
+    const supplierId = pId(req);
+    const body = parse(supplierPatch, req.body);
+    res.json(await work(req, (tx, a) => updateSupplier(tx, a, propertyId, supplierId, body)));
+  });
+  r.post('/orders', requirePermission('stock:manage'), async (req, res) => {
+    const body = parse(purchaseOrderBody, req.body);
+    res.status(201).json(await work(req, (tx, a) => createOrder(tx, a, body)));
+  });
+  r.post('/orders/:id/invoice', requirePermission('stock:manage'), async (req, res) => {
+    const orderId = pId(req);
+    const body = parse(orderInvoiceBody, req.body);
+    res.json(await work(req, (tx, a) => noteInvoice(tx, a, orderId, body)));
+  });
+  r.post('/orders/:id/cancel', requirePermission('stock:manage'), async (req, res) => {
+    const orderId = pId(req);
+    const body = parse(orderCancelBody, req.body);
+    res.json(await work(req, (tx, a) => cancelOrder(tx, a, orderId, body.reason)));
   });
   r.post('/deliveries', requirePermission('stock:receive'), async (req, res) => {
     const body = parse(deliveryBody, req.body);
