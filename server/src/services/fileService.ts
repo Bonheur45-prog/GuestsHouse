@@ -30,6 +30,19 @@ const at = (p: Permission) => (a: Actor, propertyId: string | null) =>
   propertyId ? can(a.access, p, propertyId) : canSomewhere(a.access, p);
 
 const TARGETS: Record<FileKind, Target> = {
+  lost: {
+    write: at('housekeeping:lost_found'),
+    read: at('housekeeping:lost_found'),
+    find: async (tx, id) => {
+      const [l] = await tx
+        .select({ key: t.lostItems.photoKey, propertyId: t.lostItems.propertyId })
+        .from(t.lostItems)
+        .where(eq(t.lostItems.id, id));
+      return l ?? null;
+    },
+    save: async (tx, id, key) =>
+      void (await tx.update(t.lostItems).set({ photoKey: key }).where(eq(t.lostItems.id, id))),
+  },
   job: {
     write: (a, p) => at('maintenance:report')(a, p) || at('maintenance:work')(a, p) || at('maintenance:manage')(a, p),
     read: (a, p) => at('maintenance:report')(a, p) || at('maintenance:work')(a, p) || at('maintenance:manage')(a, p),

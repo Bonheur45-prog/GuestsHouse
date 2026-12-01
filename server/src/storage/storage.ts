@@ -109,7 +109,16 @@ export function setStorageForTests(s: Storage | null): void {
   instance = s;
 }
 
-export const FILE_KINDS = ['room-type', 'room', 'guest-photo', 'guest-id', 'menu-item', 'person', 'job'] as const;
+export const FILE_KINDS = [
+  'room-type',
+  'room',
+  'guest-photo',
+  'guest-id',
+  'menu-item',
+  'person',
+  'job',
+  'lost',
+] as const;
 export type FileKind = (typeof FILE_KINDS)[number];
 
 /** A new key inside the company's own folder. */

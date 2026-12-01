@@ -2,6 +2,42 @@
 
 Every change to tenancy, permissions or money, explained. Newest first.
 
+## Stage 3: maintenance, laundry, stock, housekeeping, lost and found
+
+**Tenancy.** Fourteen new company tables (repair jobs and their history, laundry prices,
+tickets and lines, linen items and movements, suppliers, stock items, deliveries,
+movements and supplier payments, housekeeping assignments, cleanings, lost items) each get
+`apply_tenancy()` in `0010`, `0012`, `0014` and `0016`. `test/db/tenancy.test.ts` seeds
+rows in them for one company and proves another sees none. Movement tables (repair history,
+laundry lines, linen and stock movements, deliveries) are append-only.
+
+**Permissions.** Three new optional modules (maintenance, laundry, stock) with their own
+permissions, three new housekeeping permissions, and four new starting roles (housekeeping
+supervisor, laundry, maintenance, storekeeper). `0008_stage3_modules_roles.sql` upgrades
+companies that exist already: their plan gains the three modules, the owner, manager,
+receptionist, accountant, housekeeper and kitchen roles gain the matching new permissions,
+and the four new roles are added. Roles a company made itself are not touched. It runs in
+the platform scope only inside the migration's own transaction. Inspecting a room now needs
+`housekeeping:inspect` (before, anyone who could clean could mark a room inspected).
+
+**Money.** Laundry is charged to the room bill when it is taken, priced by the server from
+the price list (a same-day surcharge from the settings); cancelling laundry cancels its
+charge through the normal cancel path, so it needs `frontdesk:void_charge` and is audited.
+Stock is now in the books: a delivery is Dr Stock (1300), Cr Suppliers owed (2100); paying
+a supplier is Dr Suppliers owed, Cr cash, mobile money, card or bank, and cash comes out of
+the cashier's shift like an expense (the shift's expected cash includes it). Using stock is
+Dr Cost of sales (5100), Cr Stock; spoilt or missing stock is Dr Stock lost (5120), Cr Stock
+(a count that finds more does the reverse). Stock is valued at weighted average cost, and
+the test checks that the Stock account always equals the value of what is on the shelf.
+
+**Proved by** `test/db/stage3.test.ts`: new companies get the modules and roles; repair
+jobs (who may report, hold a room, give, move on, end; the room given back to be cleaned;
+an occupied room never held); laundry (prices from the list, charge on the bill, steps in
+order, cancel with the charge, linen never below zero); stock (average cost, use within
+stock, low-stock notices, count losses, supplier debt and payment, books equal shelf
+value); housekeeping (assignments, checklist enforced, inspection pass and send-back with
+notice); lost and found (last guest suggested, given back or thrown away once).
+
 ## Stage 2: Today, inbox, staff messages, quick switching with a PIN
 
 **Tenancy.** Four new company tables (`notifications`, `messages`, `message_reads`,

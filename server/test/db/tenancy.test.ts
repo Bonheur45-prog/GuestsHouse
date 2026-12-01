@@ -122,6 +122,20 @@ describe('tenancy', () => {
       supplierId: stock.suppliers[0].id,
       lines: [{ itemId: stock.items[0].id, quantity: 5, cost: 5000 }],
     });
+    await api(a.token).post('/api/lost-found', {
+      id: newId(),
+      propertyId: a.propertyId,
+      place: 'Lobby',
+      description: 'Umbrella',
+    });
+    await api(a.token).post('/api/housekeeping/assign', {
+      propertyId: a.propertyId,
+      assignments: [{ roomId: property.rooms[1]!.id, userId: a.session.user.id }],
+    });
+    await api(a.token).post(`/api/housekeeping/rooms/${property.rooms[1]!.id}`, {
+      status: 'clean',
+      cleaningId: newId(),
+    });
     await api(a.token).post('/api/stock/use', { id: newId(), itemId: stock.items[0].id, kind: 'use', quantity: 1 });
     await api(a.token).post('/api/stock/supplier-payments', {
       id: newId(),

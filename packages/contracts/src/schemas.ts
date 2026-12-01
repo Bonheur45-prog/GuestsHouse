@@ -316,7 +316,14 @@ export const orderChargeBody = z.strictObject({ stayId: id });
 
 // ---------------------------------------------------------------- housekeeping
 
-export const housekeepingBody = z.strictObject({ status: z.enum(ROOM_STATUSES), note: optionalText(200) });
+export const housekeepingBody = z.strictObject({
+  status: z.enum(ROOM_STATUSES),
+  note: optionalText(200),
+  /** When marking a room clean: the record of the cleaning (its id comes from the device). */
+  cleaningId: id.optional(),
+  checked: z.array(z.string().trim().min(1).max(80)).max(40).optional(),
+  linenChanged: z.boolean().optional(),
+});
 
 // ---------------------------------------------------------------- platform
 
@@ -614,5 +621,40 @@ export const supplierPaymentBody = z.strictObject({
   supplierId: id,
   amount,
   method: z.enum(PAYMENT_METHODS),
+  note: optionalText(300),
+});
+
+/* ---------- Stage 3: housekeeping and lost and found ---------- */
+
+export const hkAssignBody = z.strictObject({
+  propertyId: id,
+  assignments: z
+    .array(z.strictObject({ roomId: id, userId: id.nullable() }))
+    .min(1)
+    .max(500),
+});
+
+export const checklistBody = z.strictObject({
+  items: z.array(z.string().trim().min(2, 'Too short').max(80)).max(30),
+});
+
+export const inspectBody = z.strictObject({
+  passed: z.boolean(),
+  note: optionalText(300),
+});
+
+export const lostItemBody = z
+  .strictObject({
+    id,
+    propertyId: id,
+    roomId: id.optional(),
+    place: z.string().trim().min(2).max(80).optional(),
+    description: z.string().trim().min(3, 'Say what was found').max(300),
+  })
+  .refine((b) => b.roomId || b.place, { message: 'Choose a room or name the place', path: ['place'] });
+
+export const lostHandleBody = z.strictObject({
+  status: z.enum(['returned', 'disposed']),
+  handedTo: z.string().trim().min(2).max(120).optional(),
   note: optionalText(300),
 });

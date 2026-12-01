@@ -6,7 +6,7 @@ import { getPicture } from './api';
  * address, never with an API address in an <img src>. `token` changes when the picture
  * changes, so a new picture is fetched and an unchanged one comes from the cache.
  */
-export type PictureKind = 'room-type' | 'room' | 'guest-photo' | 'guest-id' | 'menu-item' | 'person' | 'job';
+export type PictureKind = 'room-type' | 'room' | 'guest-photo' | 'guest-id' | 'menu-item' | 'person' | 'job' | 'lost';
 
 const cache = new Map<string, string>();
 

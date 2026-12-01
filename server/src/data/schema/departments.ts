@@ -1,4 +1,5 @@
-import { boolean, index, integer, numeric, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { boolean, index, integer, numeric, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
 import { at, createdAt, currency, day, idColumn, money, updatedAt } from './common';
 import { companyColumn, users } from './core';
 import { properties, rooms } from './places';
@@ -271,3 +272,83 @@ export const supplierPayments = pgTable('supplier_payments', {
   voidedBy: uuid('voided_by'),
   voidReason: text('void_reason'),
 });
+
+/* ---------- Housekeeping ---------- */
+
+/** Who cleans which room on a day. */
+export const hkAssignments = pgTable(
+  'hk_assignments',
+  {
+    companyId: companyColumn(),
+    roomId: uuid('room_id')
+      .notNull()
+      .references(() => rooms.id),
+    day: day('day').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    assignedBy: uuid('assigned_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.roomId, t.day] }), index('hk_assignments_user').on(t.companyId, t.userId, t.day)],
+);
+
+/** A room cleaned: what was ticked, whether the linen was changed, and its inspection. */
+export const roomCleanings = pgTable(
+  'room_cleanings',
+  {
+    id: idColumn(),
+    companyId: companyColumn(),
+    propertyId: uuid('property_id')
+      .notNull()
+      .references(() => properties.id),
+    roomId: uuid('room_id')
+      .notNull()
+      .references(() => rooms.id),
+    day: day('day').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    checked: text('checked')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    linenChanged: boolean('linen_changed').notNull().default(false),
+    createdAt: createdAt(),
+    inspectedBy: uuid('inspected_by').references(() => users.id),
+    inspectedAt: at('inspected_at'),
+    passed: boolean('passed'),
+    inspectionNote: text('inspection_note'),
+  },
+  (t) => [index('room_cleanings_room').on(t.roomId, t.createdAt)],
+);
+
+/** Lost and found: what was found, where, and who it went back to. */
+export const lostItems = pgTable(
+  'lost_items',
+  {
+    id: idColumn(),
+    companyId: companyColumn(),
+    propertyId: uuid('property_id')
+      .notNull()
+      .references(() => properties.id),
+    roomId: uuid('room_id').references(() => rooms.id),
+    place: text('place'),
+    description: text('description').notNull(),
+    /** kept | returned | disposed */
+    status: text('status').notNull().default('kept'),
+    stayId: uuid('stay_id').references(() => stays.id),
+    foundBy: uuid('found_by')
+      .notNull()
+      .references(() => users.id),
+    foundAt: createdAt(),
+    photoKey: text('photo_key'),
+    handedTo: text('handed_to'),
+    handledBy: uuid('handled_by').references(() => users.id),
+    handledAt: at('handled_at'),
+    note: text('note'),
+  },
+  (t) => [index('lost_items_property').on(t.companyId, t.propertyId, t.status)],
+);

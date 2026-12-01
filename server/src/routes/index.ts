@@ -9,7 +9,11 @@ import {
   expenseBody,
   extendBody,
   guestPatchBody,
+  checklistBody,
+  hkAssignBody,
   housekeepingBody,
+  lostHandleBody,
+  lostItemBody,
   menuCategoryBody,
   menuItemBody,
   menuItemPatchBody,
@@ -49,7 +53,16 @@ import { board, freeRooms } from '../services/boardService';
 import { businessDay, companyToday } from '../services/context';
 import { voidCharge, voidPayment } from '../services/folioService';
 import { getGuest, searchGuests, updateGuest } from '../services/guestService';
-import { housekeepingList, updateRoomStatus } from '../services/housekeepingService';
+import {
+  assignRooms,
+  failInspection,
+  handleLost,
+  housekeepingList,
+  listLost,
+  recordLost,
+  setChecklist,
+  updateRoomStatus,
+} from '../services/housekeepingService';
 import {
   accounts,
   closeDay,
@@ -479,8 +492,47 @@ function housekeepingRouter(): Router {
   });
   r.post('/rooms/:id', anyCompanyUser(), async (req, res) => {
     const body = parse(housekeepingBody, req.body);
-    await work(req, (tx, a) => updateRoomStatus(tx, a, pId(req), body.status, body.note ?? null));
+    await work(req, (tx, a) =>
+      updateRoomStatus(tx, a, pId(req), body.status, body.note ?? null, {
+        id: body.cleaningId,
+        checked: body.checked,
+        linenChanged: body.linenChanged,
+      }),
+    );
     res.json({ ok: true });
+  });
+  r.post('/rooms/:id/send-back', requirePermission('housekeeping:inspect'), async (req, res) => {
+    const roomId = pId(req);
+    const body = parse(voidBody, req.body);
+    await work(req, (tx, a) => failInspection(tx, a, roomId, body.reason));
+    res.json({ ok: true });
+  });
+  r.post('/assign', requirePermission('housekeeping:assign'), async (req, res) => {
+    const body = parse(hkAssignBody, req.body);
+    res.json(await work(req, (tx, a) => assignRooms(tx, a, body.propertyId, body.assignments)));
+  });
+  r.put('/checklists/:id', requirePermission('housekeeping:assign'), async (req, res) => {
+    const typeId = pId(req);
+    const body = parse(checklistBody, req.body);
+    res.json(await work(req, (tx, a) => setChecklist(tx, a, typeId, body.items)));
+  });
+  return r;
+}
+
+function lostFoundRouter(): Router {
+  const r = Router();
+  r.get('/', requirePermission('housekeeping:lost_found'), async (req, res) => {
+    const propertyId = qId(req);
+    res.json(await work(req, (tx, a) => listLost(tx, a, propertyId)));
+  });
+  r.post('/', requirePermission('housekeeping:lost_found'), async (req, res) => {
+    const body = parse(lostItemBody, req.body);
+    res.status(201).json(await work(req, (tx, a) => recordLost(tx, a, body)));
+  });
+  r.post('/:id/handle', requirePermission('housekeeping:lost_found'), async (req, res) => {
+    const itemId = pId(req);
+    const body = parse(lostHandleBody, req.body);
+    res.json(await work(req, (tx, a) => handleLost(tx, a, itemId, body.status, body.handedTo, body.note)));
   });
   return r;
 }
@@ -544,6 +596,7 @@ export function companyRouters(): [string, Router][] {
     ['reports', reportsRouter()],
     ['restaurant', restaurantRouter()],
     ['housekeeping', housekeepingRouter()],
+    ['lost-found', lostFoundRouter()],
     ['people', peopleRouter()],
     ['roles', rolesRouter()],
     ['audit', auditRouter()],

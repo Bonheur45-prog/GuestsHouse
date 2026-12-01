@@ -169,6 +169,8 @@ function MyWork({ v }: { v: TodayView }) {
       label: 'My repairs',
       value: v.me.myJobs ? `${v.me.myJobs} to fix` : 'Nothing given to you',
     });
+  if (v.me.myRooms)
+    items.push({ to: '/housekeeping', icon: Broom, label: 'My rooms', value: `${v.me.myRooms} to clean` });
   const clean = v.properties.reduce((n, p) => n + (p.toClean ?? p.rooms?.toClean ?? 0), 0);
   if (v.properties.some((p) => p.toClean !== null || p.rooms))
     items.push({

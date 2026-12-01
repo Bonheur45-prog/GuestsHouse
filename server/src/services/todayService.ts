@@ -11,6 +11,7 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 import type { Actor } from './actor';
 import { listAccounts } from './accountService';
+import { myRoomsToClean } from './housekeepingService';
 import { myOpenJobs } from './maintenanceService';
 import { stockView } from './stockService';
 import { board } from './boardService';
@@ -207,6 +208,9 @@ export async function today(tx: Tx, actor: Actor, currentPropertyId: string | nu
     openOrders = row?.n ?? 0;
   }
 
+  const myRooms = propertiesWith(actor.access, 'housekeeping:update', visible).length
+    ? await myRoomsToClean(tx, actor)
+    : null;
   const myJobs = propertiesWith(actor.access, 'maintenance:work', visible).length ? await myOpenJobs(tx, actor) : null;
   for (const pid of propertiesWith(actor.access, 'maintenance:manage', visible)) {
     const [row] = await tx
@@ -259,6 +263,6 @@ export async function today(tx: Tx, actor: Actor, currentPropertyId: string | nu
     properties: out,
     trend,
     alerts,
-    me: { shift, mayOpenShift: mayShift, kitchenWaiting, openOrders, myJobs },
+    me: { shift, mayOpenShift: mayShift, kitchenWaiting, openOrders, myJobs, myRooms },
   };
 }

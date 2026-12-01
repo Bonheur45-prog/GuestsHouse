@@ -628,6 +628,8 @@ export interface TodayView {
     openOrders: number | null;
     /** Repair jobs given to this person and not yet fixed. */
     myJobs: number | null;
+    /** Rooms given to this person to clean today and not clean yet. */
+    myRooms: number | null;
   };
 }
 
@@ -641,6 +643,7 @@ export const NOTIFICATION_KINDS = [
   'maintenance',
   'laundry',
   'low_stock',
+  'inspection',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -812,4 +815,60 @@ export interface StockView {
   /** This month, at average cost. */
   month: { received: number; used: number; lost: number };
   totalValue: number;
+}
+
+/* ---------- Stage 3: housekeeping and lost and found ---------- */
+
+export interface CleaningView {
+  id: string;
+  byName: string;
+  at: string;
+  checked: string[];
+  linenChanged: boolean;
+  /** null: not inspected yet. */
+  passed: boolean | null;
+  inspectedByName: string | null;
+  inspectionNote: string | null;
+}
+
+export interface HousekeepingRoomView {
+  roomId: string;
+  number: string;
+  buildingName: string;
+  roomTypeId: string;
+  status: import('./domain').RoomStatus;
+  occupied: boolean;
+  departingToday: boolean;
+  assigneeId: string | null;
+  assigneeName: string | null;
+  checklist: string[];
+  lastCleaning: CleaningView | null;
+  lastChange: { at: string; byName: string | null; note: string | null } | null;
+}
+
+export interface HousekeepingView {
+  day: string;
+  rooms: HousekeepingRoomView[];
+  /** People who clean, for giving out rooms (only for those who may). */
+  housekeepers: { id: string; name: string }[] | null;
+  roomTypes: { id: string; name: string; checklist: string[] }[];
+}
+
+export type LostStatus = 'kept' | 'returned' | 'disposed';
+
+export interface LostItemView {
+  id: string;
+  description: string;
+  roomNumber: string | null;
+  place: string | null;
+  status: LostStatus;
+  foundByName: string;
+  foundAt: string;
+  photo: string | null;
+  handedTo: string | null;
+  handledByName: string | null;
+  handledAt: string | null;
+  note: string | null;
+  /** The guest who last stayed in the room before it was found, to help find the owner. */
+  lastGuest: string | null;
 }

@@ -32,7 +32,7 @@ describe('who may do what', () => {
     expect((await api(hk).get(`/api/frontdesk/board?propertyId=${c.propertyId}`)).body.code).toBe('forbidden');
     const list = await api(hk).get(`/api/housekeeping?propertyId=${c.propertyId}`);
     expect(list.status).toBe(200);
-    const roomId = list.body[0].roomId;
+    const roomId = list.body.rooms[0].roomId;
     expect((await api(hk).post(`/api/housekeeping/rooms/${roomId}`, { status: 'cleaning' })).status).toBe(200);
     // Taking a room out of use is a manager's decision.
     expect((await api(hk).post(`/api/housekeeping/rooms/${roomId}`, { status: 'out_of_order' })).body.code).toBe(
