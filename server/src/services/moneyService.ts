@@ -1,3 +1,4 @@
+import { formatMoney } from '@gh/contracts';
 import {
   ACCOUNTS,
   addDays,
@@ -13,6 +14,7 @@ import {
   type PeriodReport,
   type ShiftView,
 } from '@gh/contracts';
+import { notify } from './notifyService';
 import type { closeShiftBody, expenseBody, openShiftBody } from '@gh/contracts';
 import type { z } from 'zod';
 import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
@@ -157,6 +159,15 @@ export async function closeShift(
     summary: `Cash shift closed: expected ${expected}, counted ${body.countedCash}${difference ? `, ${difference > 0 ? 'over' : 'short'} by ${Math.abs(difference)}` : ''}`,
     details: { expected, counted: body.countedCash, difference },
   });
+  if (difference !== 0)
+    await notify(tx, actor, {
+      permission: 'money:shifts_all',
+      propertyId: shift.propertyId,
+      kind: 'cash_difference',
+      title: `Cash ${difference < 0 ? 'short' : 'over'} by ${formatMoney(Math.abs(difference), actor.company.currency)}`,
+      body: `${view?.userName ?? 'A'}'s cash shift closed by ${actor.userName}: expected ${formatMoney(expected, actor.company.currency)}, counted ${formatMoney(body.countedCash, actor.company.currency)}.`,
+      link: '/money',
+    });
   const [row] = await tx.select().from(t.shifts).where(eq(t.shifts.id, id));
   return (await shiftViews(tx, [row!]))[0]!;
 }

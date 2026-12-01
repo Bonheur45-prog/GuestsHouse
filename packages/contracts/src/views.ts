@@ -618,3 +618,51 @@ export interface TodayView {
     openOrders: number | null;
   };
 }
+
+/* ---------- Stage 2: inbox and staff messages ---------- */
+
+export const NOTIFICATION_KINDS = ['cash_difference', 'void', 'out_of_order', 'left_owing'] as const;
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+export interface NotificationView {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  link: string | null;
+  propertyId: string | null;
+  createdAt: string;
+  read: boolean;
+}
+
+export interface InboxView {
+  items: NotificationView[];
+  unread: number;
+  /** Unread staff messages, for the badge. */
+  unreadMessages: number;
+}
+
+export interface MessageView {
+  id: string;
+  fromUserId: string;
+  fromName: string;
+  body: string;
+  createdAt: string;
+  mine: boolean;
+}
+
+/** A conversation: a property's group ("p:<id>") or one person ("u:<id>"). */
+export interface ThreadView {
+  thread: string;
+  name: string;
+  isGroup: boolean;
+  last: MessageView | null;
+  unread: number;
+}
+
+export interface ThreadDetail {
+  thread: string;
+  name: string;
+  isGroup: boolean;
+  messages: MessageView[];
+}
