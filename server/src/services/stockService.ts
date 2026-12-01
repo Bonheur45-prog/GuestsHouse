@@ -14,7 +14,7 @@ import {
   type supplierPaymentBody,
   type supplierPatch,
 } from '../contracts';
-import { and, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, gte, inArray, isNull, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import { t, type Tx } from '../data';
 import { fail } from '../lib/errors';
@@ -519,4 +519,27 @@ export async function voidSupplierPayment(tx: Tx, actor: Actor, id: string, reas
     summary: `Cancelled a supplier payment of ${formatMoney(p.amount, p.currency)}: ${reason}`,
   });
   return stockView(tx, actor, p.propertyId);
+}
+
+/** Only the items at or below their order level, for the Today screen: two queries, not the whole stock view. */
+export async function lowStockAt(
+  tx: Tx,
+  actor: Actor,
+  propertyId: string,
+): Promise<{ name: string; unit: string; quantity: number }[]> {
+  assertCan(actor, 'stock:view', propertyId);
+  const items = await tx
+    .select({ id: t.stockItems.id, name: t.stockItems.name, unit: t.stockItems.unit, lowLevel: t.stockItems.lowLevel })
+    .from(t.stockItems)
+    .where(and(eq(t.stockItems.propertyId, propertyId), isNull(t.stockItems.archivedAt), gt(t.stockItems.lowLevel, 0)))
+    .orderBy(t.stockItems.name);
+  if (!items.length) return [];
+  const q = await quantities(
+    tx,
+    items.map((i) => i.id),
+  );
+  return items
+    .map((i) => ({ name: i.name, unit: i.unit, quantity: q.get(i.id) ?? 0, lowLevel: i.lowLevel }))
+    .filter((i) => i.quantity <= i.lowLevel)
+    .map(({ name, unit, quantity }) => ({ name, unit, quantity }));
 }

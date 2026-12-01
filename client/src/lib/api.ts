@@ -16,7 +16,12 @@ export const API_URL =
 
 export type Ok<T> = { ok: true; data: T; queued?: false };
 export type Queued = { ok: true; data: null; queued: true };
-export type Failed = { ok: false; error: string; code: ErrorCode | 'offline'; fields?: Record<string, string> };
+export type Failed = {
+  ok: false;
+  error: string;
+  code: ErrorCode | 'offline' | 'timeout';
+  fields?: Record<string, string>;
+};
 export type Result<T> = Ok<T> | Failed;
 export type WriteResult<T> = Ok<T> | Queued | Failed;
 
@@ -40,6 +45,18 @@ export function onSessionEvents(handlers: { refreshed: (view: unknown) => void; 
 }
 
 const OFFLINE: Failed = { ok: false, error: 'No connection. Check the internet and try again.', code: 'offline' };
+/** The server was reached but did not answer in time: not the same as no connection. */
+const TIMEOUT: Failed = {
+  ok: false,
+  error: 'The server is taking too long to answer. Try again in a moment.',
+  code: 'timeout',
+};
+/** How long a request may take before the app gives up on it. */
+const REQUEST_LIMIT_MS = 20_000;
+
+class TimedOut extends Error {
+  override name = 'TimedOut';
+}
 
 function isNetworkError(error: unknown): boolean {
   return error instanceof TypeError || (error instanceof DOMException && error.name === 'AbortError');
@@ -51,7 +68,11 @@ async function send(method: string, path: string, body: unknown, key: string | n
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   if (key) headers[IDEMPOTENCY_HEADER] = key;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20_000);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, REQUEST_LIMIT_MS);
   try {
     return await fetch(`${API_URL}${path}`, {
       method,
@@ -60,6 +81,8 @@ async function send(method: string, path: string, body: unknown, key: string | n
       credentials: 'include',
       signal: controller.signal,
     });
+  } catch (error) {
+    throw timedOut ? new TimedOut() : error;
   } finally {
     clearTimeout(timer);
   }
@@ -125,6 +148,7 @@ export async function request<T>(
     }
     return await toResult<T>(res);
   } catch (error) {
+    if (error instanceof TimedOut) return TIMEOUT;
     if (isNetworkError(error)) return OFFLINE;
     throw error;
   }
@@ -159,7 +183,9 @@ export async function write<T>(
     return { ok: true, data: null, queued: true };
   }
   const result = await request<T>(method, path, body, key);
-  if (!result.ok && result.code === 'offline') {
+  // Kept on the device and sent again with the same key: if the server did save it before
+  // answering too late, it answers the replay with what it already saved.
+  if (!result.ok && (result.code === 'offline' || result.code === 'timeout')) {
     await enqueue({ key, action, label, method, path, body });
     return { ok: true, data: null, queued: true };
   }

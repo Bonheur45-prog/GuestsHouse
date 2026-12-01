@@ -29,7 +29,7 @@ export function useResource<T>(path: string | null, options: { cacheKey?: string
       if (options.cacheKey) saveCache(options.cacheKey, res.data);
       return;
     }
-    if (res.code === 'offline' && options.cacheKey) {
+    if ((res.code === 'offline' || res.code === 'timeout') && options.cacheKey) {
       const cached = readCache<T>(options.cacheKey);
       if (cached) {
         setData(cached.data);
