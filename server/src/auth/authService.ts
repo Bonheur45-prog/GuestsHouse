@@ -14,7 +14,7 @@ import type { loginBody, registerBody } from '@gh/contracts';
 import { and, eq, gt, isNull, or, sql } from 'drizzle-orm';
 import { asPlatform, inCompany, PLATFORM_REASON, t, type Tx } from '../data';
 import { fail } from '../lib/errors';
-import { loadActor } from '../access/accessService';
+import { loadActor, loadSupportActor } from '../access/accessService';
 import { audit } from '../services/audit';
 import { dummyVerify, hashPassword, verifyPassword } from './passwords';
 import { hashToken, newRefreshToken, REFRESH_TOKEN_DAYS, signAccessToken } from './tokens';
@@ -232,8 +232,22 @@ export async function sessionView(
   companyId: string | null,
   sessionId: string,
   isPlatformAdmin: boolean,
+  /** A support look: read-only, until then. */
+  supportUntil?: Date,
 ): Promise<SessionView> {
-  const accessToken = await signAccessToken({ userId, companyId, sessionId, isPlatformAdmin });
+  const accessToken = supportUntil
+    ? await signAccessToken(
+        { userId, companyId, sessionId, isPlatformAdmin, support: true },
+        (supportUntil.getTime() - Date.now()) / 60_000,
+      )
+    : await signAccessToken({ userId, companyId, sessionId, isPlatformAdmin });
+  // The admin's own account is not in the company, so it is read in the platform scope.
+  const supportUser = supportUntil
+    ? await asPlatform(
+        PLATFORM_REASON.support,
+        async (tx) => (await tx.select().from(t.users).where(eq(t.users.id, userId)))[0],
+      )
+    : undefined;
   if (!companyId) {
     const user = await asPlatform(PLATFORM_REASON.session, async (tx) => {
       const [u] = await tx.select().from(t.users).where(eq(t.users.id, userId));
@@ -259,8 +273,9 @@ export async function sessionView(
     };
   }
   return inCompany(companyId, async (tx) => {
-    const actor = await loadActor(tx, userId, companyId);
-    const [user] = await tx.select().from(t.users).where(eq(t.users.id, userId));
+    const actor = supportUntil ? await loadSupportActor(tx, userId, companyId) : await loadActor(tx, userId, companyId);
+    const [user] = supportUntil ? [supportUser] : await tx.select().from(t.users).where(eq(t.users.id, userId));
+    if (!user) fail('not_logged_in');
     const [company] = await tx.select().from(t.companies).where(eq(t.companies.id, companyId));
     const props = await tx
       .select({ id: t.properties.id, name: t.properties.name, settings: t.properties.settings })
@@ -293,8 +308,10 @@ export async function sessionView(
         settings: readSettings(company!.settings),
         planModules: actor.company.planModules,
         disabledModules: actor.company.disabledModules,
+        billing: actor.billing,
       },
       access: actor.access,
+      support: supportUntil ? { until: supportUntil.toISOString() } : null,
       properties: visible.map((p) => ({
         id: p.id,
         name: p.name,

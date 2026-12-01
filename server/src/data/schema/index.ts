@@ -6,3 +6,4 @@ export * from './restaurant';
 export * from './rates';
 export * from './talk';
 export * from './departments';
+export * from './platform';

@@ -1,4 +1,5 @@
 import {
+  supportGrantBody,
   stayEmailBody,
   buildingBody,
   buildingPatchBody,
@@ -51,7 +52,7 @@ import {
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { parse } from '../lib/validate';
-import { anyCompanyUser, requirePermission } from '../middleware/requirePermission';
+import { actorOf, anyCompanyUser, requirePermission } from '../middleware/requirePermission';
 import { board, freeRooms } from '../services/boardService';
 import { businessDay, companyToday, settingsAt } from '../services/context';
 import { voidCharge, voidPayment } from '../services/folioService';
@@ -142,6 +143,8 @@ import {
 } from '../services/stayService';
 import { fail } from '../lib/errors';
 import { sendAndLog, sendInvitation } from '../mail/flows';
+import { companyBilling } from '../services/billingService';
+import { currentAnnouncements, endSupport, grantSupport, supportAccess } from '../services/supportService';
 import { confirmationSent, STAY_MAIL_LOG_KIND, stayMail } from '../mail/stayMail';
 import { logger } from '../config/logger';
 import { t } from '../data';
@@ -655,9 +658,38 @@ function auditRouter(): Router {
   return r;
 }
 
+/** What the company pays GuestsHouse: works even when the company is read-only until paid. */
+function billingRouter(): Router {
+  const r = Router();
+  r.get('/', requirePermission('admin:billing'), async (req, res) => res.json(await companyBilling(actorOf(req))));
+  return r;
+}
+
+/** The owner lets GuestsHouse support look, read-only, for a few hours. */
+function supportRouter(): Router {
+  const r = Router();
+  r.get('/', requirePermission('admin:settings'), async (req, res) => res.json(await work(req, supportAccess)));
+  r.post('/', requirePermission('admin:settings'), async (req, res) => {
+    const body = parse(supportGrantBody, req.body);
+    res.json(await work(req, (tx, a) => grantSupport(tx, a, body)));
+  });
+  r.delete('/', requirePermission('admin:settings'), async (req, res) => res.json(await work(req, endSupport)));
+  return r;
+}
+
+/** Messages from GuestsHouse shown at the top of the app. */
+function announcementsRouter(): Router {
+  const r = Router();
+  r.get('/', anyCompanyUser(), async (req, res) => res.json(await work(req, (tx) => currentAnnouncements(tx))));
+  return r;
+}
+
 export function companyRouters(): [string, Router][] {
   return [
     ['settings', settingsRouter()],
+    ['billing', billingRouter()],
+    ['support', supportRouter()],
+    ['announcements', announcementsRouter()],
     ['properties', propertiesRouter()],
     ['frontdesk', frontdeskRouter()],
     ['stays', staysRouter()],

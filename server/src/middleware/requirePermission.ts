@@ -1,7 +1,7 @@
 import { canSomewhere, moduleOf, type Permission } from '@gh/contracts';
 import type { Request, RequestHandler } from 'express';
 import { inCompany } from '../data';
-import { loadActor } from '../access/accessService';
+import { loadActor, loadSupportActor } from '../access/accessService';
 import { AppError, fail } from '../lib/errors';
 import type { Actor } from '../services/actor';
 import { authOf } from './requireAuth';
@@ -41,10 +41,18 @@ async function loadFor(req: Request): Promise<Actor> {
   if (req.actor) return req.actor;
   const auth = authOf(req);
   if (!auth.companyId) fail('forbidden');
-  const actor = await inCompany(auth.companyId, (tx) => loadActor(tx, auth.userId, auth.companyId!));
+  const actor = await inCompany(auth.companyId, (tx) =>
+    auth.support ? loadSupportActor(tx, auth.userId, auth.companyId!) : loadActor(tx, auth.userId, auth.companyId!),
+  );
   req.actor = actor;
+  if (actor.support && !READS.has(req.method)) fail('support_read_only');
+  if (!READS.has(req.method) && actor.billing.state === 'locked' && !req.originalUrl.startsWith('/api/billing'))
+    fail('subscription_ended');
   return actor;
 }
+
+/** Requests that only read. A company that is read-only until it pays may still send these. */
+const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export function requirePermission(permission: Permission): RequestHandler {
   return accessCheck(async (req, _res, next) => {
@@ -73,7 +81,9 @@ export function anyCompanyUser(): RequestHandler {
 /** Any logged-in person, with or without a company (their own account and session only). */
 export function anyUser(): RequestHandler {
   return accessCheck((req, _res, next) => {
-    authOf(req);
+    const auth = authOf(req);
+    // Support looks; it never changes the account it looks from.
+    if (auth.support && !READS.has(req.method)) return next(new AppError('support_read_only'));
     next();
   });
 }

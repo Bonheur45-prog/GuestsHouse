@@ -155,6 +155,20 @@
       "when": 1796125610487,
       "tag": "0021_purchase_orders_tenancy",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796137625585,
+      "tag": "0022_platform_billing",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796137626408,
+      "tag": "0023_platform_billing_rules",
+      "breakpoints": true
     }
   ]
 }

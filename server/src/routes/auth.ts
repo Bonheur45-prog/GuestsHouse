@@ -123,7 +123,8 @@ export function meRouter(): Router {
   const router = Router();
   router.get('/session', anyUser(), async (req, res) => {
     const auth = authOf(req);
-    res.json(await sessionView(auth.userId, auth.companyId, auth.sessionId, auth.isPlatformAdmin));
+    const supportUntil = auth.support && auth.expiresAt ? new Date(auth.expiresAt * 1000) : undefined;
+    res.json(await sessionView(auth.userId, auth.companyId, auth.sessionId, auth.isPlatformAdmin, supportUntil));
   });
   router.patch('/preferences', anyUser(), async (req, res) => {
     const body = parse(userPreferencesPatchSchema, req.body);

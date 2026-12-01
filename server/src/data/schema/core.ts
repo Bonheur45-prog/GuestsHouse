@@ -1,5 +1,16 @@
 import { sql } from 'drizzle-orm';
-import { boolean, index, integer, jsonb, pgTable, primaryKey, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { at, createdAt, idColumn, updatedAt } from './common';
 
 export const companies = pgTable('companies', {
@@ -22,6 +33,12 @@ export const companies = pgTable('companies', {
   country: text('country').notNull().default('RW'),
   settings: jsonb('settings').notNull().default({}),
   trialEndsAt: at('trial_ends_at'),
+  /** The plan bought (null: none chosen yet, the trial covers everything). */
+  planId: uuid('plan_id'),
+  /** monthly | yearly */
+  billingCycle: text('billing_cycle').notNull().default('monthly'),
+  /** The last day paid for. */
+  paidUntil: date('paid_until', { mode: 'string' }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

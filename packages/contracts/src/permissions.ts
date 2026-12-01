@@ -66,6 +66,7 @@ export const PERMISSIONS = {
     'admin:people', // invite staff, give roles, suspend people
     'admin:roles', // create and change roles
     'admin:audit', // read the audit log
+    'admin:billing', // see the plan, invoices and how to pay GuestsHouse
   ],
 } as const satisfies Record<Module, readonly string[]>;
 
@@ -126,4 +127,5 @@ export const PERMISSION_LABEL: Record<Permission, string> = {
   'admin:people': 'Manage staff',
   'admin:roles': 'Manage roles',
   'admin:audit': 'Read the audit log',
+  'admin:billing': 'See the plan and pay GuestsHouse',
 };

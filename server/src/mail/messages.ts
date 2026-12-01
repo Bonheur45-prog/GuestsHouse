@@ -170,3 +170,58 @@ export function ownerReport(p: {
     ),
   };
 }
+
+export function platformInvoice(p: {
+  companyName: string;
+  number: string;
+  description: string;
+  amount: number;
+  currency: string;
+  dueOn: string;
+  howToPay: string;
+  link: string;
+  footer: string;
+}): Message {
+  const amount = formatMoney(p.amount, p.currency);
+  const howHtml = p.howToPay
+    ? `<p><strong>How to pay</strong><br>${esc(p.howToPay).replace(/\n/g, '<br>')}</p>`
+    : '<p>Reply to this email to ask how to pay.</p>';
+  return {
+    subject: `GuestsHouse invoice ${p.number}: ${amount}, due ${p.dueOn}`,
+    text: `Hello,\n\nInvoice ${p.number} for ${p.companyName}: ${p.description}.\nAmount: ${amount}\nDue: ${p.dueOn}\n\n${p.howToPay ? `How to pay:\n${p.howToPay}\n\n` : ''}Please put ${p.number} as the payment reference.\nSee your invoices: ${p.link}\n\n${p.footer}`,
+    html: layout(
+      `Invoice ${p.number}`,
+      `${rows([
+        ['For', p.description],
+        ['Amount', amount],
+        ['Due', p.dueOn],
+      ])}${howHtml}<p>Please put <strong>${esc(p.number)}</strong> as the payment reference.</p>${button(p.link, 'See my invoices')}<p style="color:#5b6b86;font-size:13px">${esc(p.footer)}</p>`,
+      p.companyName,
+    ),
+  };
+}
+
+export function platformPaymentReceived(p: {
+  companyName: string;
+  number: string;
+  amount: number;
+  currency: string;
+  left: number;
+  paidUntil: string | null;
+}): Message {
+  const amount = formatMoney(p.amount, p.currency);
+  const left =
+    p.left > 0
+      ? `${formatMoney(p.left, p.currency)} is still to pay on this invoice.`
+      : 'This invoice is paid in full.';
+  const until = p.paidUntil ? ` GuestsHouse is paid until ${p.paidUntil}.` : '';
+  return {
+    subject: `Payment received: ${amount} for ${p.number}`,
+    text: `Hello,\n\nWe received ${amount} from ${p.companyName} for invoice ${p.number}. ${left}${until}\n\nThank you.`,
+    html: layout(
+      'Payment received, thank you',
+      `<p>We received <strong>${esc(amount)}</strong> for invoice ${esc(p.number)}.</p><p>${esc(left)}${esc(until)}</p>`,
+      p.companyName,
+    ),
+  };
+}

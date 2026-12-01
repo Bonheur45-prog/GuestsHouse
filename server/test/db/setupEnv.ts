@@ -11,7 +11,7 @@ process.env.DATABASE_URL = app.toString();
 process.env.JWT_SECRET = 'test-secret-that-is-long-enough-0123456789';
 process.env.COOKIE_SECURE = 'false';
 process.env.CLIENT_ORIGINS = 'http://localhost:5173';
-process.env.LOG_LEVEL = 'silent';
+process.env.LOG_LEVEL = process.env.DEBUG_LOG ?? 'silent';
 
 const adminDb = new URL(admin.toString());
 adminDb.pathname = `/${TEST_DB}`;

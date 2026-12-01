@@ -1,6 +1,8 @@
 import { newId, type PropertyView, type SessionView } from '@gh/contracts';
 import request from 'supertest';
 import { createApp } from '../../src/app';
+import { hashPassword } from '../../src/auth/passwords';
+import { asPlatform, PLATFORM_REASON, t } from '../../src/data';
 
 export const app = createApp();
 
@@ -98,3 +100,23 @@ export async function openShift(c: Company, token = c.token, float = 0) {
 }
 
 export { newId };
+
+/** A Platform Super Admin, logged in. */
+export async function platformAdmin(): Promise<string> {
+  const email = `admin-${unique()}@example.com`;
+  const password = 'platform admin password';
+  const hash = await hashPassword(password);
+  await asPlatform(PLATFORM_REASON.cli, (tx) =>
+    tx.insert(t.users).values({
+      id: newId(),
+      companyId: null,
+      name: 'Platform Admin',
+      email,
+      passwordHash: hash,
+      isPlatformAdmin: true,
+    }),
+  );
+  const res = await api().post('/api/auth/login', { email, password });
+  if (res.status !== 200) throw new Error(`admin login failed: ${res.status}`);
+  return (res.body as SessionView).accessToken;
+}

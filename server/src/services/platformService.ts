@@ -1,4 +1,5 @@
-import { isModule, type Module, type PlatformCompanyView } from '@gh/contracts';
+import { isModule, type BillingCycle, type Module, type PlatformCompanyView } from '@gh/contracts';
+import { billingOf, owedByCompany } from './billingService';
 import type { platformCompanyPatchBody } from '@gh/contracts';
 import type { z } from 'zod';
 import { desc, eq, sql } from 'drizzle-orm';
@@ -20,6 +21,8 @@ export async function listCompanies(): Promise<PlatformCompanyView[]> {
       people: number;
       owner: string | null;
       last: Date | null;
+      stays: number;
+      support: Date | null;
     }>(sql`
       select c.id as company_id,
         (select count(*)::int from properties p where p.company_id = c.id and p.archived_at is null) as properties,
@@ -27,8 +30,12 @@ export async function listCompanies(): Promise<PlatformCompanyView[]> {
         (select count(*)::int from users u where u.company_id = c.id) as people,
         (select u.email from users u join role_assignments ra on ra.user_id = u.id join roles ro on ro.id = ra.role_id
            where u.company_id = c.id and ro.key = 'owner' order by u.created_at limit 1) as owner,
-        (select max(a.at) from audit_log a where a.company_id = c.id) as last
+        (select max(a.created_at) from audit_log a where a.company_id = c.id) as last,
+        (select count(*)::int from stays s where s.company_id = c.id and s.created_at > now() - interval '30 days') as stays,
+        (select max(g.ends_at) from support_grants g where g.company_id = c.id and g.ended_at is null and g.ends_at > now()) as support
       from companies c`);
+    const plans = await tx.select({ id: t.plans.id, name: t.plans.name }).from(t.plans);
+    const owed = await owedByCompany(tx);
     const by = new Map(stats.rows.map((s) => [s.company_id, s]));
     return rows.map((c) => {
       const s = by.get(c.id);
@@ -45,6 +52,14 @@ export async function listCompanies(): Promise<PlatformCompanyView[]> {
         rooms: s?.rooms ?? 0,
         people: s?.people ?? 0,
         lastActivityAt: s?.last ? new Date(s.last).toISOString() : null,
+        planId: c.planId,
+        planName: plans.find((p) => p.id === c.planId)?.name ?? null,
+        cycle: c.billingCycle as BillingCycle,
+        paidUntil: c.paidUntil,
+        billing: billingOf(c),
+        owed: owed.get(c.id) ?? 0,
+        staysLast30: s?.stays ?? 0,
+        supportUntil: s?.support ? new Date(s.support).toISOString() : null,
       };
     });
   });
