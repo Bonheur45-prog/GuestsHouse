@@ -50,7 +50,7 @@ export async function reportPdf(doc: ReportDoc): Promise<Buffer> {
         .fontSize(8)
         .text(f.label, x + 10, y + 8, { width: w - 20 });
       pdf
-        .fillColor(f.tone === 'bad' ? '#c0262d' : INK)
+        .fillColor(f.tone === 'bad' && f.value ? '#c0262d' : INK)
         .font('Helvetica-Bold')
         .fontSize(13)
         .text(cellText(f.value, f.kind, doc.currency), x + 10, y + 22, { width: w - 20 });
