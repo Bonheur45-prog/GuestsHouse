@@ -42,6 +42,8 @@ import {
   stayBody,
   stayGuestBody,
   voidBody,
+  REPORT_KINDS,
+  reportQuery,
   wingBody,
   wingPatchBody,
 } from '@gh/contracts';
@@ -136,6 +138,8 @@ import {
   setStayGuest,
   stayDetail,
 } from '../services/stayService';
+import { reportPdf, reportXlsx } from '../reports/files';
+import { buildReport, defaultParams } from '../services/reportService';
 import { devicesRouter, laundryRouter, maintenanceRouter, stockRouter, todayRouter } from './stage2';
 import { inboxRouter, messagesRouter } from './talk';
 import { pId, qDay, qId, qOptionalDay, query, work } from './helpers';
@@ -415,6 +419,25 @@ function reportsRouter(): Router {
     const from = qDay(req, 'from');
     const to = qDay(req, 'to');
     res.json(await work(req, (tx, a) => periodReport(tx, a, propertyId, from, to)));
+  });
+  // Every report as one document; ?format=pdf or xlsx downloads it as a file.
+  r.get('/doc/:kind', anyCompanyUser(), async (req, res) => {
+    const kind = parse(z.object({ kind: z.enum(REPORT_KINDS) }), { kind: req.params.kind }).kind;
+    const q = parse(reportQuery, req.query);
+    const doc = await work(req, (tx, a) => buildReport(tx, a, kind, defaultParams(a, q)));
+    if (!q.format) return void res.json(doc);
+    const name = `${doc.title} ${q.day ?? `${q.from ?? ''} ${q.to ?? ''}`}`
+      .trim()
+      .replace(/[^A-Za-z0-9 -]/g, '')
+      .replace(/\s+/g, '-');
+    const file = q.format === 'pdf' ? await reportPdf(doc) : await reportXlsx(doc);
+    res.setHeader(
+      'Content-Type',
+      q.format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${name}.${q.format}"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(file);
   });
   r.get('/accounts', requirePermission('money:reports'), async (req, res) => {
     const propertyId = optionalProperty(req);

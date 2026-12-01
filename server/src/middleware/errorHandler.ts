@@ -47,6 +47,8 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
     // The same id sent twice (a repeated offline request): someone already saved it.
     if (pg.code === '23505' && pg.constraint?.endsWith('_pkey')) return sendError(res, 'conflict');
     if (pg.code === '40001' || pg.code === '40P01') return sendError(res, 'conflict');
+    // A property or room of another company (see 0017_property_guard.sql): it does not exist here.
+    if (pg.code === 'GH404') return sendError(res, 'not_found');
   }
   logger.error({ err: error, method: req.method, path: req.path }, 'Request failed');
   sendError(res, 'server_error');
