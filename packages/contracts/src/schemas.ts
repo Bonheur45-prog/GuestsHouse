@@ -137,8 +137,8 @@ export const personBody = z.strictObject({
   name: name(),
   email,
   phone,
-  /** A first password the person changes after logging in. */
-  password,
+  /** A first password the person changes after logging in. Leave it out to email an invitation instead. */
+  password: password.optional(),
   roles: z
     .array(z.strictObject({ roleId: id, propertyId: id.nullable() }))
     .min(1, 'Give at least one role')
@@ -657,4 +657,14 @@ export const lostHandleBody = z.strictObject({
   status: z.enum(['returned', 'disposed']),
   handedTo: z.string().trim().min(2).max(120).optional(),
   note: optionalText(300),
+});
+
+/* ---------- Stage 4: email ---------- */
+
+export const forgotBody = z.strictObject({ email });
+export const linkBody = z.strictObject({ token: z.string().min(20).max(200), password });
+export const stayEmailBody = z.strictObject({
+  kind: z.enum(['receipt', 'confirmation']),
+  /** Another address than the guest's, for example a company's. */
+  to: email.optional(),
 });

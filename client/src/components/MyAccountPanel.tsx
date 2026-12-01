@@ -1,4 +1,11 @@
-import { NAV_LAYOUTS, readPreferences, type NavLayout } from '@gh/contracts';
+import {
+  EMAIL_REPORTS,
+  EMAIL_REPORTS_LABEL,
+  NAV_LAYOUTS,
+  readPreferences,
+  type EmailReports,
+  type NavLayout,
+} from '@gh/contracts';
 import { SignOut } from '@phosphor-icons/react';
 import { useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
@@ -6,7 +13,7 @@ import { useMe } from '../lib/session';
 import { Panel } from './Panel';
 import { Picture, PictureUpload } from './Picture';
 import { useToast } from './Toast';
-import { Banner, Button, Row, Rows, Section, Segmented, TextField } from './ui';
+import { Banner, Button, Row, Rows, Section, Segmented, SelectField, TextField } from './ui';
 
 const LAYOUT_LABEL: Record<NavLayout, string> = {
   auto: 'Automatic',
@@ -22,6 +29,8 @@ export function MyAccountPanel({ onClose, onLogout }: { onClose: () => void; onL
   const prefs = readPreferences(user.preferences);
   const [layout, setLayout] = useState<NavLayout>(prefs.navLayout);
   const [layoutError, setLayoutError] = useState<string | null>(null);
+  const [reports, setReports] = useState<EmailReports>(prefs.emailReports);
+  const [reportsError, setReportsError] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(user.hasPhoto ? 'saved' : null);
   const [pw, setPw] = useState({ current: '', next: '', again: '' });
   const [pwError, setPwError] = useState<string | null>(null);
@@ -38,6 +47,15 @@ export function MyAccountPanel({ onClose, onLogout }: { onClose: () => void; onL
     }
     await me.reload();
     toast('Menu layout saved');
+  }
+
+  async function chooseReports(v: EmailReports) {
+    setReportsError(null);
+    const r = await api.patch('/api/me/preferences', { emailReports: v });
+    if (!r.ok) return setReportsError(r.error);
+    setReports(v);
+    await me.reload();
+    toast('Email report choice saved');
   }
 
   async function changePassword(e: FormEvent) {
@@ -110,6 +128,20 @@ export function MyAccountPanel({ onClose, onLogout }: { onClose: () => void; onL
         </p>
         {layoutError ? <Banner tone="error">{layoutError}</Banner> : null}
       </Section>
+
+      {me.view.company ? (
+        <Section title="The report by email">
+          <SelectField
+            label="Send me the money and rooms report"
+            hint="Yesterday's income, money received, expenses and rooms sold, for the properties whose reports you may see. Sent around 07:00."
+            value={reports}
+            disabled={me.offline}
+            onChange={(e) => void chooseReports(e.target.value as EmailReports)}
+            options={EMAIL_REPORTS.map((v) => ({ value: v, label: EMAIL_REPORTS_LABEL[v] }))}
+          />
+          {reportsError ? <Banner tone="error">{reportsError}</Banner> : null}
+        </Section>
+      ) : null}
 
       <Section title="Where you work">
         <Rows>

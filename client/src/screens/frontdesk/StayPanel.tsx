@@ -16,7 +16,7 @@ import {
   type StayDetail,
   type StaySummary,
 } from '@gh/contracts';
-import { Printer, X } from '@phosphor-icons/react';
+import { EnvelopeSimple, Printer, X } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Dialog, Panel } from '../../components/Panel';
 import { PaymentForm } from '../../components/PaymentForm';
@@ -111,6 +111,7 @@ export function StayPanel({
     null,
   );
   const [printing, setPrinting] = useState(false);
+  const [emailing, setEmailing] = useState(false);
   const offlineCopy = !res.data && res.error && fallback ? fromSummary(fallback, me.currency) : null;
   const stay = res.data ?? offlineCopy;
 
@@ -163,9 +164,14 @@ export function StayPanel({
       subtitle={`Room ${stay.roomNumber}, ${dayLabel(stay.arrival)} to ${dayLabel(stay.departure)} (${nightsLabel(nights)})`}
       onClose={onClose}
       headerExtra={
-        <Button variant="ghost" iconOnly icon={<Printer size={20} />} onClick={() => setPrinting(true)}>
-          Print the bill
-        </Button>
+        <>
+          <Button variant="ghost" iconOnly icon={<EnvelopeSimple size={20} />} onClick={() => setEmailing(true)}>
+            Email the guest
+          </Button>
+          <Button variant="ghost" iconOnly icon={<Printer size={20} />} onClick={() => setPrinting(true)}>
+            Print the bill
+          </Button>
+        </>
       }
       footer={footer}
     >
@@ -430,6 +436,7 @@ export function StayPanel({
         />
       ) : null}
       {printing ? <Receipt stay={stay} onDone={() => setPrinting(false)} /> : null}
+      {emailing ? <EmailStay stay={stay} onClose={() => setEmailing(false)} /> : null}
     </Panel>
   );
 }
@@ -988,3 +995,52 @@ function ReasonDialog({
 }
 
 export { ReasonDialog };
+
+/** Emails the bill, or the booking confirmation of a reservation. "Sent" only when the server says so. */
+function EmailStay({ stay, onClose }: { stay: StayDetail; onClose: () => void }) {
+  const toast = useToast();
+  const [kind, setKind] = useState<'receipt' | 'confirmation'>(stay.status === 'reserved' ? 'confirmation' : 'receipt');
+  const [to, setTo] = useState(stay.guest.email ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function send() {
+    setBusy(true);
+    const r = await api.post<{ to: string }>(`/api/stays/${stay.id}/email`, { kind, ...(to.trim() ? { to: to.trim() } : {}) });
+    setBusy(false);
+    if (!r.ok) return setError(r.fields?.to ?? r.error);
+    toast(`Email sent to ${r.data.to}`);
+    onClose();
+  }
+  return (
+    <Dialog
+      title="Email the guest"
+      onClose={onClose}
+      actions={
+        <>
+          <Button onClick={onClose}>Back</Button>
+          <Button variant="primary" busy={busy} disabled={!to.trim()} onClick={() => void send()}>
+            Send
+          </Button>
+        </>
+      }
+    >
+      {error ? <Banner tone="error">{error}</Banner> : null}
+      <Segmented<'receipt' | 'confirmation'>
+        label="What to send"
+        value={kind}
+        onChange={setKind}
+        options={[
+          { value: 'receipt', label: 'The bill' },
+          { value: 'confirmation', label: 'Booking confirmation' },
+        ]}
+      />
+      <TextField
+        label="Email address"
+        type="email"
+        hint={stay.guest.email ? undefined : 'This guest has no email address on file.'}
+        value={to}
+        onChange={(e) => setTo(e.target.value)}
+      />
+    </Dialog>
+  );
+}

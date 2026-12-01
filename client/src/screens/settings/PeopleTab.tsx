@@ -180,6 +180,7 @@ function PersonPanel({
     phone: person?.phone ?? '',
     password: '',
   });
+  const [byEmail, setByEmail] = useState(true);
   const [held, setHeld] = useState<{ roleId: string; propertyId: string | null }[]>(
     person?.roles.map((r) => ({ roleId: r.roleId, propertyId: r.propertyId })) ?? [
       { roleId: roles.find((r) => r.key === 'receptionist')?.id ?? roles[0]!.id, propertyId: null },
@@ -209,7 +210,7 @@ function PersonPanel({
         name: form.name.trim(),
         email: form.email.trim(),
         ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
-        password: form.password,
+        ...(byEmail ? {} : { password: form.password }),
         roles: held,
       };
       const parsed = personBody.safeParse(body);
@@ -217,7 +218,14 @@ function PersonPanel({
         setBusy(false);
         return setErrors(Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])));
       }
-      r = await api.post<PersonView[]>('/api/people', parsed.data);
+      const added = await api.post<{ people: PersonView[]; emailError?: string }>('/api/people', parsed.data);
+      if (added.ok) {
+        setBusy(false);
+        if (added.data.emailError) toast(`${form.name} added, but the invitation was not sent: ${added.data.emailError}`, 'error');
+        else toast(byEmail ? `${form.name} added. An email asks them to choose a password.` : `${form.name} added. Give them their email and first password.`);
+        return onSaved(added.data.people);
+      }
+      r = added;
     }
     setBusy(false);
     if (!r.ok) {
@@ -241,7 +249,7 @@ function PersonPanel({
     <Panel
       title={person ? person.name : 'Add a person'}
       subtitle={
-        person ? person.email : 'They log in with this email and the first password you set, then choose their own.'
+        person ? person.email : 'They log in with this email. They choose their password from an invitation email, or you set a first one.'
       }
       onClose={onClose}
       footer={
@@ -283,6 +291,14 @@ function PersonPanel({
         onChange={(e) => setForm({ ...form, phone: e.target.value })}
       />
       {!person ? (
+        <Check
+          label="Email them an invitation to choose a password"
+          hint="Untick to set a first password yourself, for someone without email at hand."
+          checked={byEmail}
+          onChange={setByEmail}
+        />
+      ) : null}
+      {!person && !byEmail ? (
         <TextField
           label="First password"
           type="text"
@@ -370,6 +386,16 @@ function PersonPanel({
             }}
           >
             Reset password
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={async () => {
+              const r = await api.post(`/api/people/${person.id}/invite`, {});
+              if (!r.ok) return setError(r.error);
+              toast(`Email sent to ${person.email}. The link works for 7 days.`);
+            }}
+          >
+            Email a link to choose a password
           </Button>
         </Section>
       ) : null}

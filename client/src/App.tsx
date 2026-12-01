@@ -5,6 +5,7 @@ import { AppShell } from './components/AppShell';
 import { Spinner } from './components/ui';
 import { useSession } from './lib/session';
 import { ChangePasswordScreen } from './screens/login/ChangePasswordScreen';
+import { ChoosePasswordScreen, linkFromAddress } from './screens/login/LinkScreens';
 import { LoginScreen } from './screens/login/LoginScreen';
 
 const Today = lazy(() => import('./screens/today/TodayScreen'));
@@ -37,6 +38,8 @@ function Gate({ any, children }: { any: Permission[]; children: ReactNode }) {
 
 export function App() {
   const session = useSession();
+  const link = linkFromAddress();
+  if (link) return <ChoosePasswordScreen kind={link.kind} token={link.token} />;
   if (session.state.status === 'starting') {
     return (
       <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>

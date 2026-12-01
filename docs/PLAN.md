@@ -50,7 +50,9 @@ Tick an item only when it is built, tested and pushed.
 - [x] Sales by room type, by source, by menu item; occupancy, ADR, RevPAR by period and property
 - [x] Night audit report, shift history, voids and discounts report
 - [x] Every report to PDF and Excel
-- [ ] Brevo email: receipts, booking confirmations, invitations, password reset, scheduled daily/weekly owner reports (tested with a fake mail server in CI)
+- [x] Brevo email: receipts, booking confirmations, invitations, password reset, scheduled daily/weekly owner reports (tested with a fake mail server in CI)
+  - Done: with no `BREVO_API_KEY` nothing is sent and every screen says so; each attempt is in the email log.
+- [ ] Stock in StockPro's style: stock levels, restock and adjust, purchase orders (order, receive, supplier invoice, paid and owed), suppliers
 
 ## Stage 5 — Platform admin and billing
 

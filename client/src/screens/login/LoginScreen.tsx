@@ -4,9 +4,10 @@ import { Mark } from '../../components/AppShell';
 import { Banner, Button, TextField } from '../../components/ui';
 import { useSession } from '../../lib/session';
 import s from './Login.module.css';
+import { ForgotPassword } from './LinkScreens';
 import { QuickSwitch, useDevicePeople } from './QuickSwitch';
 
-type Mode = 'login' | 'register';
+type Mode = 'login' | 'register' | 'forgot';
 
 export function LoginScreen({ reason }: { reason?: string | undefined }) {
   const session = useSession();
@@ -80,7 +81,9 @@ export function LoginScreen({ reason }: { reason?: string | undefined }) {
         </span>
       </section>
       <section className={s.formSide}>
-        {device.data && !useEmail && mode === 'login' ? (
+        {mode === 'forgot' ? (
+          <ForgotPassword initialEmail={form.email} onBack={() => setMode('login')} />
+        ) : device.data && !useEmail && mode === 'login' ? (
           <div className={s.form}>
             {reason ? <Banner tone="warn">{reason}</Banner> : null}
             <QuickSwitch device={device.data} onEmail={() => setUseEmail(true)} />
@@ -143,6 +146,13 @@ export function LoginScreen({ reason }: { reason?: string | undefined }) {
             <Button type="submit" variant="primary" block busy={busy}>
               {mode === 'login' ? 'Log in' : 'Create my account'}
             </Button>
+            {mode === 'login' ? (
+              <p className={s.switch}>
+                <button type="button" onClick={() => setMode('forgot')}>
+                  Forgot password?
+                </button>
+              </p>
+            ) : null}
             <p className={s.switch}>
               {mode === 'login' ? 'New here?' : 'Already have an account?'}
               <button type="button" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
