@@ -1,0 +1,99 @@
+/* The GuestsHouse platform: a dark header band, figures, then StockPro-style tables. */
+.page {
+  min-height: 100vh;
+  background: var(--bg);
+}
+.band {
+  background: var(--ink);
+  color: var(--on-ink);
+  padding: var(--space-3) var(--space-6);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.band strong {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  flex: 1;
+}
+.bandButton {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: 1px solid var(--on-ink-muted);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--on-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-6) var(--space-10);
+  max-width: 1240px;
+}
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: var(--space-3);
+}
+.figures > div {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.figures span {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.figures strong {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+.head h2 {
+  font-size: var(--text-lg);
+}
+.sub {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.lines {
+  display: grid;
+  gap: var(--space-2);
+}
+.modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: 0 var(--space-3);
+}
+@media (max-width: 700px) {
+  .main {
+    padding: var(--space-4) var(--space-3) var(--space-10);
+  }
+  .band {
+    padding: var(--space-2) var(--space-3);
+  }
+  .figures {
+    grid-template-columns: 1fr 1fr;
+  }
+  .figures strong {
+    font-size: var(--text-lg);
+  }
+}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Segmented } from '../../components/ui';
 import { useMe } from '../../lib/session';
 import { ActivityTab } from './ActivityTab';
+import { BillingTab } from './BillingTab';
 import { CompanyTab } from './CompanyTab';
 import { ModulesTab } from './ModulesTab';
 import { PeopleTab } from './PeopleTab';
@@ -10,7 +11,7 @@ import { MenuEditor } from '../restaurant/MenuEditor';
 import { useResource } from '../../lib/useResource';
 import type { MenuView } from '@gh/contracts';
 
-type Tab = 'company' | 'rooms' | 'modules' | 'people' | 'menu' | 'activity';
+type Tab = 'company' | 'rooms' | 'modules' | 'people' | 'menu' | 'activity' | 'billing';
 
 /** SETTINGS: everything a company sets up for itself, each part for the people allowed to change it. */
 export default function SettingsScreen() {
@@ -22,8 +23,11 @@ export default function SettingsScreen() {
     ...(me.can('admin:people', false) ? [{ value: 'people' as Tab, label: 'People and roles' }] : []),
     ...(me.can('restaurant:menu', false) ? [{ value: 'menu' as Tab, label: 'Menu' }] : []),
     ...(me.can('admin:audit', false) ? [{ value: 'activity' as Tab, label: 'Activity' }] : []),
+    ...(me.can('admin:billing', false) ? [{ value: 'billing' as Tab, label: 'Plan and billing' }] : []),
   ];
-  const [tab, setTab] = useState<Tab>(tabs[0]?.value ?? 'company');
+  // An email link can open a tab: /settings?tab=billing
+  const asked = new URLSearchParams(window.location.search).get('tab');
+  const [tab, setTab] = useState<Tab>(tabs.find((x) => x.value === asked)?.value ?? tabs[0]?.value ?? 'company');
   const menu = useResource<MenuView>(tab === 'menu' ? '/api/restaurant/menu' : null);
   return (
     <div
@@ -45,6 +49,7 @@ export default function SettingsScreen() {
       {tab === 'people' ? <PeopleTab /> : null}
       {tab === 'menu' ? <MenuEditor menu={menu.data} onChange={menu.setData} /> : null}
       {tab === 'activity' ? <ActivityTab /> : null}
+      {tab === 'billing' ? <BillingTab /> : null}
     </div>
   );
 }

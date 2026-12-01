@@ -47,3 +47,6 @@ export function useResource<T>(path: string | null, options: { cacheKey?: string
 
   return { data, setData, error, loading, reload: load, staleSince };
 }
+
+/** What useResource gives back, for passing to a child. */
+export type Resource<T> = ReturnType<typeof useResource<T>>;

@@ -34,6 +34,10 @@ interface SessionApi {
   syncNow(): Promise<void>;
   propertyId: string | null;
   setPropertyId(id: string): void;
+  /** Platform admin: look at a company read-only (the view comes from the platform). */
+  enterSupport(view: SessionView): void;
+  /** Back to the platform admin's own session. */
+  leaveSupport(): Promise<void>;
 }
 
 const Ctx = createContext<SessionApi | null>(null);
@@ -72,7 +76,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (view.accessToken) setAccessToken(view.accessToken);
     setCacheScope(scopeOf(view));
     setOutboxOwner(scopeOf(view));
-    if (!offline) save(view);
+    // A support look is never kept on the device.
+    if (!offline && !view.support) save(view);
     setState({ status: 'in', view, offline, onlineAt });
     setPropertyIdState((current) => {
       const stored = localStorage.getItem('gh:property');
@@ -210,14 +215,51 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (res.ok) adopt(res.data);
   }, [adopt]);
 
+  const enterSupport = useCallback((view: SessionView) => adopt(view), [adopt]);
+  const leaveSupport = useCallback(async () => {
+    setAccessToken(null);
+    clearCache();
+    // The refresh cookie still belongs to the admin's own session.
+    if (await refreshAccess()) await reload();
+    else setState({ status: 'out' });
+  }, [reload]);
+
   const setPropertyId = useCallback((id: string) => {
     localStorage.setItem('gh:property', id);
     setPropertyIdState(id);
   }, []);
 
   const value = useMemo<SessionApi>(
-    () => ({ state, login, pinLogin, register, logout, reload, online, outbox, syncNow, propertyId, setPropertyId }),
-    [state, login, pinLogin, register, logout, reload, online, outbox, syncNow, propertyId, setPropertyId],
+    () => ({
+      state,
+      login,
+      pinLogin,
+      register,
+      logout,
+      reload,
+      online,
+      outbox,
+      syncNow,
+      propertyId,
+      setPropertyId,
+      enterSupport,
+      leaveSupport,
+    }),
+    [
+      state,
+      login,
+      pinLogin,
+      register,
+      logout,
+      reload,
+      online,
+      outbox,
+      syncNow,
+      propertyId,
+      setPropertyId,
+      enterSupport,
+      leaveSupport,
+    ],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

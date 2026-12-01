@@ -25,6 +25,7 @@ import { InboxPanel } from './InboxPanel';
 import { MyAccountPanel } from './MyAccountPanel';
 import { OutboxPanel } from './OutboxPanel';
 import { Picture } from './Picture';
+import { TopNotices } from './TopNotices';
 import { Dialog } from './Panel';
 import { Button } from './ui';
 import s from './AppShell.module.css';
@@ -266,6 +267,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Avatar />
           </button>
         </header>
+        <TopNotices />
         {me.offline ? (
           <div className={s.offlineBar} role="status">
             No connection. Check-ins, bills, payments and orders are saved on this device and sent when the connection
