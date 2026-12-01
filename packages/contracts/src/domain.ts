@@ -195,3 +195,32 @@ export const JOB_STATUS_LABEL: Record<JobStatus, string> = {
 };
 /** Jobs still to be dealt with. */
 export const OPEN_JOB_STATUSES: readonly JobStatus[] = ['open', 'in_progress', 'waiting'];
+
+/* ---------- Laundry ---------- */
+
+export const LAUNDRY_STATUSES = ['received', 'washing', 'ready', 'returned', 'cancelled'] as const;
+export type LaundryStatus = (typeof LAUNDRY_STATUSES)[number];
+export const LAUNDRY_STATUS_LABEL: Record<LaundryStatus, string> = {
+  received: 'Received',
+  washing: 'Washing',
+  ready: 'Ready',
+  returned: 'Returned',
+  cancelled: 'Cancelled',
+};
+/** The next step of a ticket, in order. */
+export const LAUNDRY_NEXT: Partial<Record<LaundryStatus, LaundryStatus>> = {
+  received: 'washing',
+  washing: 'ready',
+  ready: 'returned',
+};
+
+/** Where a piece of hotel linen is: on the shelf, at the laundry, or gone for good. */
+export const LINEN_MOVES = ['bought', 'to_laundry', 'from_laundry', 'discarded', 'count'] as const;
+export type LinenMove = (typeof LINEN_MOVES)[number];
+export const LINEN_MOVE_LABEL: Record<LinenMove, string> = {
+  bought: 'Bought',
+  to_laundry: 'Sent to the laundry',
+  from_laundry: 'Back from the laundry',
+  discarded: 'Thrown away',
+  count: 'Counted on the shelf',
+};

@@ -36,7 +36,7 @@ Tick an item only when it is built, tested and pushed.
 
 ## Stage 3 — Departments
 
-- [ ] Laundry module: guest laundry tickets (items, received, washing, ready, returned), price list, charge to room; hotel linen tracking
+- [x] Laundry module: guest laundry tickets (items, received, washing, ready, returned), price list, charge to room; hotel linen tracking
 - [ ] Housekeeping: assignments per housekeeper, checklists per room type, inspection, linen change
 - [x] Maintenance: requests with photos, priority, assignee, rooms out of order until fixed
 - [ ] Stock for kitchen and bar: items, suppliers, receiving, usage, counts, low-stock alerts, cost of sales

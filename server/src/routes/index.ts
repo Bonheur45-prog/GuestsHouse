@@ -123,7 +123,7 @@ import {
   setStayGuest,
   stayDetail,
 } from '../services/stayService';
-import { devicesRouter, maintenanceRouter, todayRouter } from './stage2';
+import { devicesRouter, laundryRouter, maintenanceRouter, todayRouter } from './stage2';
 import { inboxRouter, messagesRouter } from './talk';
 import { pId, qDay, qId, qOptionalDay, query, work } from './helpers';
 import { accountsRouter, bookingsRouter, calendarRoutes, filesRouter, guestFlagRoutes, ratesRouter } from './stage1';
@@ -556,5 +556,6 @@ export function companyRouters(): [string, Router][] {
     ['messages', messagesRouter()],
     ['devices', devicesRouter()],
     ['maintenance', maintenanceRouter()],
+    ['laundry', laundryRouter()],
   ];
 }

@@ -632,7 +632,14 @@ export interface TodayView {
 
 /* ---------- Stage 2: inbox and staff messages ---------- */
 
-export const NOTIFICATION_KINDS = ['cash_difference', 'void', 'out_of_order', 'left_owing', 'maintenance'] as const;
+export const NOTIFICATION_KINDS = [
+  'cash_difference',
+  'void',
+  'out_of_order',
+  'left_owing',
+  'maintenance',
+  'laundry',
+] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 export interface NotificationView {
@@ -711,4 +718,50 @@ export interface JobsView {
   jobs: JobView[];
   /** People who may be given jobs at this property. */
   workers: { id: string; name: string }[];
+}
+
+/* ---------- Stage 3: laundry ---------- */
+
+export interface LaundryPriceView {
+  id: string;
+  name: string;
+  price: number;
+  archived: boolean;
+}
+
+export interface LaundryTicketView {
+  id: string;
+  number: string;
+  propertyId: string;
+  stayId: string;
+  guestName: string;
+  roomNumber: string;
+  status: import('./domain').LaundryStatus;
+  express: boolean;
+  lines: { name: string; quantity: number; unitPrice: number; amount: number }[];
+  total: number;
+  currency: string;
+  notes: string | null;
+  createdByName: string;
+  createdAt: string;
+  returnedAt: string | null;
+}
+
+export interface LinenItemView {
+  id: string;
+  name: string;
+  /** How many the property should own. */
+  par: number;
+  onShelf: number;
+  atLaundry: number;
+  /** On the shelf plus at the laundry. */
+  owned: number;
+  lastCountAt: string | null;
+}
+
+export interface LaundryView {
+  tickets: LaundryTicketView[];
+  prices: LaundryPriceView[];
+  linen: LinenItemView[] | null;
+  expressPercent: number;
 }

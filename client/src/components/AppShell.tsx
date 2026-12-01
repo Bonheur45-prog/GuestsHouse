@@ -10,6 +10,7 @@ import {
   ForkKnife,
   GearSix,
   List,
+  TShirt,
   Wrench,
   type Icon,
 } from '@phosphor-icons/react';
@@ -50,6 +51,12 @@ export const NAV: NavItem[] = [
     label: 'Maintenance',
     icon: Wrench,
     any: ['maintenance:report', 'maintenance:work', 'maintenance:manage'],
+  },
+  {
+    to: '/laundry',
+    label: 'Laundry',
+    icon: TShirt,
+    any: ['laundry:take', 'laundry:work', 'laundry:prices', 'laundry:linen'],
   },
   {
     to: '/money',

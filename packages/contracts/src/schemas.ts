@@ -11,6 +11,8 @@ import {
   STAY_SOURCES,
   JOB_PRIORITIES,
   JOB_STATUSES,
+  LAUNDRY_STATUSES,
+  LINEN_MOVES,
 } from './domain';
 import { MODULES } from './modules';
 import { ALL_PERMISSIONS, type Permission } from './permissions';
@@ -501,4 +503,50 @@ export const jobPatchBody = z.strictObject({
   assigneeId: id.nullable().optional(),
   holdRoom: z.boolean().optional(),
   note: optionalText(1000),
+});
+
+/* ---------- Stage 3: laundry ---------- */
+
+export const laundryPriceBody = z.strictObject({
+  propertyId: id,
+  name: z.string().trim().min(2).max(60),
+  price: amount,
+});
+export const laundryPricePatch = z.strictObject({
+  name: z.string().trim().min(2).max(60).optional(),
+  price: amount.optional(),
+  archived: z.boolean().optional(),
+});
+
+export const laundryTicketBody = z.strictObject({
+  id,
+  stayId: id,
+  express: z.boolean().default(false),
+  notes: optionalText(300),
+  /** The price list decides the prices; the device only says how many of each. */
+  lines: z
+    .array(z.strictObject({ priceId: id, quantity: z.number().int().min(1).max(200) }))
+    .min(1, 'Add at least one item')
+    .max(40),
+});
+
+export const laundryStatusBody = z.strictObject({
+  status: z.enum(LAUNDRY_STATUSES),
+  reason: optionalText(300),
+});
+
+export const linenItemBody = z.strictObject({
+  propertyId: id,
+  name: z.string().trim().min(2).max(60),
+  par: z.number().int().min(0).max(100_000),
+});
+
+export const linenMoveBody = z.strictObject({
+  id,
+  itemId: id,
+  kind: z.enum(LINEN_MOVES),
+  quantity: z.number().int().min(0).max(100_000),
+  /** For a piece thrown away: was it on the shelf or at the laundry. */
+  from: z.enum(['shelf', 'laundry']).optional(),
+  note: optionalText(300),
 });
