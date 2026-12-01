@@ -146,8 +146,14 @@ between companies. So it only builds the tables, and the app uses a second login
 SQL, which cannot skip it. The server refuses to start with a login that could.
 
 1. In the Neon console, open your project, then **SQL Editor** (database `neondb`). Make a
-   long random password for the app (for example with the PowerShell line in step 4), put it
-   in place of `APP-PASSWORD`, and run:
+   long random password for the app with **letters and digits only** (a `+`, `/`, `@`, `#` or
+   `=` breaks the address it goes into). This PowerShell line makes one:
+
+   ```powershell
+   -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 32 | ForEach-Object { [char]$_ })
+   ```
+
+   Put it in place of `APP-PASSWORD` and run:
 
    ```sql
    CREATE ROLE gh_app WITH LOGIN PASSWORD 'APP-PASSWORD';
@@ -196,6 +202,12 @@ request anyway.
 
 - **"Not starting ... skips row-level security"**: `DATABASE_URL` uses `neondb_owner` (or
   `postgres`). Use the `gh_app` login from "Using Neon".
+- **"password authentication failed for user 'gh_app'"**: the password in `DATABASE_URL` is
+  not the one `gh_app` was given, or it has a sign that breaks the address. Set a new one of
+  letters and digits in the Neon SQL Editor: `ALTER ROLE gh_app WITH PASSWORD 'NEW-PASSWORD';`
+  and put the same one in `DATABASE_URL`.
+- **"Usage: PLATFORM_ADMIN_PASSWORD=..."** when creating your platform login: the password
+  must be at least 12 characters.
 - **"permission denied for table ..."**: `gh_app` was made after the tables; run step 5 of
   "Using Neon".
 
