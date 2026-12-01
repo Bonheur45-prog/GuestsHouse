@@ -193,10 +193,67 @@ export const stockItems = pgTable(
     category: text('category').notNull().default('food'),
     lowLevel: qty('low_level').notNull().default(0),
     averageCost: money('average_cost').notNull().default(0),
+    /** The code printed on the pack, so a scan finds the item. */
+    barcode: text('barcode'),
     archivedAt: at('archived_at'),
     createdAt: createdAt(),
   },
   (t) => [index('stock_items_property').on(t.propertyId)],
+);
+
+/**
+ * An order to a supplier (StockPro's flow): ordered, then received in one or more deliveries,
+ * then the supplier's invoice is noted. Money moves only with deliveries and payments.
+ */
+export const purchaseOrders = pgTable(
+  'purchase_orders',
+  {
+    id: idColumn(),
+    companyId: companyColumn(),
+    propertyId: uuid('property_id')
+      .notNull()
+      .references(() => properties.id),
+    supplierId: uuid('supplier_id')
+      .notNull()
+      .references(() => suppliers.id),
+    /** PO-0001, counted per company. */
+    number: integer('number').notNull(),
+    /** ordered | partly_received | received | cancelled */
+    status: text('status').notNull().default('ordered'),
+    expectedDay: day('expected_day'),
+    notes: text('notes'),
+    currency: currency(),
+    invoiceNumber: text('invoice_number'),
+    invoiceDay: day('invoice_day'),
+    dueDay: day('due_day'),
+    byUserId: uuid('by_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    cancelledAt: at('cancelled_at'),
+    cancelReason: text('cancel_reason'),
+  },
+  (t) => [index('purchase_orders_property').on(t.companyId, t.propertyId, t.createdAt)],
+);
+
+/** What an order asks for, at the price agreed. Never changed after the order is placed. */
+export const purchaseOrderLines = pgTable(
+  'purchase_order_lines',
+  {
+    id: idColumn(),
+    companyId: companyColumn(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => purchaseOrders.id),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => stockItems.id),
+    quantity: qty('quantity').notNull(),
+    /** The agreed price of one unit. */
+    unitCost: money('unit_cost').notNull(),
+  },
+  (t) => [index('purchase_order_lines_order').on(t.orderId)],
 );
 
 /** A delivery from a supplier: what it cost in all, owed to the supplier until paid. */
@@ -210,6 +267,8 @@ export const stockDeliveries = pgTable('stock_deliveries', {
     .notNull()
     .references(() => suppliers.id),
   reference: text('reference'),
+  /** The order this delivery fills, if any. */
+  orderId: uuid('order_id').references(() => purchaseOrders.id),
   total: money('total').notNull(),
   currency: currency(),
   day: day('day').notNull(),
@@ -260,6 +319,8 @@ export const supplierPayments = pgTable('supplier_payments', {
     .references(() => suppliers.id),
   amount: money('amount').notNull(),
   method: text('method').notNull(),
+  /** The order this payment is for, if any. */
+  orderId: uuid('order_id').references(() => purchaseOrders.id),
   shiftId: uuid('shift_id'),
   note: text('note'),
   day: day('day').notNull(),

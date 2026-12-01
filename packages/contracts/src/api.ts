@@ -50,6 +50,8 @@ export const ERROR = {
     status: 409,
     message: 'This guesthouse takes a deposit before check-in. Take the payment with the check-in.',
   },
+  link_invalid: { status: 400, message: 'This link does not work any more. Ask for a new one.' },
+  email_not_sent: { status: 502, message: 'The email could not be sent. Try again later.' },
   pin_wrong: { status: 401, message: 'That PIN is not right.' },
   pin_locked: { status: 429, message: 'Too many wrong PINs. Wait 15 minutes, or log in with your email and password.' },
   device_unknown: {

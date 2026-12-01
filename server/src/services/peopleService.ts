@@ -3,6 +3,7 @@ import type { personBody, personPatchBody, roleBody, rolePatchBody } from '@gh/c
 import type { z } from 'zod';
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { endAllSessions } from '../auth/authService';
+import { newRefreshToken } from '../auth/tokens';
 import { hashPassword } from '../auth/passwords';
 import { t, type Tx } from '../data';
 import { fail } from '../lib/errors';
@@ -104,7 +105,8 @@ export async function addPerson(tx: Tx, actor: Actor, body: z.infer<typeof perso
     name: body.name,
     email: body.email.toLowerCase(),
     phone: body.phone ?? null,
-    passwordHash: await hashPassword(body.password),
+    // Invited people choose their own password from the email; until then no password works.
+    passwordHash: await hashPassword(body.password ?? newRefreshToken()),
     mustChangePassword: true,
   });
   for (const r of body.roles) {
@@ -305,4 +307,20 @@ export async function auditTrail(tx: Tx, actor: Actor, before?: string) {
     entityId: r.entityId,
     summary: r.summary,
   }));
+}
+
+/** What an invitation email needs, for a person of this company. */
+export async function invitationFor(tx: Tx, actor: Actor, userId: string) {
+  assertCan(actor, 'admin:people');
+  const [u] = await tx.select().from(t.users).where(eq(t.users.id, userId));
+  if (!u || u.status !== 'active' || u.companyId !== actor.companyId) fail('not_found');
+  const [c] = await tx.select({ name: t.companies.name }).from(t.companies).limit(1);
+  return {
+    userId: u.id,
+    name: u.name,
+    email: u.email,
+    companyId: actor.companyId,
+    companyName: c?.name ?? '',
+    inviterName: actor.userName,
+  };
 }

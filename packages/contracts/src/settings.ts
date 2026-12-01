@@ -66,6 +66,10 @@ export const settingsSchema = z.object({
   /** How long a device may keep working with no connection before it must reconnect. */
   offlineMaxHours: z.number().int().min(1).max(168).default(72),
 
+  // Emails to guests (sent only to guests with an email address)
+  /** Email a booking confirmation when a reservation is made. */
+  guestEmails: z.boolean().default(true),
+
   // Receipts
   receiptHeader: z.string().max(300).default(''),
   receiptFooter: z.string().max(300).default('Thank you for staying with us.'),
@@ -142,12 +146,26 @@ export function effectiveSettings(companyStored: unknown, propertyStored: unknow
 export const NAV_LAYOUTS = ['auto', 'side', 'bottom'] as const;
 export type NavLayout = (typeof NAV_LAYOUTS)[number];
 
+export const EMAIL_REPORTS = ['auto', 'daily', 'weekly', 'none'] as const;
+export type EmailReports = (typeof EMAIL_REPORTS)[number];
+export const EMAIL_REPORTS_LABEL: Record<EmailReports, string> = {
+  auto: 'Daily for owners, none for others',
+  daily: 'Every morning',
+  weekly: 'Every Monday',
+  none: 'Never',
+};
+
 export const userPreferencesSchema = z.object({
   /** On phones: a bottom bar, or a side menu opened from the top bar. "auto": the bottom bar for up to five screens, the side menu for more. */
   navLayout: z.enum(NAV_LAYOUTS).default('auto'),
+  /** The report by email. "auto": daily for owners, none for everyone else. */
+  emailReports: z.enum(EMAIL_REPORTS).default('auto'),
 });
 export type UserPreferences = z.infer<typeof userPreferencesSchema>;
-export const userPreferencesPatchSchema = z.strictObject({ navLayout: z.enum(NAV_LAYOUTS).optional() });
+export const userPreferencesPatchSchema = z.strictObject({
+  navLayout: z.enum(NAV_LAYOUTS).optional(),
+  emailReports: z.enum(EMAIL_REPORTS).optional(),
+});
 
 export function readPreferences(stored: unknown): UserPreferences {
   const parsed = userPreferencesSchema.safeParse(stored ?? {});

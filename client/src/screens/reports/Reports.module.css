@@ -1,0 +1,196 @@
+.page {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: var(--space-6);
+  padding: var(--space-6) var(--space-6) var(--space-10);
+  align-items: start;
+}
+.list {
+  display: grid;
+  gap: var(--space-4);
+  position: sticky;
+  top: var(--space-4);
+}
+.list h1 {
+  font-size: var(--text-2xl);
+}
+.group {
+  display: grid;
+  gap: var(--space-1);
+}
+.group h2 {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  margin-bottom: var(--space-1);
+}
+.pick {
+  display: grid;
+  gap: 2px;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+}
+.pick span {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.pick:hover {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.pick[aria-current='page'] {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+}
+.pick[aria-current='page'] strong {
+  color: var(--brand);
+}
+.view {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+}
+.controls > * {
+  min-width: 160px;
+}
+.downloads {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+  min-width: 0 !important;
+}
+.doc {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  min-width: 0;
+}
+.docHead {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  color: var(--brand);
+}
+.docHead h2 {
+  font-size: var(--text-xl);
+  color: var(--ink);
+}
+.docHead p,
+.muted {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: var(--space-3);
+}
+.figure {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  background: var(--brand-soft);
+  border-radius: var(--radius-md);
+}
+.figure span {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.figure strong {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.bad {
+  color: var(--danger) !important;
+}
+.tableBlock {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.tableBlock h3 {
+  font-size: var(--text-lg);
+}
+.scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+/* The table style of StockPro: quiet header, numbers on the right, a strong total row. */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.table th {
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-sunk);
+  color: var(--text-muted);
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.table [data-align='right'] {
+  text-align: right;
+  white-space: nowrap;
+}
+.table tbody tr:hover {
+  background: var(--bg);
+}
+.table tfoot td {
+  font-weight: 700;
+  background: var(--brand-soft);
+  border-bottom: 0;
+}
+.notes {
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  display: grid;
+  gap: var(--space-1);
+}
+@media (max-width: 960px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-4) var(--space-4) var(--space-8);
+  }
+  .list {
+    position: static;
+  }
+  .group {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(220px, 1fr);
+    overflow-x: auto;
+    padding-bottom: var(--space-1);
+  }
+  .doc {
+    padding: var(--space-4);
+  }
+  .downloads {
+    margin-left: 0;
+  }
+}

@@ -1,5 +1,7 @@
 import {
   changePasswordBody,
+  forgotBody,
+  linkBody,
   loginBody,
   pinLoginBody,
   registerBody,
@@ -19,6 +21,8 @@ import {
   type IssuedSession,
 } from '../auth/authService';
 import { REFRESH_TOKEN_DAYS } from '../auth/tokens';
+import { logger } from '../config/logger';
+import { forgotPassword, useLink } from '../mail/flows';
 import { AppError } from '../lib/errors';
 import { parse } from '../lib/validate';
 import { DEVICE_COOKIE, DEVICE_DAYS, devicePeople, pinLogin, setPin } from '../auth/quickSwitch';
@@ -77,6 +81,21 @@ export function publicAuthRouter(): Router {
   router.post('/login', authLimit, loginEmailLimit, async (req, res) => {
     const body = parse(loginBody, req.body);
     reply(res, await login(body, req.get('user-agent') ?? null));
+  });
+  // Forgotten password: the same answer whether or not the address has an account, given
+  // before any work is done, so the reply never tells who is a user.
+  router.post('/forgot', authLimit, loginEmailLimit, (req, res) => {
+    const body = parse(forgotBody, req.body);
+    res.json({ ok: true });
+    setImmediate(() => {
+      forgotPassword(body.email).catch((err: unknown) => logger.error({ err: String(err) }, 'forgot password failed'));
+    });
+  });
+  // A link from an invitation or a reset email: choose a password. Every bad link answers alike.
+  router.post('/link', authLimit, async (req, res) => {
+    const body = parse(linkBody, req.body);
+    await useLink(body.token, body.password);
+    res.json({ ok: true });
   });
   router.post('/refresh', async (req, res) => {
     const token = cookieOf(req);

@@ -5,6 +5,7 @@ import {
   Broom,
   SunHorizon,
   CaretRight,
+  ChartBar,
   DotsThreeCircle,
   ChartLineUp,
   ForkKnife,
@@ -66,6 +67,7 @@ export const NAV: NavItem[] = [
     icon: ChartLineUp,
     any: ['money:take_payment', 'money:shift', 'money:shifts_all', 'money:expenses', 'money:reports'],
   },
+  { to: '/reports', label: 'Reports', icon: ChartBar, any: ['money:reports', 'money:shifts_all', 'tax:reports'] },
   {
     to: '/settings',
     label: 'Settings',

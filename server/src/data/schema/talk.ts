@@ -84,3 +84,50 @@ export const sharedDevices = pgTable(
   },
   (t) => [uniqueIndex('shared_devices_token').on(t.tokenHash)],
 );
+
+/**
+ * Single-use links sent by email: setting a password from an invitation, or after
+ * "Forgot password". Only a hash of the token is kept. Reached only in the platform scope.
+ */
+export const userTokens = pgTable(
+  'user_tokens',
+  {
+    id: idColumn(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    /** invite | reset */
+    kind: text('kind').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    expiresAt: at('expires_at').notNull(),
+    usedAt: at('used_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('user_tokens_hash').on(t.tokenHash), index('user_tokens_user').on(t.userId)],
+);
+
+/** Every email the app tried to send, and what happened. Never the link or the body. */
+export const emailLog = pgTable(
+  'email_log',
+  {
+    id: idColumn(),
+    companyId: uuid('company_id'),
+    kind: text('kind').notNull(),
+    toAddress: text('to_address').notNull(),
+    subject: text('subject').notNull(),
+    /** sent | failed | not_set_up */
+    status: text('status').notNull(),
+    error: text('error'),
+    /** For scheduled reports: which user and which day, so each goes once. */
+    userId: uuid('user_id'),
+    day: text('day'),
+    /** What the email was about (a stay id), so an automatic email goes only once. */
+    ref: uuid('ref'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('email_log_ref').on(t.ref, t.kind),
+    index('email_log_company').on(t.companyId, t.createdAt),
+    index('email_log_report').on(t.userId, t.kind, t.day),
+  ],
+);

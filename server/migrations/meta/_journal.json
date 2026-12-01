@@ -120,6 +120,41 @@
       "when": 1796118104740,
       "tag": "0016_housekeeping_tenancy",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796124570811,
+      "tag": "0017_property_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796125216720,
+      "tag": "0018_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796125217484,
+      "tag": "0019_email_tenancy",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796125609307,
+      "tag": "0020_purchase_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796125610487,
+      "tag": "0021_purchase_orders_tenancy",
+      "breakpoints": true
     }
   ]
 }

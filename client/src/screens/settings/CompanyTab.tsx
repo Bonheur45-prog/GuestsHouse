@@ -126,6 +126,12 @@ export function CompanyTab() {
           />
         </Grid2>
         <Check
+          label="Email guests a booking confirmation"
+          checked={form.guestEmails}
+          onChange={(v) => set('guestEmails', v)}
+          hint="Sent when a reservation is made, if the guest gave an email address."
+        />
+        <Check
           label="Ask for an ID document at check-in"
           checked={form.requireGuestId}
           onChange={(v) => set('requireGuestId', v)}

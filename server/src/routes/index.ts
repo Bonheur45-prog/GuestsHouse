@@ -1,4 +1,5 @@
 import {
+  stayEmailBody,
   buildingBody,
   buildingPatchBody,
   cancelStayBody,
@@ -42,15 +43,17 @@ import {
   stayBody,
   stayGuestBody,
   voidBody,
+  REPORT_KINDS,
+  reportQuery,
   wingBody,
   wingPatchBody,
 } from '@gh/contracts';
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { parse } from '../lib/validate';
 import { anyCompanyUser, requirePermission } from '../middleware/requirePermission';
 import { board, freeRooms } from '../services/boardService';
-import { businessDay, companyToday } from '../services/context';
+import { businessDay, companyToday, settingsAt } from '../services/context';
 import { voidCharge, voidPayment } from '../services/folioService';
 import { getGuest, searchGuests, updateGuest } from '../services/guestService';
 import {
@@ -87,6 +90,7 @@ import {
   resetPassword,
   updatePerson,
   updateRole,
+  invitationFor,
 } from '../services/peopleService';
 import {
   archiveProperty,
@@ -136,6 +140,14 @@ import {
   setStayGuest,
   stayDetail,
 } from '../services/stayService';
+import { fail } from '../lib/errors';
+import { sendAndLog, sendInvitation } from '../mail/flows';
+import { confirmationSent, STAY_MAIL_LOG_KIND, stayMail } from '../mail/stayMail';
+import { logger } from '../config/logger';
+import { t } from '../data';
+import { eq } from 'drizzle-orm';
+import { reportPdf, reportXlsx } from '../reports/files';
+import { buildReport, defaultParams } from '../services/reportService';
 import { devicesRouter, laundryRouter, maintenanceRouter, stockRouter, todayRouter } from './stage2';
 import { inboxRouter, messagesRouter } from './talk';
 import { pId, qDay, qId, qOptionalDay, query, work } from './helpers';
@@ -251,7 +263,18 @@ function staysRouter(): Router {
   });
   r.post('/', requirePermission('frontdesk:view'), async (req, res) => {
     const body = parse(stayBody, req.body);
-    res.status(201).json(await work(req, (tx, a) => createStay(tx, a, body)));
+    const stay = await work(req, (tx, a) => createStay(tx, a, body));
+    res.status(201).json(stay);
+    // A reservation: the guest gets a confirmation by email, once, after the answer went out.
+    if (stay.status === 'reserved') setImmediate(() => void autoConfirm(req, stay.id));
+  });
+  r.post('/:id/email', requirePermission('frontdesk:view'), async (req, res) => {
+    const body = parse(stayEmailBody, req.body);
+    const stayId = pId(req);
+    const { mail, companyId } = await work(req, (tx, a) => stayMail(tx, a, stayId, body.kind, body.to));
+    const result = await sendAndLog(companyId, STAY_MAIL_LOG_KIND[body.kind], mail, { ref: stayId });
+    if (!result.ok) fail('email_not_sent', undefined, result.error);
+    res.json({ ok: true, to: mail.to });
   });
   r.get('/:id', requirePermission('frontdesk:view'), async (req, res) => {
     res.json(
@@ -416,6 +439,25 @@ function reportsRouter(): Router {
     const to = qDay(req, 'to');
     res.json(await work(req, (tx, a) => periodReport(tx, a, propertyId, from, to)));
   });
+  // Every report as one document; ?format=pdf or xlsx downloads it as a file.
+  r.get('/doc/:kind', anyCompanyUser(), async (req, res) => {
+    const kind = parse(z.object({ kind: z.enum(REPORT_KINDS) }), { kind: req.params.kind }).kind;
+    const q = parse(reportQuery, req.query);
+    const doc = await work(req, (tx, a) => buildReport(tx, a, kind, defaultParams(a, q)));
+    if (!q.format) return void res.json(doc);
+    const name = `${doc.title} ${q.day ?? `${q.from ?? ''} ${q.to ?? ''}`}`
+      .trim()
+      .replace(/[^A-Za-z0-9 -]/g, '')
+      .replace(/\s+/g, '-');
+    const file = q.format === 'pdf' ? await reportPdf(doc) : await reportXlsx(doc);
+    res.setHeader(
+      'Content-Type',
+      q.format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${name}.${q.format}"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(file);
+  });
   r.get('/accounts', requirePermission('money:reports'), async (req, res) => {
     const propertyId = optionalProperty(req);
     const from = qDay(req, 'from');
@@ -537,12 +579,43 @@ function lostFoundRouter(): Router {
   return r;
 }
 
+/** Sends (again) the email that lets a person choose their password. */
+/** Sends a reservation's confirmation if the company sends guest emails and the guest has an address. */
+async function autoConfirm(req: Request, stayId: string): Promise<void> {
+  try {
+    const ready = await work(req, async (tx, a) => {
+      const stay = await getStayRow(tx, stayId);
+      const settings = await settingsAt(tx, a, stay.propertyId);
+      if (!settings.guestEmails || (await confirmationSent(tx, stayId))) return null;
+      const [guest] = await tx.select({ email: t.guests.email }).from(t.guests).where(eq(t.guests.id, stay.guestId));
+      if (!guest?.email) return null;
+      return stayMail(tx, a, stayId, 'confirmation');
+    });
+    if (ready) await sendAndLog(ready.companyId, STAY_MAIL_LOG_KIND.confirmation, ready.mail, { ref: stayId });
+  } catch (err) {
+    logger.warn({ err: String(err) }, 'Booking confirmation not sent');
+  }
+}
+
+async function invite(req: Request, userId: string) {
+  return sendInvitation(await work(req, (tx, a) => invitationFor(tx, a, userId)));
+}
+
 function peopleRouter(): Router {
   const r = Router();
   r.get('/', requirePermission('admin:people'), async (req, res) => res.json(await work(req, listPeople)));
   r.post('/', requirePermission('admin:people'), async (req, res) => {
     const body = parse(personBody, req.body);
-    res.status(201).json(await work(req, (tx, a) => addPerson(tx, a, body)));
+    const people = await work(req, (tx, a) => addPerson(tx, a, body));
+    // No first password: the person gets an email to choose their own.
+    const added = people.find((p) => p.email === body.email.toLowerCase());
+    const invited = body.password || !added ? null : await invite(req, added.id);
+    res.status(201).json(invited && !invited.ok ? { people, emailError: invited.error } : { people });
+  });
+  r.post('/:id/invite', requirePermission('admin:people'), async (req, res) => {
+    const result = await invite(req, pId(req));
+    if (!result.ok) fail('email_not_sent', undefined, result.error);
+    res.json({ ok: true });
   });
   r.patch('/:id', requirePermission('admin:people'), async (req, res) => {
     const body = parse(personPatchBody, req.body);

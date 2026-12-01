@@ -5,11 +5,13 @@ import { AppShell } from './components/AppShell';
 import { Spinner } from './components/ui';
 import { useSession } from './lib/session';
 import { ChangePasswordScreen } from './screens/login/ChangePasswordScreen';
+import { ChoosePasswordScreen, linkFromAddress } from './screens/login/LinkScreens';
 import { LoginScreen } from './screens/login/LoginScreen';
 
 const Today = lazy(() => import('./screens/today/TodayScreen'));
 const FrontDesk = lazy(() => import('./screens/frontdesk/FrontDeskScreen'));
 const Restaurant = lazy(() => import('./screens/restaurant/RestaurantScreen'));
+const Reports = lazy(() => import('./screens/reports/ReportsScreen'));
 const Stock = lazy(() => import('./screens/stock/StockScreen'));
 const Laundry = lazy(() => import('./screens/laundry/LaundryScreen'));
 const Maintenance = lazy(() => import('./screens/maintenance/MaintenanceScreen'));
@@ -36,6 +38,8 @@ function Gate({ any, children }: { any: Permission[]; children: ReactNode }) {
 
 export function App() {
   const session = useSession();
+  const link = linkFromAddress();
+  if (link) return <ChoosePasswordScreen kind={link.kind} token={link.token} />;
   if (session.state.status === 'starting') {
     return (
       <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
@@ -111,6 +115,14 @@ export function App() {
             element={
               <Gate any={['money:take_payment', 'money:shift', 'money:shifts_all', 'money:expenses', 'money:reports']}>
                 <Money />
+              </Gate>
+            }
+          />
+          <Route
+            path="/reports"
+            element={
+              <Gate any={['money:reports', 'money:shifts_all', 'tax:reports']}>
+                <Reports />
               </Gate>
             }
           />

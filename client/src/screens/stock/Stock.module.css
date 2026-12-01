@@ -1,3 +1,4 @@
+/* Stock in StockPro's style: level cards with a ruler gauge, then quiet data tables. */
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -9,11 +10,15 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--space-3);
 }
 .head h1 {
   font-size: var(--text-2xl);
+}
+.sub {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
 }
 .actions {
   display: flex;
@@ -27,6 +32,11 @@
 .bad {
   color: var(--danger);
 }
+.good {
+  color: var(--leaf);
+}
+
+/* Figures */
 .totals {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
@@ -49,62 +59,194 @@
   font-size: var(--text-xl);
   color: var(--ink);
 }
-.items {
+
+/* Level cards */
+.levels {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: var(--space-3);
 }
-.item {
+.level {
   display: grid;
-  gap: var(--space-1);
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  font: inherit;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  min-height: 44px;
   text-align: left;
-  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  font: inherit;
+  color: inherit;
+}
+button.level {
   cursor: pointer;
 }
-.item:hover {
-  border-color: var(--brand);
+button.level:hover {
+  border-color: var(--line-strong);
 }
-.low {
-  border-left: 4px solid var(--ochre);
+.levelName {
+  font-weight: 700;
+  font-size: var(--text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.itemHead {
+
+/* The ruler gauge */
+.gauge {
   display: flex;
-  gap: var(--space-2);
   align-items: center;
-  color: var(--brand);
+  gap: var(--space-2);
 }
-.itemHead strong {
-  flex: 1;
-  color: var(--text);
+.ticks {
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  height: 16px;
 }
-.qty strong {
-  font-family: var(--font-display);
-  font-size: var(--text-2xl, 1.5rem);
-  color: var(--ink);
+.tick {
+  width: 4px;
+  height: 8px;
+  background: var(--surface-sunk);
+  border: 1px solid var(--line-strong);
+  border-radius: 1px;
 }
+.tick:nth-child(4n) {
+  height: 14px;
+}
+.ticks[data-status='healthy'] .tick[data-filled='true'] {
+  background: var(--leaf);
+  border-color: var(--leaf);
+}
+.ticks[data-status='low'] .tick[data-filled='true'],
+.ticks[data-status='out'] .tick[data-filled='true'] {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+.gaugeLabel {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.gaugeLabel[data-status='low'],
+.gaugeLabel[data-status='out'] {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+/* Cards that hold a table */
+.card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  min-width: 0;
+}
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+.cardHead h2 {
+  font-size: var(--text-lg);
+}
+.attention {
+  border-color: var(--ochre);
+  background: var(--ochre-soft);
+}
+
+/* The data table of StockPro: quiet header, numbers on the right */
+.scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.table th {
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-sunk);
+  color: var(--text-muted);
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.table [data-align='right'] {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.table tbody tr:hover {
+  background: var(--bg);
+}
+.table tr[data-click] {
+  cursor: pointer;
+}
+.rowActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+.strong {
+  font-weight: 700;
+}
+.plus {
+  color: var(--leaf);
+  font-weight: 700;
+}
+.minus {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+/* Forms */
 .line {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: var(--space-2);
   align-items: end;
+}
+.pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: end;
+}
+.notice {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
 }
 .count {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
+  gap: var(--space-2);
 }
 .count li {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: var(--space-3);
-  min-height: 60px;
+  padding: var(--space-2) 0;
   border-bottom: 1px solid var(--line);
 }
 .count li > span {
@@ -116,7 +258,7 @@
   min-height: 44px;
   padding: 0 var(--space-3);
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   font: inherit;
   text-align: right;
 }
@@ -124,22 +266,27 @@
   outline: 2px solid var(--brand);
   outline-offset: 1px;
 }
-@media (max-width: 640px) {
+.orderLines {
+  display: grid;
+  gap: var(--space-1);
+}
+@media (max-width: 700px) {
   .page {
-    padding: var(--space-4) var(--space-4) var(--space-8);
-  }
-  .line {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    padding-bottom: var(--space-3);
-    border-bottom: 1px solid var(--line);
-  }
-  .line > :first-child {
-    grid-column: 1 / -1;
+    padding: var(--space-4) var(--space-3) var(--space-10);
   }
   .totals {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr 1fr;
+  }
+  .totals > div {
+    padding: var(--space-3);
   }
   .totals strong {
     font-size: var(--text-lg);
+  }
+  .line {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .line > :first-child {
+    grid-column: 1 / -1;
   }
 }

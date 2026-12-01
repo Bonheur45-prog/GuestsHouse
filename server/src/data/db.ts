@@ -35,6 +35,8 @@ export const PLATFORM_REASON = {
   superAdmin: 'super_admin',
   /** Commands run by hand on the server (create the Super Admin, seed the demo). */
   cli: 'cli',
+  /** Single-use email links (invitation, forgotten password) and the scheduled owner reports. */
+  email: 'email',
 } as const;
 export type PlatformReason = (typeof PLATFORM_REASON)[keyof typeof PLATFORM_REASON];
 
