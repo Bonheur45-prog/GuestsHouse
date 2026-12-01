@@ -8,6 +8,12 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  /**
+   * Optional: the login that owns the tables, used only by `npm run db:migrate`. On Neon this
+   * is the project's own role (neondb_owner); the app itself must use a login made with SQL,
+   * because Neon's own roles skip row-level security.
+   */
+  MIGRATION_DATABASE_URL: z.string().min(1).optional(),
   /** Signs access tokens. At least 32 random characters. */
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   /** Client addresses allowed to call the API, separated by commas. */

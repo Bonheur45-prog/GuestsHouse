@@ -2,6 +2,18 @@
 
 Every change to tenancy, permissions or money, explained. Newest first.
 
+## The server refuses a database login that skips row-level security
+
+**Tenancy.** On Neon, the project's own role (`neondb_owner`) belongs to `neon_superuser`,
+which has BYPASSRLS: with it as `DATABASE_URL`, every company would see every other company's
+rows, because the walls are row-level security. The server now checks its login when it
+starts (`assertRowSecurityApplies` in `src/data/db.ts`): a superuser, or a login with
+BYPASSRLS directly or through any role it belongs to, makes it refuse to start with a message
+that says what to do. Migrations may run as the owner through the new, optional
+`MIGRATION_DATABASE_URL`; the app itself runs as a login made with SQL (`gh_app`), which Neon
+gives no admin rights. Proven by hand: a superuser and a login that gets BYPASSRLS through a
+role are refused, the app login starts; all 66 database tests pass.
+
 ## Stage 5: plans and billing, support access, branding
 
 **Tenancy.** New company tables `platform_invoices`, `platform_payments` and

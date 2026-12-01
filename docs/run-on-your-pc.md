@@ -138,7 +138,66 @@ npm run e2e
 They change the demo data (they place orders, send messages), so run `seed:demo` on a
 fresh database afterwards if you want the original demo back.
 
+## Using Neon instead of PostgreSQL on your PC
+
+You can skip installing PostgreSQL (steps 1.3 and 3) and use your Neon database. One thing is
+different: the role Neon gives you (`neondb_owner`) **skips row-level security**, the wall
+between companies. So it only builds the tables, and the app uses a second login made with
+SQL, which cannot skip it. The server refuses to start with a login that could.
+
+1. In the Neon console, open your project, then **SQL Editor** (database `neondb`). Make a
+   long random password for the app (for example with the PowerShell line in step 4), put it
+   in place of `APP-PASSWORD`, and run:
+
+   ```sql
+   CREATE ROLE gh_app WITH LOGIN PASSWORD 'APP-PASSWORD';
+   GRANT USAGE ON SCHEMA public TO gh_app;
+   ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public
+     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO gh_app;
+   ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public
+     GRANT USAGE, SELECT ON SEQUENCES TO gh_app;
+   ```
+
+   A role made with SQL is not given Neon's admin rights, so row-level security applies to it.
+   The two "default privileges" lines mean every table a migration adds later is open to the
+   app at once.
+
+2. In the Neon console, **Connect**: copy two addresses for `neondb`:
+   - as **neondb_owner**, with **Connection pooling off** (the direct address);
+   - then change the role to **gh_app**, with **Connection pooling on** (the address has
+     `-pooler` in it). Neon only shows the password of roles it made, so type `gh_app`'s
+     password into that address yourself.
+
+3. In `server\.env`:
+
+   ```
+   DATABASE_URL=postgresql://gh_app:APP-PASSWORD@ep-....-pooler.....neon.tech/neondb?sslmode=require
+   MIGRATION_DATABASE_URL=postgresql://neondb_owner:....@ep-.....neon.tech/neondb?sslmode=require
+   ```
+
+4. Then as in step 4: `npm run db:migrate` (it uses `MIGRATION_DATABASE_URL`),
+   `npm run seed:demo`, and `npm run admin:create`. They make real rows in your Neon
+   database, so use a Neon **branch** (for example `dev`) rather than the one you will give
+   to real guesthouses, and start from a fresh branch when you want a clean demo.
+
+5. If the tables existed before step 1 (you migrated earlier as `neondb_owner`), run once in
+   the SQL Editor:
+
+   ```sql
+   GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO gh_app;
+   GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO gh_app;
+   ```
+
+Leave `TEST_DATABASE_URL` empty for Neon: the database tests create and remove their own
+database and login, which is best done on a local PostgreSQL. CI runs them on every pull
+request anyway.
+
 ## When something goes wrong
+
+- **"Not starting ... skips row-level security"**: `DATABASE_URL` uses `neondb_owner` (or
+  `postgres`). Use the `gh_app` login from "Using Neon".
+- **"permission denied for table ..."**: `gh_app` was made after the tables; run step 5 of
+  "Using Neon".
 
 - **"password authentication failed"**: the password in `.env` is not the one chosen in
   step 3. Run step 3 again: it sets the password anew.
