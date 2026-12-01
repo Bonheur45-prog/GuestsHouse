@@ -1,4 +1,4 @@
-import { calendarDay, id } from '@gh/contracts';
+import { calendarDay, id } from '../contracts';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { inCompany, type Tx } from '../data';

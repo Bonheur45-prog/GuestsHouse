@@ -1,5 +1,5 @@
-import { newId, type BookingView } from '@gh/contracts';
-import type { bookingBody, bookingCheckoutBody, bookingPaymentBody } from '@gh/contracts';
+import { newId, type BookingView } from '../contracts';
+import type { bookingBody, bookingCheckoutBody, bookingPaymentBody } from '../contracts';
 import type { z } from 'zod';
 import { and, desc, eq, gte, inArray } from 'drizzle-orm';
 import { t, type Tx } from '../data';

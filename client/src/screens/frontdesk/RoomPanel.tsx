@@ -1,4 +1,4 @@
-import { ROOM_STATUS_LABEL, type BoardRoom, type PropertyView, type RoomStatus } from '@gh/contracts';
+import { ROOM_STATUS_LABEL, type BoardRoom, type PropertyView, type RoomStatus } from '../../contracts';
 import { CalendarPlus, UserPlus } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Panel } from '../../components/Panel';

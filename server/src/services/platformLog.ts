@@ -1,4 +1,4 @@
-import { newId } from '@gh/contracts';
+import { newId } from '../contracts';
 import { eq } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 

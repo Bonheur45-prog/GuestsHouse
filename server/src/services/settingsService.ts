@@ -7,7 +7,7 @@ import {
   type Module,
   type Settings,
   type SettingsPatch,
-} from '@gh/contracts';
+} from '../contracts';
 import { eq } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 import { fail } from '../lib/errors';

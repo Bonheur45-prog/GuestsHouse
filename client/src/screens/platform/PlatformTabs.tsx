@@ -9,7 +9,7 @@ import {
   type PlatformActivityView,
   type PlatformInvoiceView,
   type PlatformSettingsView,
-} from '@gh/contracts';
+} from '../../contracts';
 import { Plus } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { Panel } from '../../components/Panel';

@@ -1,4 +1,4 @@
-import { brandPalette, SUPPORT_HOURS, type SupportAccessView } from '@gh/contracts';
+import { brandPalette, SUPPORT_HOURS, type SupportAccessView } from '../../contracts';
 import { useState } from 'react';
 import { Picture, PictureUpload } from '../../components/Picture';
 import { useToast } from '../../components/Toast';

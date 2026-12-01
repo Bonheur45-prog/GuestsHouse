@@ -9,7 +9,7 @@ import type {
   StayDetail,
   StockView,
   TodayView,
-} from '@gh/contracts';
+} from '../../src/contracts';
 import { describe, expect, it } from 'vitest';
 import { addDays, api, newCompany, newId, person, today, withRooms } from './helpers';
 

@@ -7,7 +7,7 @@ import {
   OWNER_ROLE_KEY,
   zonedNow,
   type Module,
-} from '@gh/contracts';
+} from '../contracts';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 import { fail } from '../lib/errors';

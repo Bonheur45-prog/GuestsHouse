@@ -1,4 +1,4 @@
-import { BILLING_STATE_LABEL, type PlanView, type PlatformCompanyView } from '@gh/contracts';
+import { BILLING_STATE_LABEL, type PlanView, type PlatformCompanyView } from '../../contracts';
 import { SignOut } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Mark } from '../../components/AppShell';

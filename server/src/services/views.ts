@@ -1,4 +1,4 @@
-import type { BuildingView, PropertySettings, PropertyView, RoomTypeView, RoomView, WingView } from '@gh/contracts';
+import type { BuildingView, PropertySettings, PropertyView, RoomTypeView, RoomView, WingView } from '../contracts';
 import type { t } from '../data';
 
 /** Turns database rows into the shapes in the contracts. Nothing else shapes a response. */

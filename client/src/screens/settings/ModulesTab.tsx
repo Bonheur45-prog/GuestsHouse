@@ -1,4 +1,4 @@
-import { CORE_MODULES, MODULE_DESCRIPTION, MODULE_LABEL, MODULES, type Module } from '@gh/contracts';
+import { CORE_MODULES, MODULE_DESCRIPTION, MODULE_LABEL, MODULES, type Module } from '../../contracts';
 import { useState } from 'react';
 import { useToast } from '../../components/Toast';
 import { Badge, Banner, Button, Spinner } from '../../components/ui';

@@ -10,7 +10,7 @@ import {
   type Module,
   type NotificationKind,
   type Permission,
-} from '@gh/contracts';
+} from '../contracts';
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 import type { Actor } from './actor';

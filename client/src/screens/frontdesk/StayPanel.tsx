@@ -15,7 +15,7 @@ import {
   type PropertyView,
   type StayDetail,
   type StaySummary,
-} from '@gh/contracts';
+} from '../../contracts';
 import { EnvelopeSimple, Printer, X } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Dialog, Panel } from '../../components/Panel';

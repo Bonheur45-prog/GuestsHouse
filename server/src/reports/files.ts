@@ -1,4 +1,4 @@
-import { formatMoney, type ReportCell, type ReportCellKind, type ReportDoc, type ReportTable } from '@gh/contracts';
+import { formatMoney, type ReportCell, type ReportCellKind, type ReportDoc, type ReportTable } from '../contracts';
 import ExcelJS from 'exceljs';
 import PDFDocument from 'pdfkit';
 

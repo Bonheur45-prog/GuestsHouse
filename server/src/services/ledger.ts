@@ -1,4 +1,4 @@
-import { ACCOUNTS, newId, type AccountKey, type ChargeKind, type PaymentMethod } from '@gh/contracts';
+import { ACCOUNTS, newId, type AccountKey, type ChargeKind, type PaymentMethod } from '../contracts';
 import { eq } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 

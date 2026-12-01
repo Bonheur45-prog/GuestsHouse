@@ -7,8 +7,14 @@ test('owner orders from a supplier, receives it, and the supplier is owed', asyn
   await expect(page.getByText('All items')).toBeVisible();
   await page.getByRole('button', { name: /^Orders/ }).click();
   await page.getByRole('button', { name: 'New order' }).click();
-  await page.getByLabel(/How much/).first().fill('2');
-  await page.getByLabel(/Price of one/).first().fill('500');
+  await page
+    .getByLabel(/How much/)
+    .first()
+    .fill('2');
+  await page
+    .getByLabel(/Price of one/)
+    .first()
+    .fill('500');
   await page.getByRole('button', { name: /Place the order/ }).click();
   await expect(page.getByText('Order placed')).toBeVisible();
 

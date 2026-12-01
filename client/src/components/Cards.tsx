@@ -1,4 +1,4 @@
-import { ID_TYPE_LABEL, STAY_STATUS_LABEL, type GuestView, type StaySummary } from '@gh/contracts';
+import { ID_TYPE_LABEL, STAY_STATUS_LABEL, type GuestView, type StaySummary } from '../contracts';
 import { Crown, UserCircle } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 import { dayLabel, initials, money, nightsLabel } from '../lib/format';

@@ -1,4 +1,4 @@
-import { PROPERTY_OVERRIDABLE, type PropertySettings, type PropertyView, type RoomView } from '@gh/contracts';
+import { PROPERTY_OVERRIDABLE, type PropertySettings, type PropertyView, type RoomView } from '../../contracts';
 import { Plus } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Panel } from '../../components/Panel';

@@ -10,7 +10,7 @@ import {
   type jobPatchBody,
   type JobsView,
   type JobView,
-} from '@gh/contracts';
+} from '../contracts';
 import { and, asc, desc, eq, inArray, ne } from 'drizzle-orm';
 import type { z } from 'zod';
 import { t, type Tx } from '../data';

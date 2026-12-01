@@ -7,7 +7,7 @@ import {
   type JobsView,
   type JobView,
   type PropertyView,
-} from '@gh/contracts';
+} from '../../contracts';
 import { Plus, Wrench } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
 import { Panel } from '../../components/Panel';

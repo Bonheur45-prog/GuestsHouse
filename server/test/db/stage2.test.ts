@@ -1,4 +1,4 @@
-import type { InboxView, ThreadDetail, ThreadView, TodayView } from '@gh/contracts';
+import type { InboxView, ThreadDetail, ThreadView, TodayView } from '../../src/contracts';
 import { describe, expect, it } from 'vitest';
 import { api, newCompany, newId, openShift, person, withRooms } from './helpers';
 

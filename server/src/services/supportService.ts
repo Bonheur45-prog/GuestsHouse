@@ -6,7 +6,7 @@ import {
   type PlatformActivityView,
   type SupportAccessView,
   type supportGrantBody,
-} from '@gh/contracts';
+} from '../contracts';
 import { and, desc, eq, gt, inArray, isNull, lte, or } from 'drizzle-orm';
 import type { z } from 'zod';
 import { asPlatform, PLATFORM_REASON, t, type Tx } from '../data';

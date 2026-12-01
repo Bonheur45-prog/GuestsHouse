@@ -1,4 +1,4 @@
-import { canSomewhere, type Permission } from '@gh/contracts';
+import { canSomewhere, type Permission } from './contracts';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';

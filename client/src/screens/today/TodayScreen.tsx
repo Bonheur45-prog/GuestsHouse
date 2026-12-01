@@ -1,4 +1,4 @@
-import type { AlertTone, StaySummary, TodayProperty, TodayView } from '@gh/contracts';
+import type { AlertTone, StaySummary, TodayProperty, TodayView } from '../../contracts';
 import {
   ArrowRight,
   Broom,

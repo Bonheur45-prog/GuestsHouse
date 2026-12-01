@@ -8,7 +8,7 @@ import {
   type LaundryView,
   type LinenItemView,
   type LinenMove,
-} from '@gh/contracts';
+} from '../../contracts';
 import { Minus, Plus, TShirt } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Panel } from '../../components/Panel';

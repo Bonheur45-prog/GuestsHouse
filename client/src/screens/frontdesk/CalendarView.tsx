@@ -1,4 +1,4 @@
-import { addDays, type CalendarStay, type CalendarView as Cal, type StayDetail } from '@gh/contracts';
+import { addDays, type CalendarStay, type CalendarView as Cal, type StayDetail } from '../../contracts';
 import { CaretLeft, CaretRight } from '@phosphor-icons/react';
 import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Dialog } from '../../components/Panel';

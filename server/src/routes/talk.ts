@@ -1,4 +1,4 @@
-import { markReadBody, messageBody, threadKey } from '@gh/contracts';
+import { markReadBody, messageBody, threadKey } from '../contracts';
 import { Router } from 'express';
 import { z } from 'zod';
 import { parse } from '../lib/validate';

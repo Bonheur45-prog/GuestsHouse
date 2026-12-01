@@ -6,7 +6,7 @@ import {
   type PlanView,
   type PlatformCompanyView,
   type PlatformInvoiceView,
-} from '@gh/contracts';
+} from '../../src/contracts';
 import { describe, expect, it } from 'vitest';
 import { testMailbox } from '../../src/mail/mailer';
 import { issueDueInvoices } from '../../src/services/billingService';

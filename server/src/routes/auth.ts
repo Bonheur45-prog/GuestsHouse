@@ -7,7 +7,7 @@ import {
   registerBody,
   setPinBody,
   userPreferencesPatchSchema,
-} from '@gh/contracts';
+} from '../contracts';
 import { Router, type Request, type Response } from 'express';
 import { env } from '../config/env';
 import {

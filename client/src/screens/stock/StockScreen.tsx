@@ -5,7 +5,7 @@ import {
   type StockItemView,
   type StockView,
   type SupplierView,
-} from '@gh/contracts';
+} from '../../contracts';
 import { ClipboardText, Package, Plus, SlidersHorizontal } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { useToast } from '../../components/Toast';

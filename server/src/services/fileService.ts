@@ -1,4 +1,4 @@
-import { can, canSomewhere, type Permission } from '@gh/contracts';
+import { can, canSomewhere, type Permission } from '../contracts';
 import { eq } from 'drizzle-orm';
 import { logger } from '../config/logger';
 import { t, type Tx } from '../data';

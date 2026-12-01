@@ -1,4 +1,4 @@
-import { addDays, type BoardRoom, type BoardView } from '@gh/contracts';
+import { addDays, type BoardRoom, type BoardView } from '../contracts';
 import { and, asc, eq, gt, inArray, isNull, lte, or } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 import { assertCan, type Actor } from './actor';

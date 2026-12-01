@@ -1,4 +1,4 @@
-import { addDays, newId, zonedNow } from '@gh/contracts';
+import { addDays, newId, zonedNow } from '../contracts';
 import { eq } from 'drizzle-orm';
 import { loadActor } from '../access/accessService';
 import { register } from '../auth/authService';

@@ -1,4 +1,4 @@
-import type { AuditView } from '@gh/contracts';
+import type { AuditView } from '../../contracts';
 import { useState } from 'react';
 import { Banner, Button, Row, Rows, Spinner } from '../../components/ui';
 import { api, query } from '../../lib/api';

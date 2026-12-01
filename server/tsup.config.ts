@@ -8,6 +8,4 @@ export default defineConfig({
   outDir: 'dist',
   clean: true,
   sourcemap: true,
-  // The shared contracts are bundled in; everything from npm stays outside.
-  noExternal: ['@gh/contracts'],
 });

@@ -8,7 +8,7 @@ import {
   type StockItemView,
   type StockView,
   type SupplierView,
-} from '@gh/contracts';
+} from '../../contracts';
 import { Barcode, Plus, Trash } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { BarcodeScanner } from '../../components/BarcodeScanner';

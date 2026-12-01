@@ -1,4 +1,4 @@
-import { newId, type PropertyView, type RatePeriodView, type RatePlanView, type RatesView } from '@gh/contracts';
+import { newId, type PropertyView, type RatePeriodView, type RatePlanView, type RatesView } from '../../contracts';
 import { Plus } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Panel } from '../../components/Panel';

@@ -19,7 +19,7 @@ import {
   type RatesView,
   type StayDetail,
   type StaySource,
-} from '@gh/contracts';
+} from '../../contracts';
 import { Minus, Plus, UserCircle } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
 import { Panel } from '../../components/Panel';

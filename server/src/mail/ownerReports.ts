@@ -1,4 +1,4 @@
-import { addDays, propertiesWith, readPreferences, readSettings, zonedNow } from '@gh/contracts';
+import { addDays, propertiesWith, readPreferences, readSettings, zonedNow } from '../contracts';
 import { and, eq, ne } from 'drizzle-orm';
 import { loadActor } from '../access/accessService';
 import { env } from '../config/env';

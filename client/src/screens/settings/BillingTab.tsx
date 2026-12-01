@@ -7,7 +7,7 @@ import {
   type BillingState,
   type CompanyBillingView,
   type InvoiceStatus,
-} from '@gh/contracts';
+} from '../../contracts';
 import { Badge, Banner, Empty, Section, Spinner } from '../../components/ui';
 import t from '../../components/Table.module.css';
 import { dayLabel, money } from '../../lib/format';

@@ -21,7 +21,7 @@ import {
   type PlatformSettingsView,
   type platformSettingsBody,
   type subscriptionBody,
-} from '@gh/contracts';
+} from '../contracts';
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import { env } from '../config/env';

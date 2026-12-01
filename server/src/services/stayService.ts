@@ -1,4 +1,4 @@
-import { formatMoney } from '@gh/contracts';
+import { formatMoney } from '../contracts';
 import {
   addDays,
   can,
@@ -10,9 +10,9 @@ import {
   type StaySource,
   type StayStatus,
   type StaySummary,
-} from '@gh/contracts';
+} from '../contracts';
 import { notify } from './notifyService';
-import type { cancelStayBody, checkoutBody, rescheduleBody, stayBody, stayGuestBody } from '@gh/contracts';
+import type { cancelStayBody, checkoutBody, rescheduleBody, stayBody, stayGuestBody } from '../contracts';
 import type { z } from 'zod';
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { t, type Tx } from '../data';

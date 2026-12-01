@@ -1,4 +1,4 @@
-import { REPORT_KINDS, type ReportDoc } from '@gh/contracts';
+import { REPORT_KINDS, type ReportDoc } from '../../src/contracts';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { addDays, api, app, newCompany, newId, person, today, withRooms } from './helpers';

@@ -7,7 +7,7 @@ import {
   type Permission,
   type PersonView,
   type RoleView,
-} from '@gh/contracts';
+} from '../../contracts';
 import { Plus } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Panel } from '../../components/Panel';

@@ -7,7 +7,7 @@ import {
   type BookingView,
   type PropertyView,
   type RatesView,
-} from '@gh/contracts';
+} from '../../contracts';
 import { Plus, UsersThree } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { StayCard } from '../../components/Cards';

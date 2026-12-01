@@ -1,4 +1,4 @@
-import { canSomewhere, moduleOf, type Permission } from '@gh/contracts';
+import { canSomewhere, moduleOf, type Permission } from '../contracts';
 import type { Request, RequestHandler } from 'express';
 import { inCompany } from '../data';
 import { loadActor, loadSupportActor } from '../access/accessService';

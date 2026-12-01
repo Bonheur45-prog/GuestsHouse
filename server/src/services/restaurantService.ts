@@ -9,7 +9,7 @@ import {
   type OrderStatus,
   type OrderView,
   type Settings,
-} from '@gh/contracts';
+} from '../contracts';
 import type {
   menuCategoryBody,
   menuItemBody,
@@ -17,7 +17,7 @@ import type {
   orderBody,
   orderLineInput,
   paymentBody,
-} from '@gh/contracts';
+} from '../contracts';
 import type { z } from 'zod';
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { t, type Tx } from '../data';

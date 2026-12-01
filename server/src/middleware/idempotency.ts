@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { IDEMPOTENCY_HEADER, IDEMPOTENCY_KEY_PATTERN } from '@gh/contracts';
+import { IDEMPOTENCY_HEADER, IDEMPOTENCY_KEY_PATTERN } from '../contracts';
 import type { RequestHandler } from 'express';
 import { and, eq } from 'drizzle-orm';
 import { logger } from '../config/logger';
