@@ -30,6 +30,22 @@ const at = (p: Permission) => (a: Actor, propertyId: string | null) =>
   propertyId ? can(a.access, p, propertyId) : canSomewhere(a.access, p);
 
 const TARGETS: Record<FileKind, Target> = {
+  job: {
+    write: (a, p) => at('maintenance:report')(a, p) || at('maintenance:work')(a, p) || at('maintenance:manage')(a, p),
+    read: (a, p) => at('maintenance:report')(a, p) || at('maintenance:work')(a, p) || at('maintenance:manage')(a, p),
+    find: async (tx, id) => {
+      const [j] = await tx
+        .select({ key: t.maintenanceJobs.photoKey, propertyId: t.maintenanceJobs.propertyId })
+        .from(t.maintenanceJobs)
+        .where(eq(t.maintenanceJobs.id, id));
+      return j ?? null;
+    },
+    save: async (tx, id, key) =>
+      void (await tx
+        .update(t.maintenanceJobs)
+        .set({ photoKey: key, updatedAt: new Date() })
+        .where(eq(t.maintenanceJobs.id, id))),
+  },
   'room-type': {
     write: at('admin:properties'),
     read: anyone,

@@ -8,6 +8,7 @@ import {
   SignIn,
   SignOut,
   WarningCircle,
+  Wrench,
   Info,
   Warning,
 } from '@phosphor-icons/react';
@@ -160,6 +161,13 @@ function MyWork({ v }: { v: TodayView }) {
       icon: ForkKnife,
       label: 'Restaurant',
       value: `${v.me.openOrders} open ${v.me.openOrders === 1 ? 'order' : 'orders'}`,
+    });
+  if (v.me.myJobs !== null)
+    items.push({
+      to: '/maintenance',
+      icon: Wrench,
+      label: 'My repairs',
+      value: v.me.myJobs ? `${v.me.myJobs} to fix` : 'Nothing given to you',
     });
   const clean = v.properties.reduce((n, p) => n + (p.toClean ?? p.rooms?.toClean ?? 0), 0);
   if (v.properties.some((p) => p.toClean !== null || p.rooms))

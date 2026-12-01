@@ -177,3 +177,21 @@ export const BOOKING_PAYER_LABEL: Record<BookingPayer, string> = {
 
 /** The payment "method" used when a guest's bill is moved to a company account. */
 export const ACCOUNT_METHOD = 'account';
+
+/* ---------- Maintenance ---------- */
+
+export const JOB_PRIORITIES = ['low', 'normal', 'urgent'] as const;
+export type JobPriority = (typeof JOB_PRIORITIES)[number];
+export const JOB_PRIORITY_LABEL: Record<JobPriority, string> = { low: 'Low', normal: 'Normal', urgent: 'Urgent' };
+
+export const JOB_STATUSES = ['open', 'in_progress', 'waiting', 'done', 'cancelled'] as const;
+export type JobStatus = (typeof JOB_STATUSES)[number];
+export const JOB_STATUS_LABEL: Record<JobStatus, string> = {
+  open: 'To do',
+  in_progress: 'Being fixed',
+  waiting: 'Waiting for parts',
+  done: 'Fixed',
+  cancelled: 'Cancelled',
+};
+/** Jobs still to be dealt with. */
+export const OPEN_JOB_STATUSES: readonly JobStatus[] = ['open', 'in_progress', 'waiting'];

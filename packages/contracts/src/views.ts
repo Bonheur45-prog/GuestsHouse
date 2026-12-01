@@ -561,7 +561,14 @@ export interface RatesView {
 
 export type AlertTone = 'danger' | 'warn' | 'info';
 export type AlertKind =
-  'cash_difference' | 'voids' | 'out_of_order' | 'leaving_unpaid' | 'account_overdue' | 'day_not_closed' | 'no_shift';
+  | 'cash_difference'
+  | 'voids'
+  | 'out_of_order'
+  | 'leaving_unpaid'
+  | 'account_overdue'
+  | 'day_not_closed'
+  | 'no_shift'
+  | 'urgent_repairs';
 
 /** Something the owner or a manager should look at. Built fresh on every read. */
 export interface TodayAlert {
@@ -618,12 +625,14 @@ export interface TodayView {
     mayOpenShift: boolean;
     kitchenWaiting: number | null;
     openOrders: number | null;
+    /** Repair jobs given to this person and not yet fixed. */
+    myJobs: number | null;
   };
 }
 
 /* ---------- Stage 2: inbox and staff messages ---------- */
 
-export const NOTIFICATION_KINDS = ['cash_difference', 'void', 'out_of_order', 'left_owing'] as const;
+export const NOTIFICATION_KINDS = ['cash_difference', 'void', 'out_of_order', 'left_owing', 'maintenance'] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 export interface NotificationView {
@@ -667,4 +676,39 @@ export interface ThreadDetail {
   name: string;
   isGroup: boolean;
   messages: MessageView[];
+}
+
+/* ---------- Stage 3: maintenance ---------- */
+
+export interface JobEventView {
+  id: string;
+  userName: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface JobView {
+  id: string;
+  propertyId: string;
+  roomId: string | null;
+  roomNumber: string | null;
+  place: string | null;
+  title: string;
+  details: string | null;
+  priority: import('./domain').JobPriority;
+  status: import('./domain').JobStatus;
+  holdsRoom: boolean;
+  assigneeId: string | null;
+  assigneeName: string | null;
+  reportedByName: string;
+  photo: string | null;
+  createdAt: string;
+  endedAt: string | null;
+  events: JobEventView[];
+}
+
+export interface JobsView {
+  jobs: JobView[];
+  /** People who may be given jobs at this property. */
+  workers: { id: string; name: string }[];
 }

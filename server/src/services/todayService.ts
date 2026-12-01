@@ -11,6 +11,7 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 import type { Actor } from './actor';
 import { listAccounts } from './accountService';
+import { myOpenJobs } from './maintenanceService';
 import { board } from './boardService';
 import { companyToday } from './context';
 import { dayReport, listShifts, myShift, periodReport } from './moneyService';
@@ -205,6 +206,31 @@ export async function today(tx: Tx, actor: Actor, currentPropertyId: string | nu
     openOrders = row?.n ?? 0;
   }
 
+  const myJobs = propertiesWith(actor.access, 'maintenance:work', visible).length ? await myOpenJobs(tx, actor) : null;
+  for (const pid of propertiesWith(actor.access, 'maintenance:manage', visible)) {
+    const [row] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(t.maintenanceJobs)
+      .where(
+        and(
+          eq(t.maintenanceJobs.propertyId, pid),
+          eq(t.maintenanceJobs.priority, 'urgent'),
+          inArray(t.maintenanceJobs.status, ['open', 'in_progress', 'waiting']),
+        ),
+      );
+    const n = row?.n ?? 0;
+    if (n)
+      alerts.push({
+        id: `urgent-${pid}`,
+        kind: 'urgent_repairs',
+        tone: 'danger',
+        title: `${n} urgent ${n === 1 ? 'repair' : 'repairs'} not fixed yet`,
+        detail: `${props.find((p) => p.id === pid)?.name ?? 'A property'}: give each one to someone and follow it up.`,
+        propertyId: pid,
+        link: '/maintenance',
+      });
+  }
+
   const order = { danger: 0, warn: 1, info: 2 } as const;
   alerts.sort((a, b) => order[a.tone] - order[b.tone]);
   return {
@@ -213,6 +239,6 @@ export async function today(tx: Tx, actor: Actor, currentPropertyId: string | nu
     properties: out,
     trend,
     alerts,
-    me: { shift, mayOpenShift: mayShift, kitchenWaiting, openOrders },
+    me: { shift, mayOpenShift: mayShift, kitchenWaiting, openOrders, myJobs },
   };
 }

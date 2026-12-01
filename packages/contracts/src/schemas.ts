@@ -9,6 +9,8 @@ import {
   ORDER_SERVICES,
   ROOM_STATUSES,
   STAY_SOURCES,
+  JOB_PRIORITIES,
+  JOB_STATUSES,
 } from './domain';
 import { MODULES } from './modules';
 import { ALL_PERMISSIONS, type Permission } from './permissions';
@@ -477,3 +479,26 @@ export const pin = z
 export const setPinBody = z.strictObject({ currentPassword: z.string().min(1).max(200), pin: pin.nullable() });
 export const pinLoginBody = z.strictObject({ userId: id, pin: z.string().regex(/^[0-9]{4,6}$/, 'Use 4 to 6 digits') });
 export const deviceBody = z.strictObject({ name: z.string().trim().min(2).max(60) });
+
+/* ---------- Stage 3: maintenance ---------- */
+
+export const jobBody = z
+  .strictObject({
+    id,
+    propertyId: id,
+    roomId: id.optional(),
+    place: z.string().trim().min(2).max(80).optional(),
+    title: z.string().trim().min(3, 'Say what is wrong').max(120),
+    details: optionalText(1000),
+    priority: z.enum(JOB_PRIORITIES).default('normal'),
+    holdRoom: z.boolean().default(false),
+  })
+  .refine((b) => b.roomId || b.place, { message: 'Choose a room or name the place', path: ['place'] });
+
+export const jobPatchBody = z.strictObject({
+  status: z.enum(JOB_STATUSES).optional(),
+  priority: z.enum(JOB_PRIORITIES).optional(),
+  assigneeId: id.nullable().optional(),
+  holdRoom: z.boolean().optional(),
+  note: optionalText(1000),
+});

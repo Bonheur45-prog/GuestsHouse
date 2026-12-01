@@ -82,6 +82,29 @@ export async function notify(
   );
 }
 
+/** Puts a notice in the inbox of the given people (never the person who caused it). */
+export async function notifyPeople(
+  tx: Tx,
+  actor: Actor,
+  userIds: string[],
+  n: { propertyId: string | null; kind: NotificationKind; title: string; body: string; link?: string },
+): Promise<void> {
+  const to = userIds.filter((id) => id !== actor.userId);
+  if (!to.length) return;
+  await tx.insert(t.notifications).values(
+    to.map((userId) => ({
+      id: newId(),
+      companyId: actor.companyId,
+      userId,
+      propertyId: n.propertyId,
+      kind: n.kind,
+      title: n.title,
+      body: n.body,
+      link: n.link ?? null,
+    })),
+  );
+}
+
 export async function inbox(tx: Tx, actor: Actor): Promise<InboxView> {
   const rows = await tx
     .select()

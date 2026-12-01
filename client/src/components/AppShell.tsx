@@ -5,10 +5,12 @@ import {
   Broom,
   SunHorizon,
   CaretRight,
+  DotsThreeCircle,
   ChartLineUp,
   ForkKnife,
   GearSix,
   List,
+  Wrench,
   type Icon,
 } from '@phosphor-icons/react';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -43,6 +45,12 @@ export const NAV: NavItem[] = [
     any: ['restaurant:order', 'restaurant:kitchen', 'restaurant:menu'],
   },
   { to: '/housekeeping', label: 'Housekeeping', icon: Broom, any: ['housekeeping:view'] },
+  {
+    to: '/maintenance',
+    label: 'Maintenance',
+    icon: Wrench,
+    any: ['maintenance:report', 'maintenance:work', 'maintenance:manage'],
+  },
   {
     to: '/money',
     label: 'Money',
@@ -224,12 +232,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </div>
       <nav className={s.tabs} aria-label="Main">
-        {items.map(({ to, label, icon: Icon }) => (
+        {/* A bottom bar holds five places; with more screens the fifth opens the full menu. */}
+        {(items.length > 5 ? items.slice(0, 4) : items).map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} end={to === '/'} className={s.tab}>
             <Icon size={24} weight="duotone" aria-hidden />
             {label}
           </NavLink>
         ))}
+        {items.length > 5 ? (
+          <button type="button" className={s.tab} onClick={() => setDrawer(true)}>
+            <DotsThreeCircle size={24} weight="duotone" aria-hidden />
+            More
+          </button>
+        ) : null}
       </nav>
       {accountOpen ? (
         <MyAccountPanel

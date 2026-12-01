@@ -1,0 +1,136 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-6) var(--space-10);
+  max-width: 1200px;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+.head h1 {
+  font-size: var(--text-2xl);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
+  gap: var(--space-3);
+}
+.card {
+  display: flex;
+  gap: var(--space-3);
+  min-height: 112px;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+}
+.card:hover {
+  border-color: var(--brand);
+}
+.urgent {
+  border-left-color: var(--danger);
+}
+.normal {
+  border-left-color: var(--brand);
+}
+.thumb {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunk);
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  object-fit: cover;
+}
+.cardBody {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+.where {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--brand);
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.who,
+.muted {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.photo {
+  width: 100%;
+  max-height: 320px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+.controls {
+  display: grid;
+  gap: var(--space-3);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.h3 {
+  font-size: var(--text-md);
+  margin-bottom: var(--space-2);
+}
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+  border-left: 2px solid var(--line);
+  display: grid;
+  gap: var(--space-3);
+}
+.timeline li {
+  display: grid;
+  gap: 2px;
+  position: relative;
+}
+.timeline li::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--space-4) - 6px);
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+.note {
+  display: grid;
+  gap: var(--space-2);
+}
+.note button {
+  justify-self: start;
+}
+@media (max-width: 640px) {
+  .page {
+    padding: var(--space-4) var(--space-4) var(--space-8);
+  }
+  .thumb {
+    width: 64px;
+    height: 64px;
+  }
+}

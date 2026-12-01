@@ -88,6 +88,10 @@ describe('tenancy', () => {
     await api(a.token).get(`/api/messages/p:${a.propertyId}`);
     const deskShift = (await openShift(a, desk)).body;
     await api(desk).post(`/api/shifts/${deskShift.id}/close`, { countedCash: 1 });
+    // Stage 3: a repair job and its history.
+    const jobId = newId();
+    await api(a.token).post('/api/maintenance', { id: jobId, propertyId: a.propertyId, place: 'Roof', title: 'Leak' });
+    await api(a.token).patch(`/api/maintenance/${jobId}`, { note: 'Called the roofer' });
     const cat = await api(a.token).post('/api/restaurant/menu/categories', { name: 'Mains' });
     await api(a.token).post('/api/restaurant/menu/items', {
       categoryId: cat.body.categories[0].id,
