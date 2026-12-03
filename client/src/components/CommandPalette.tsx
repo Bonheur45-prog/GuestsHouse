@@ -82,7 +82,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
           label: st.guestName,
           detail: `Room ${st.roomNumber}, ${dayLabel(st.arrival)} to ${dayLabel(st.departure)}, ${STAY_STATUS_LABEL[st.status]}`,
           icon: Bed,
-          to: `/frontdesk?stay=${st.id}`,
+          to: `/stays/${st.id}`,
         });
       for (const g of found.guests)
         out.push({
@@ -91,7 +91,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
           label: g.vip ? `${g.name} (VIP)` : g.name,
           detail: g.phone ?? undefined,
           icon: IdentificationCard,
-          to: `/frontdesk?guest=${g.id}`,
+          to: `/guests/${g.id}`,
         });
       for (const r of found.rooms)
         out.push({
@@ -100,7 +100,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
           label: `Room ${r.number}`,
           detail: `${r.typeName}, ${ROOM_STATUS_LABEL[r.status]}`,
           icon: Key,
-          to: `/frontdesk?room=${r.id}`,
+          to: `/rooms/${r.id}`,
         });
     }
     for (const p of pages)

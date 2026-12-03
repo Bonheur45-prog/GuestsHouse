@@ -264,7 +264,8 @@ function staysRouter(): Router {
     const propertyId = qId(req);
     const status = query(req, 'status', z.enum(['reserved', 'in_house', 'checked_out', 'all']).default('all'));
     const q = query(req, 'q', z.string().max(60).default(''));
-    res.json(await work(req, (tx, a) => listStays(tx, a, propertyId, status, q)));
+    const roomId = query(req, 'roomId', id.optional());
+    res.json(await work(req, (tx, a) => listStays(tx, a, propertyId, status, q, roomId ?? null)));
   });
   r.post('/', requirePermission('frontdesk:view'), async (req, res) => {
     const body = parse(stayBody, req.body);

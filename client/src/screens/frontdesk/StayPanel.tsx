@@ -16,9 +16,12 @@ import {
   type StayDetail,
   type StaySummary,
 } from '../../contracts';
-import { EnvelopeSimple, Printer, X } from '@phosphor-icons/react';
+import { ArrowsOut, EnvelopeSimple, Printer, X } from '@phosphor-icons/react';
+import { useNavigate } from 'react-router-dom';
+import { DetailFrame } from '../../components/DetailFrame';
+import { Skeleton, type Crumb } from '../../components/Page';
 import { useState } from 'react';
-import { Dialog, Panel } from '../../components/Panel';
+import { Dialog } from '../../components/Panel';
 import { PaymentForm } from '../../components/PaymentForm';
 import { useToast } from '../../components/Toast';
 import {
@@ -33,7 +36,6 @@ import {
   Section,
   Segmented,
   SelectField,
-  Spinner,
   TextField,
 } from '../../components/ui';
 import { api, write } from '../../lib/api';
@@ -96,13 +98,17 @@ export function StayPanel({
   onClose,
   onChanged,
   fallback,
+  page,
 }: {
   stayId: string;
   property: PropertyView | null;
   onClose: () => void;
   onChanged: () => void;
   fallback?: StaySummary | null;
+  /** Show as a full page (/stays/:id) instead of the side panel. */
+  page?: { crumbs: Crumb[] } | null;
 }) {
+  const navigate = useNavigate();
   const me = useMe();
   const toast = useToast();
   const res = useResource<Detail>(`/api/stays/${stayId}`, { cacheKey: `stay:${stayId}` });
@@ -128,9 +134,9 @@ export function StayPanel({
 
   if (!stay) {
     return (
-      <Panel title="Stay" onClose={onClose}>
-        {res.error ? <Banner tone="error">{res.error}</Banner> : <Spinner />}
-      </Panel>
+      <DetailFrame page={page} title="Stay" onClose={onClose}>
+        {res.error ? <Banner tone="error">{res.error}</Banner> : <Skeleton lines={6} />}
+      </DetailFrame>
     );
   }
 
@@ -159,12 +165,23 @@ export function StayPanel({
     ) : null;
 
   return (
-    <Panel
+    <DetailFrame
+      page={page}
       title={stay.guestName}
       subtitle={`Room ${stay.roomNumber}, ${dayLabel(stay.arrival)} to ${dayLabel(stay.departure)} (${nightsLabel(nights)})`}
       onClose={onClose}
       headerExtra={
         <>
+          {!page ? (
+            <Button
+              variant="ghost"
+              iconOnly
+              icon={<ArrowsOut size={20} />}
+              onClick={() => navigate(`/stays/${stay.id}`)}
+            >
+              Open as a page
+            </Button>
+          ) : null}
           <Button variant="ghost" iconOnly icon={<EnvelopeSimple size={20} />} onClick={() => setEmailing(true)}>
             Email the guest
           </Button>
@@ -174,6 +191,38 @@ export function StayPanel({
         </>
       }
       footer={footer}
+      aside={
+        <>
+          <Section title="Guest">
+            {stay.guest.blocked ? (
+              <Banner tone="error">
+                This guest is blocked{stay.guest.blockedReason ? `: ${stay.guest.blockedReason}` : '.'}
+              </Banner>
+            ) : null}
+            <GuestIdCard guest={stay.guest} number={`Room ${stay.roomNumber}`} />
+            {live && !offlineCopy && !me.offline && me.can('frontdesk:checkin') ? (
+              <WhoIsStaying stay={stay} onDone={after} />
+            ) : null}
+            {!offlineCopy && !me.offline && me.canSomewhere('frontdesk:guests') ? (
+              <PictureUpload
+                kind="guest-photo"
+                id={stay.guest.id}
+                token={stay.guest.photo}
+                label="portrait"
+                capture="user"
+                onChanged={() => void res.reload()}
+              />
+            ) : null}
+            <Rows>
+              {stay.notes ? <Row title="Notes" sub={stay.notes} /> : null}
+              {stay.movedFrom.map((m) => (
+                <Row key={m.at} title={`Moved from room ${m.roomNumber}`} sub={`${dateTimeLabel(m.at)}: ${m.reason}`} />
+              ))}
+            </Rows>
+          </Section>
+          {!offlineCopy ? <StayTimeline stay={stay} /> : null}
+        </>
+      }
     >
       {res.staleSince ? <Banner tone="warn">No connection: this is the bill as it was last seen.</Banner> : null}
       {offlineCopy ? (
@@ -354,34 +403,6 @@ export function StayPanel({
         </Section>
       ) : null}
 
-      <Section title="Guest">
-        {stay.guest.blocked ? (
-          <Banner tone="error">
-            This guest is blocked{stay.guest.blockedReason ? `: ${stay.guest.blockedReason}` : '.'}
-          </Banner>
-        ) : null}
-        <GuestIdCard guest={stay.guest} number={`Room ${stay.roomNumber}`} />
-        {live && !offlineCopy && !me.offline && me.can('frontdesk:checkin') ? (
-          <WhoIsStaying stay={stay} onDone={after} />
-        ) : null}
-        {!offlineCopy && !me.offline && me.canSomewhere('frontdesk:guests') ? (
-          <PictureUpload
-            kind="guest-photo"
-            id={stay.guest.id}
-            token={stay.guest.photo}
-            label="portrait"
-            capture="user"
-            onChanged={() => void res.reload()}
-          />
-        ) : null}
-        <Rows>
-          {stay.notes ? <Row title="Notes" sub={stay.notes} /> : null}
-          {stay.movedFrom.map((m) => (
-            <Row key={m.at} title={`Moved from room ${m.roomNumber}`} sub={`${dateTimeLabel(m.at)}: ${m.reason}`} />
-          ))}
-        </Rows>
-      </Section>
-
       {dialog === 'checkout' ? (
         <CheckoutDialog
           stay={stay}
@@ -437,7 +458,37 @@ export function StayPanel({
       ) : null}
       {printing ? <Receipt stay={stay} onDone={() => setPrinting(false)} /> : null}
       {emailing ? <EmailStay stay={stay} onClose={() => setEmailing(false)} /> : null}
-    </Panel>
+    </DetailFrame>
+  );
+}
+
+/** What happened to this stay, newest first, from the bill and the stay itself. */
+function StayTimeline({ stay }: { stay: StayDetail }) {
+  const events: { at: string; title: string; sub?: string }[] = [];
+  if (stay.checkedInAt) events.push({ at: stay.checkedInAt, title: 'Checked in' });
+  if (stay.checkedOutAt) events.push({ at: stay.checkedOutAt, title: 'Checked out' });
+  for (const m of stay.movedFrom) events.push({ at: m.at, title: `Moved from room ${m.roomNumber}`, sub: m.reason });
+  for (const p of stay.folio.payments) {
+    events.push({
+      at: p.createdAt,
+      title: `${PAYMENT_METHOD_LABEL[p.method]} payment of ${money(p.amount, stay.currency)}`,
+      sub: p.createdByName ? `By ${p.createdByName}` : undefined,
+    });
+    if (p.voidedAt) events.push({ at: p.voidedAt, title: 'Payment cancelled', sub: p.voidReason ?? undefined });
+  }
+  for (const c of stay.folio.charges)
+    if (c.voidedAt)
+      events.push({ at: c.voidedAt, title: `Charge cancelled: ${c.description}`, sub: c.voidReason ?? undefined });
+  events.sort((a, b) => b.at.localeCompare(a.at));
+  if (!events.length) return null;
+  return (
+    <Section title="What happened">
+      <Rows>
+        {events.map((e, i) => (
+          <Row key={`${e.at}${i}`} title={e.title} sub={[dateTimeLabel(e.at), e.sub].filter(Boolean).join(': ')} />
+        ))}
+      </Rows>
+    </Section>
   );
 }
 

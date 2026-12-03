@@ -2,6 +2,7 @@ import type { Permission } from '../contracts';
 import {
   Bed,
   Broom,
+  CalendarCheck,
   CalendarPlus,
   ChartBar,
   ChartLineUp,
@@ -43,6 +44,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Bed,
         any: ['frontdesk:view'],
         words: 'rooms reception check in out bookings reservations calendar guests',
+      },
+      {
+        to: '/reservations',
+        label: 'Reservations',
+        icon: CalendarCheck,
+        any: ['frontdesk:view'],
+        words: 'bookings stays coming arrivals list',
       },
       { to: '/housekeeping', label: 'Housekeeping', icon: Broom, any: ['housekeeping:view'], words: 'cleaning' },
       {
