@@ -1,0 +1,25 @@
+import { expect, test } from '@playwright/test';
+import { expectNoSidewaysScroll, login } from './helpers';
+
+test('the search box finds a guest in house and opens their stay', async ({ page }) => {
+  await login(page, 'reception@guestshouse.test');
+  await page.getByRole('button', { name: 'Search' }).first().click();
+  const box = page.getByRole('dialog', { name: 'Search' });
+  await box.getByRole('combobox').fill('grace');
+  await expect(box.getByRole('option', { name: /Grace Ingabire.*Room 102/ })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await page.keyboard.press('Enter');
+  await expect(box).toHaveCount(0);
+  await expect(page).toHaveURL(/\/frontdesk$/);
+  await expect(page.getByRole('dialog', { name: 'Grace Ingabire' })).toBeVisible();
+});
+
+test('a housekeeper finds pages but no guests', async ({ page }) => {
+  await login(page, 'housekeeping@guestshouse.test');
+  await page.getByRole('button', { name: 'Search' }).first().click();
+  const box = page.getByRole('dialog', { name: 'Search' });
+  await box.getByRole('combobox').fill('grace');
+  await expect(box.getByText('Nothing found for "grace".')).toBeVisible();
+  await box.getByRole('combobox').fill('house');
+  await expect(box.getByRole('option', { name: 'Housekeeping' })).toBeVisible();
+});

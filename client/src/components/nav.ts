@@ -1,0 +1,145 @@
+import type { Permission } from '../contracts';
+import {
+  Bed,
+  Broom,
+  CalendarPlus,
+  ChartBar,
+  ChartLineUp,
+  ForkKnife,
+  GearSix,
+  Package,
+  SunHorizon,
+  TShirt,
+  UserPlus,
+  Wrench,
+  type Icon,
+} from '@phosphor-icons/react';
+
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: Icon;
+  any: Permission[];
+  /** Shown to everyone. */
+  always?: boolean;
+  /** Other words the search box matches this page by. */
+  words?: string;
+}
+
+export interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+/** The menu, in the groups a guesthouse thinks in: the day's work, the services, the business, the setup. */
+export const NAV_GROUPS: NavGroup[] = [
+  {
+    label: 'Operations',
+    items: [
+      { to: '/', label: 'Today', icon: SunHorizon, any: [], always: true, words: 'home dashboard' },
+      {
+        to: '/frontdesk',
+        label: 'Front desk',
+        icon: Bed,
+        any: ['frontdesk:view'],
+        words: 'rooms reception check in out bookings reservations calendar guests',
+      },
+      { to: '/housekeeping', label: 'Housekeeping', icon: Broom, any: ['housekeeping:view'], words: 'cleaning' },
+      {
+        to: '/maintenance',
+        label: 'Maintenance',
+        icon: Wrench,
+        any: ['maintenance:report', 'maintenance:work', 'maintenance:manage'],
+        words: 'repairs faults problems',
+      },
+    ],
+  },
+  {
+    label: 'Services',
+    items: [
+      {
+        to: '/restaurant',
+        label: 'Restaurant',
+        icon: ForkKnife,
+        any: ['restaurant:order', 'restaurant:kitchen', 'restaurant:menu'],
+        words: 'bar kitchen orders menu food drinks',
+      },
+      {
+        to: '/laundry',
+        label: 'Laundry',
+        icon: TShirt,
+        any: ['laundry:take', 'laundry:work', 'laundry:prices', 'laundry:linen'],
+        words: 'linen washing',
+      },
+      { to: '/stock', label: 'Stock', icon: Package, any: ['stock:view'], words: 'store inventory suppliers' },
+    ],
+  },
+  {
+    label: 'Business',
+    items: [
+      {
+        to: '/money',
+        label: 'Money',
+        icon: ChartLineUp,
+        any: ['money:take_payment', 'money:shift', 'money:shifts_all', 'money:expenses', 'money:reports'],
+        words: 'cash shift expenses payments',
+      },
+      {
+        to: '/reports',
+        label: 'Reports',
+        icon: ChartBar,
+        any: ['money:reports', 'money:shifts_all', 'tax:reports'],
+        words: 'occupancy revenue tax',
+      },
+    ],
+  },
+  {
+    label: 'Admin',
+    items: [
+      {
+        to: '/settings',
+        label: 'Settings',
+        icon: GearSix,
+        any: ['admin:settings', 'admin:properties', 'admin:people', 'admin:roles', 'admin:audit', 'restaurant:menu'],
+        words: 'staff people roles properties rooms prices branding',
+      },
+    ],
+  },
+];
+
+/** Every page, in menu order. */
+export const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
+
+export interface NewAction {
+  label: string;
+  hint: string;
+  to: string;
+  icon: Icon;
+  /** The one permission the form needs at the current property. */
+  permission: Permission;
+}
+
+/** What the "+ New" button starts. Each link opens the real form on its screen. */
+export const NEW_ACTIONS: NewAction[] = [
+  {
+    label: 'Check in a guest',
+    hint: 'A guest who is here now',
+    to: '/frontdesk?new=walkin',
+    icon: UserPlus,
+    permission: 'frontdesk:checkin',
+  },
+  {
+    label: 'New reservation',
+    hint: 'A guest who comes later',
+    to: '/frontdesk?new=booking',
+    icon: CalendarPlus,
+    permission: 'frontdesk:reserve',
+  },
+  {
+    label: 'Report a problem',
+    hint: 'Something broken in a room',
+    to: '/maintenance?new=problem',
+    icon: Wrench,
+    permission: 'maintenance:report',
+  },
+];

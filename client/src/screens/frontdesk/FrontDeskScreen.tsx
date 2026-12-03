@@ -16,7 +16,8 @@ import {
   UserPlus,
   UsersThree,
 } from '@phosphor-icons/react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Banner, Button, Empty, Row, Rows, Segmented, Spinner } from '../../components/ui';
 import { query } from '../../lib/api';
 import { ago, dayLabel, money } from '../../lib/format';
@@ -83,21 +84,44 @@ export default function FrontDeskScreen() {
   const properties = useResource<PropertyView[]>('/api/properties', { cacheKey: 'properties' });
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
-  // A link such as /frontdesk?stay=<id> (from Today) opens that stay.
-  const [open, setOpen] = useState<Open>(() => {
-    const stay = new URLSearchParams(location.search).get('stay');
-    return stay ? { kind: 'stay', id: stay } : null;
-  });
-  const [view, setView] = useState<View>(() => {
-    const v = new URLSearchParams(location.search).get('view');
-    return v === 'calendar' || v === 'guests' || v === 'groups' || v === 'accounts' ? v : 'rooms';
-  });
+  // Links such as /frontdesk?stay=<id>, ?room=<id>, ?guest=<id> or ?new=walkin|booking (from
+  // Today, the search box and the "+ New" menu) open that thing. Read on every change of the
+  // address, because the search box can send one while this screen is already open.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState<Open>(null);
+  const [view, setView] = useState<View>('rooms');
+  const [guestId, setGuestId] = useState<string | null>(null);
+  const [roomId, setRoomId] = useState<string | null>(null);
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const v = params.get('view');
+    setView(v === 'calendar' || v === 'guests' || v === 'groups' || v === 'accounts' ? v : 'rooms');
+    const stay = params.get('stay');
+    const made = params.get('new');
+    const guest = params.get('guest');
+    const room = params.get('room');
+    if (stay) setOpen({ kind: 'stay', id: stay });
+    else if (made === 'walkin' || made === 'booking') setOpen({ kind: 'new', checkInNow: made === 'walkin' });
+    if (guest) {
+      setView('guests');
+      setGuestId(guest);
+    }
+    if (room) setRoomId(room);
+    if (stay || made || guest || room) {
+      // The link has done its work: keep only the view in the address.
+      params.delete('stay');
+      params.delete('new');
+      params.delete('guest');
+      params.delete('room');
+      if (guest) params.set('view', 'guests');
+      const rest = params.toString();
+      navigate({ search: rest ? `?${rest}` : '' }, { replace: true });
+    }
+  }, [location.search, navigate]);
   const choose = (v: View) => {
     setView(v);
-    const url = new URL(location.href);
-    if (v === 'rooms') url.searchParams.delete('view');
-    else url.searchParams.set('view', v);
-    history.replaceState(history.state, '', url);
+    navigate({ search: v === 'rooms' ? '' : `?view=${v}` }, { replace: true });
   };
   const views: { value: View; label: string; icon: ReactNode; show: boolean }[] = [
     { value: 'rooms', label: 'Rooms', icon: <Key size={18} />, show: true },
@@ -112,6 +136,15 @@ export default function FrontDeskScreen() {
     { value: 'accounts', label: 'Company accounts', icon: <Buildings size={18} />, show: me.can('frontdesk:view') },
   ];
   const b = board.data;
+  useEffect(() => {
+    if (!roomId || !b) return;
+    const r = b.rooms.find((x) => x.room.id === roomId);
+    setRoomId(null);
+    if (!r) return;
+    if (r.stay) setOpen({ kind: 'stay', id: r.stay.id });
+    else if (r.arriving) setOpen({ kind: 'stay', id: r.arriving.id });
+    else setOpen({ kind: 'room', room: r });
+  }, [roomId, b]);
   const property = properties.data?.find((p) => p.id === propertyId) ?? null;
 
   const pendingRooms = useMemo(() => {
@@ -203,7 +236,13 @@ export default function FrontDeskScreen() {
           }
         />
       ) : null}
-      {view === 'guests' ? <GuestsView onOpenStay={(id) => setOpen({ kind: 'stay', id })} /> : null}
+      {view === 'guests' ? (
+        <GuestsView
+          onOpenStay={(id) => setOpen({ kind: 'stay', id })}
+          openGuest={guestId}
+          onGuestClosed={() => setGuestId(null)}
+        />
+      ) : null}
       {view === 'groups' ? (
         <GroupsView property={property} refresh={bump} onOpenStay={(id) => setOpen({ kind: 'stay', id })} />
       ) : null}
@@ -285,7 +324,7 @@ export default function FrontDeskScreen() {
                   title="No rooms yet"
                   action={
                     me.can('admin:properties') ? (
-                      <Button variant="primary" onClick={() => (location.href = '/settings')}>
+                      <Button variant="primary" onClick={() => navigate('/settings')}>
                         Add rooms
                       </Button>
                     ) : undefined

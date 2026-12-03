@@ -948,3 +948,10 @@ export interface LostItemView {
   /** The guest who last stayed in the room before it was found, to help find the owner. */
   lastGuest: string | null;
 }
+
+/** What the search box (Ctrl+K) finds. Each part is empty when the caller may not see it. */
+export interface SearchView {
+  guests: { id: string; name: string; phone: string | null; vip: boolean }[];
+  stays: StaySummary[];
+  rooms: { id: string; number: string; typeName: string; status: RoomStatus }[];
+}

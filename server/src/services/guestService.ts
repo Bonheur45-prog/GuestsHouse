@@ -6,6 +6,7 @@ import { t, type Tx } from '../data';
 import { fail } from '../lib/errors';
 import { assertCan, type Actor } from './actor';
 import { audit } from './audit';
+import { likeTerm, phoneMatches, phoneTerm } from '../lib/searchTerms';
 import { photoToken } from './views';
 
 type GuestRow = typeof t.guests.$inferSelect;
@@ -93,12 +94,13 @@ export async function guestForStay(
 }
 
 export async function searchGuests(tx: Tx, actor: Actor, q: string): Promise<GuestView[]> {
-  const term = q.trim().slice(0, 60);
+  const term = likeTerm(q);
+  const phone = phoneTerm(term);
+  // A name with no digits must not match every phone number ("%%" matches anything).
   const where = term
-    ? or(
-        ilike(t.guests.fullName, `%${term.replace(/[%_]/g, '')}%`),
-        ilike(t.guests.phone, `%${term.replace(/[^0-9+]/g, '')}%`),
-      )
+    ? phone
+      ? or(ilike(t.guests.fullName, `%${term}%`), phoneMatches(t.guests.phone, phone))
+      : ilike(t.guests.fullName, `%${term}%`)
     : undefined;
   const rows = await tx.select().from(t.guests).where(where).orderBy(desc(t.guests.updatedAt)).limit(30);
   const stats = rows.length

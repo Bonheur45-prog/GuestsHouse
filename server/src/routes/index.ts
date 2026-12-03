@@ -1,5 +1,6 @@
 import {
   supportGrantBody,
+  id,
   stayEmailBody,
   buildingBody,
   buildingPatchBody,
@@ -153,6 +154,7 @@ import { reportPdf, reportXlsx } from '../reports/files';
 import { buildReport, defaultParams } from '../services/reportService';
 import { devicesRouter, laundryRouter, maintenanceRouter, stockRouter, todayRouter } from './stage2';
 import { inboxRouter, messagesRouter } from './talk';
+import { search } from '../services/searchService';
 import { pId, qDay, qId, qOptionalDay, query, work } from './helpers';
 import { accountsRouter, bookingsRouter, calendarRoutes, filesRouter, guestFlagRoutes, ratesRouter } from './stage1';
 
@@ -357,6 +359,17 @@ function paymentsRouter(): Router {
         return payment.stayId ? stayDetail(tx, a, payment.stayId) : { ok: true };
       }),
     );
+  });
+  return r;
+}
+
+/** The search box (Ctrl+K). The service fills only the parts the caller may see. */
+function searchRouter(): Router {
+  const r = Router();
+  r.get('/', anyCompanyUser(), async (req, res) => {
+    const q = query(req, 'q', z.string().max(60).default(''));
+    const propertyId = query(req, 'propertyId', id.optional());
+    res.json(await work(req, (tx, a) => search(tx, a, propertyId ?? null, q)));
   });
   return r;
 }
@@ -696,6 +709,7 @@ export function companyRouters(): [string, Router][] {
     ['charges', chargesRouter()],
     ['payments', paymentsRouter()],
     ['guests', guestsRouter()],
+    ['search', searchRouter()],
     ['shifts', shiftsRouter()],
     ['expenses', expensesRouter()],
     ['reports', reportsRouter()],

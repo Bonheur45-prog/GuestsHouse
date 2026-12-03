@@ -13,7 +13,7 @@
   display: flex;
   flex-direction: column;
   padding: var(--space-5) var(--space-3);
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 .brand {
   display: flex;
@@ -379,4 +379,131 @@
   font-weight: 700;
   line-height: 18px;
   text-align: center;
+}
+
+/* Search and "+ New" at the top of the menu. */
+.railActions {
+  position: relative;
+  display: flex;
+  gap: var(--space-2);
+}
+.searchButton {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-sunk);
+  color: var(--rail-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.searchButton:hover {
+  color: var(--rail-text);
+}
+.searchButton:focus-visible,
+.newButton:focus-visible,
+.newItem:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.searchText {
+  flex: 1;
+  text-align: left;
+}
+.newWrap {
+  position: static;
+}
+.newButton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 0;
+  background: var(--brand);
+  color: var(--brand-contrast);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.newButton:hover {
+  background: var(--brand-strong);
+}
+.newMenu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  width: 272px;
+  padding: var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  display: grid;
+  gap: 2px;
+}
+.newItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--brand);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.newItem:hover {
+  background: var(--brand-soft);
+}
+.newLabel {
+  display: block;
+  font-weight: 700;
+  color: var(--text);
+}
+.newHint {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* The menu in groups. */
+.navGroup {
+  display: grid;
+  gap: 2px;
+}
+.navGroup + .navGroup {
+  margin-top: var(--space-2);
+}
+.navGroupLabel {
+  padding: 0 var(--space-3) var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--text-faint);
+}
+.nav {
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* On a narrow phone an all-clear needs only its green dot; trouble keeps its words. */
+@media (max-width: 480px) {
+  .topbar .sync_ok .syncText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
