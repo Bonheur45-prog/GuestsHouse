@@ -574,7 +574,7 @@ export function NewStayPanel({
               }}
               options={plans.map((p) => ({
                 value: p.id,
-                label: `${p.name}${p.minNights > 1 ? `, at least ${nightsLabel(p.minNights)}` : ''}${p.breakfastIncluded ? ', with breakfast' : ''}`,
+                label: `${p.name}${p.minNights > 1 ? `, at least ${nightsLabel(p.minNights)}` : ''}${p.breakfastIncluded ? ', with breakfast' : ''}${p.nonRefundable ? ', non-refundable' : ''}`,
               }))}
             />
           ) : null}

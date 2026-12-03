@@ -24,7 +24,10 @@ import { dayLabel, money, nightsLabel } from '../../lib/format';
 import { useMe } from '../../lib/session';
 import { useResource } from '../../lib/useResource';
 
-type Edit = { kind: 'plan'; plan: RatePlanView | null } | { kind: 'period'; period: RatePeriodView | null } | null;
+type Edit =
+  | { kind: 'plan'; plan: RatePlanView | null; preset?: Partial<PlanForm> }
+  | { kind: 'period'; period: RatePeriodView | null }
+  | null;
 
 /**
  * Rate plans (Standard, Non-refundable, Long stay...) and seasons (high season, holidays)
@@ -63,6 +66,21 @@ export function RatesSection({ property }: { property: PropertyView }) {
         {res.data && !plans.length ? (
           <Empty title="No rate plans">Add one, for example Standard or Long stay.</Empty>
         ) : null}
+        {res.data && PRESETS.some((x) => !plans.some((p) => p.name === x.form.name)) ? (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', alignItems: 'center' }}>
+            <span style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>Start from:</span>
+            {PRESETS.filter((x) => !plans.some((p) => p.name === x.form.name)).map((x) => (
+              <Button
+                key={x.label}
+                size="small"
+                icon={<Plus size={14} />}
+                onClick={() => setEdit({ kind: 'plan', plan: null, preset: x.form })}
+              >
+                {x.label}
+              </Button>
+            ))}
+          </div>
+        ) : null}
         <Rows>
           {plans.map((p) => (
             <Row
@@ -77,6 +95,7 @@ export function RatesSection({ property }: { property: PropertyView }) {
                 adjustmentLabel(p, me.currency),
                 p.minNights > 1 ? `at least ${nightsLabel(p.minNights)}` : null,
                 p.breakfastIncluded ? 'breakfast included' : null,
+                p.nonRefundable ? 'non-refundable' : null,
               ]
                 .filter(Boolean)
                 .join(', ')}
@@ -131,6 +150,7 @@ export function RatesSection({ property }: { property: PropertyView }) {
         <PlanPanel
           property={property}
           plan={edit.plan}
+          preset={edit.preset}
           onClose={() => setEdit(null)}
           onSave={(body, archived) =>
             done(
@@ -182,16 +202,49 @@ type PlanForm = {
   size: number | '';
   minNights: number;
   isDefault: boolean;
+  nonRefundable: boolean;
 };
+
+/** Plans most guesthouses offer, ready to adjust and save. Nothing is saved until "Save". */
+const PRESETS: { label: string; form: Partial<PlanForm> }[] = [
+  {
+    label: 'Long stay',
+    form: {
+      name: 'Long stay',
+      description: '7 nights or more, 15% less',
+      adjustmentKind: 'percent',
+      direction: 'less',
+      size: 15,
+      minNights: 7,
+    },
+  },
+  {
+    label: 'Non-refundable',
+    form: {
+      name: 'Non-refundable',
+      description: 'Paid in full, 10% less, nothing given back on cancellation',
+      adjustmentKind: 'percent',
+      direction: 'less',
+      size: 10,
+      nonRefundable: true,
+    },
+  },
+  {
+    label: 'Bed and breakfast',
+    form: { name: 'Bed and breakfast', description: 'Breakfast included', breakfastIncluded: true },
+  },
+];
 
 function PlanPanel({
   property,
   plan,
+  preset,
   onClose,
   onSave,
 }: {
   property: PropertyView;
   plan: RatePlanView | null;
+  preset?: Partial<PlanForm> | undefined;
   onClose: () => void;
   onSave: (body: Record<string, unknown>, archived?: boolean) => Promise<string | null>;
 }) {
@@ -205,6 +258,8 @@ function PlanPanel({
     size: plan ? Math.abs(plan.adjustment) : '',
     minNights: plan?.minNights ?? 1,
     isDefault: plan?.isDefault ?? false,
+    nonRefundable: plan?.nonRefundable ?? false,
+    ...(plan ? {} : preset),
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -231,6 +286,7 @@ function PlanPanel({
         adjustmentKind: f.adjustmentKind,
         adjustment: signed,
         minNights: f.minNights,
+        nonRefundable: f.nonRefundable,
         ...(f.isDefault ? { isDefault: true } : {}),
       },
       archived,
@@ -330,6 +386,12 @@ function PlanPanel({
         label="Breakfast included"
         checked={f.breakfastIncluded}
         onChange={(v) => setF({ ...f, breakfastIncluded: v })}
+      />
+      <Check
+        label="Non-refundable"
+        hint="The guest pays in advance for a lower price. A cancellation gives nothing back."
+        checked={f.nonRefundable}
+        onChange={(v) => setF({ ...f, nonRefundable: v })}
       />
       {!plan?.isDefault ? (
         <Check

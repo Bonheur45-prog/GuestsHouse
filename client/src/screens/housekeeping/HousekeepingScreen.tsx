@@ -144,7 +144,7 @@ function Rooms({
     toast('Rooms given out');
   }
 
-  if (!v.rooms.length) return <Empty title="No rooms yet">Rooms added in Settings appear here.</Empty>;
+  if (!v.rooms.length) return <Empty title="No rooms yet">Rooms added under Rooms and prices appear here.</Empty>;
   return (
     <>
       <div className={s.tools}>

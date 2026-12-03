@@ -11,6 +11,7 @@ import {
   GearSix,
   Package,
   SunHorizon,
+  Tag,
   TShirt,
   UserPlus,
   Wrench,
@@ -113,11 +114,18 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Admin',
     items: [
       {
+        to: '/rooms',
+        label: 'Rooms and prices',
+        icon: Tag,
+        any: ['admin:properties'],
+        words: 'rates rate plans seasons weekend long stay non-refundable room types',
+      },
+      {
         to: '/settings',
         label: 'Settings',
         icon: GearSix,
-        any: ['admin:settings', 'admin:properties', 'admin:people', 'admin:roles', 'admin:audit', 'restaurant:menu'],
-        words: 'staff people roles properties rooms prices branding',
+        any: ['admin:settings', 'admin:people', 'admin:roles', 'admin:audit', 'restaurant:menu'],
+        words: 'staff people roles modules menu branding billing house rules',
       },
     ],
   },

@@ -195,7 +195,7 @@ export default function FrontDeskScreen() {
   if (!propertyId)
     return (
       <div className={s.page}>
-        <Empty title="No guesthouse yet">Add a property in Settings to start.</Empty>
+        <Empty title="No guesthouse yet">Add a property under Rooms and prices to start.</Empty>
       </div>
     );
 
@@ -329,13 +329,13 @@ export default function FrontDeskScreen() {
                   title="No rooms yet"
                   action={
                     me.can('admin:properties') ? (
-                      <Button variant="primary" onClick={() => navigate('/settings')}>
+                      <Button variant="primary" onClick={() => navigate('/rooms?tab=rooms')}>
                         Add rooms
                       </Button>
                     ) : undefined
                   }
                 >
-                  Add buildings, room types and rooms in Settings, and they appear here.
+                  Add buildings, room types and rooms under Rooms and prices, and they appear here.
                 </Empty>
               ) : null}
               {b.rooms.length && !rooms.length ? (
