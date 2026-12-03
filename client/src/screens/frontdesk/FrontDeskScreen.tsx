@@ -24,7 +24,6 @@ import { ago, dayLabel, money } from '../../lib/format';
 import { useMe } from '../../lib/session';
 import { useResource } from '../../lib/useResource';
 import { AccountsView } from './AccountsView';
-import { CalendarView } from './CalendarView';
 import { GroupsView } from './GroupsView';
 import { GuestsView } from './GuestsView';
 import { NewStayPanel } from './NewStayPanel';
@@ -96,14 +95,24 @@ export default function FrontDeskScreen() {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const v = params.get('view');
-    setView(v === 'calendar' || v === 'guests' || v === 'groups' || v === 'accounts' ? v : 'rooms');
+    // The calendar has its own page now; old links still land there.
+    if (v === 'calendar') {
+      navigate('/calendar', { replace: true });
+      return;
+    }
+    setView(v === 'guests' || v === 'groups' || v === 'accounts' ? v : 'rooms');
     const stay = params.get('stay');
     const made = params.get('new');
     const guest = params.get('guest');
     const room = params.get('room');
     if (stay) setOpen({ kind: 'stay', id: stay });
     else if (made === 'walkin' || made === 'booking')
-      setOpen({ kind: 'new', checkInNow: made === 'walkin', roomId: params.get('roomId') ?? undefined });
+      setOpen({
+        kind: 'new',
+        checkInNow: made === 'walkin',
+        roomId: params.get('roomId') ?? undefined,
+        arrival: /^\d{4}-\d{2}-\d{2}$/.test(params.get('arrival') ?? '') ? params.get('arrival')! : undefined,
+      });
     if (guest) {
       setView('guests');
       setGuestId(guest);
@@ -116,12 +125,14 @@ export default function FrontDeskScreen() {
       params.delete('guest');
       params.delete('room');
       params.delete('roomId');
+      params.delete('arrival');
       if (guest) params.set('view', 'guests');
       const rest = params.toString();
       navigate({ search: rest ? `?${rest}` : '' }, { replace: true });
     }
   }, [location.search, navigate]);
   const choose = (v: View) => {
+    if (v === 'calendar') return navigate('/calendar');
     setView(v);
     navigate({ search: v === 'rooms' ? '' : `?view=${v}` }, { replace: true });
   };
@@ -230,14 +241,6 @@ export default function FrontDeskScreen() {
           ))}
       </nav>
 
-      {view === 'calendar' ? (
-        <CalendarView
-          onOpenStay={(id) => setOpen({ kind: 'stay', id })}
-          onBook={(roomId, arrival) =>
-            me.can('frontdesk:reserve') ? setOpen({ kind: 'new', checkInNow: false, roomId, arrival }) : undefined
-          }
-        />
-      ) : null}
       {view === 'guests' ? (
         <GuestsView
           onOpenStay={(id) => setOpen({ kind: 'stay', id })}

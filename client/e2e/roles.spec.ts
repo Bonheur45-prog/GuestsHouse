@@ -19,10 +19,15 @@ test.describe('each role starts on Today and sees only its own work', () => {
     await expect(page.getByText('Today at a glance')).toBeVisible();
     await expect(page.getByText('Income this month')).toHaveCount(0);
     await openScreen(page, 'Front desk');
-    for (const view of ['Calendar', 'Guests', 'Groups', 'Company accounts']) {
+    for (const view of ['Guests', 'Groups', 'Company accounts']) {
       await page.getByRole('button', { name: view, exact: true }).click();
       await expectNoSidewaysScroll(page);
     }
+    // The calendar has its own page, opened from the front desk.
+    await page.getByRole('button', { name: 'Calendar', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Calendar' })).toBeVisible();
+    await expect(page.getByText(/\d+ free|Full/).first()).toBeVisible();
+    await expectNoSidewaysScroll(page);
   });
 
   test('housekeeper: rooms to clean, no front desk', async ({ page }) => {

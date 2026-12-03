@@ -3,6 +3,7 @@ import {
   Bed,
   Broom,
   CalendarCheck,
+  CalendarDots,
   CalendarPlus,
   ChartBar,
   ChartLineUp,
@@ -51,6 +52,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: CalendarCheck,
         any: ['frontdesk:view'],
         words: 'bookings stays coming arrivals list',
+      },
+      {
+        to: '/calendar',
+        label: 'Calendar',
+        icon: CalendarDots,
+        any: ['frontdesk:view'],
+        words: 'tape chart availability move extend',
       },
       { to: '/housekeeping', label: 'Housekeeping', icon: Broom, any: ['housekeeping:view'], words: 'cleaning' },
       {
