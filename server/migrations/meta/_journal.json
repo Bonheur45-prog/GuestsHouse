@@ -176,6 +176,13 @@
       "when": 1796138388717,
       "tag": "0024_company_logo",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796319034135,
+      "tag": "0025_amenities",
+      "breakpoints": true
     }
   ]
 }

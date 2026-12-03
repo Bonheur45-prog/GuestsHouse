@@ -15,6 +15,50 @@ export const USER_STATUSES = ['active', 'suspended'] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
 
 /** Housekeeping state of a room, separate from whether someone is staying in it. */
+/** What a room offers, shown on its card and later on the booking page. */
+export const AMENITIES = [
+  'wifi',
+  'tv',
+  'private_bathroom',
+  'shared_bathroom',
+  'hot_water',
+  'air_conditioning',
+  'fan',
+  'balcony',
+  'lake_view',
+  'garden_view',
+  'desk',
+  'wardrobe',
+  'mosquito_net',
+  'kettle',
+  'minibar',
+  'safe',
+  'parking',
+  'breakfast',
+] as const;
+export type Amenity = (typeof AMENITIES)[number];
+export const AMENITY_LABEL: Record<Amenity, string> = {
+  wifi: 'Wi-Fi',
+  tv: 'TV',
+  private_bathroom: 'Private bathroom',
+  shared_bathroom: 'Shared bathroom',
+  hot_water: 'Hot water',
+  air_conditioning: 'Air conditioning',
+  fan: 'Fan',
+  balcony: 'Balcony',
+  lake_view: 'Lake view',
+  garden_view: 'Garden view',
+  desk: 'Desk',
+  wardrobe: 'Wardrobe',
+  mosquito_net: 'Mosquito net',
+  kettle: 'Kettle',
+  minibar: 'Minibar',
+  safe: 'Safe',
+  parking: 'Parking',
+  breakfast: 'Breakfast included',
+};
+export const isAmenity = (v: string): v is Amenity => (AMENITIES as readonly string[]).includes(v);
+
 export const ROOM_STATUSES = ['clean', 'dirty', 'cleaning', 'inspected', 'out_of_order'] as const;
 export type RoomStatus = (typeof ROOM_STATUSES)[number];
 export const ROOM_STATUS_LABEL: Record<RoomStatus, string> = {

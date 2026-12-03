@@ -49,13 +49,26 @@ await inCompany(companyId, async (tx) => {
   const annex = withAnnex.buildings.find((b) => b.name === 'Garden annex')!;
   const withWing = await createWing(tx, actor, { buildingId: annex.id, name: 'Lake wing' });
   const wing = withWing.wings[0]!;
-  await createRoomType(tx, actor, { propertyId: prop!.id, name: 'Single', nightlyRate: 25000, maxGuests: 1 });
-  await createRoomType(tx, actor, { propertyId: prop!.id, name: 'Double', nightlyRate: 35000, maxGuests: 2 });
+  await createRoomType(tx, actor, {
+    propertyId: prop!.id,
+    name: 'Single',
+    nightlyRate: 25000,
+    maxGuests: 1,
+    amenities: ['wifi', 'shared_bathroom', 'hot_water', 'fan', 'mosquito_net'],
+  });
+  await createRoomType(tx, actor, {
+    propertyId: prop!.id,
+    name: 'Double',
+    nightlyRate: 35000,
+    maxGuests: 2,
+    amenities: ['wifi', 'private_bathroom', 'hot_water', 'tv', 'fan', 'desk', 'wardrobe'],
+  });
   const types = await createRoomType(tx, actor, {
     propertyId: prop!.id,
     name: 'Family',
     nightlyRate: 55000,
     maxGuests: 4,
+    amenities: ['wifi', 'private_bathroom', 'hot_water', 'tv', 'balcony', 'lake_view', 'kettle', 'wardrobe'],
   });
   const single = types.roomTypes.find((r) => r.name === 'Single')!;
   const double = types.roomTypes.find((r) => r.name === 'Double')!;

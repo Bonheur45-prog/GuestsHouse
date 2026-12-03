@@ -1,10 +1,14 @@
 // Fails when client/src/contracts is not an exact copy of server/src/contracts.
 // Fix: edit the server copy only, then run `node scripts/sync-contracts.mjs`.
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const a = join('server', 'src', 'contracts');
-const b = join('client', 'src', 'contracts');
+// Works from any folder: paths start at the repository root.
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+const a = join(root, 'server', 'src', 'contracts');
+const b = join(root, 'client', 'src', 'contracts');
 const list = (d) => readdirSync(d).filter((f) => f.endsWith('.ts')).sort();
 const problems = [];
 const left = list(a);

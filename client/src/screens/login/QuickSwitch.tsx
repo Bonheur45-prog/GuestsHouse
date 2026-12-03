@@ -16,10 +16,13 @@ interface DevicePeople {
 export function useDevicePeople() {
   const [data, setData] = useState<DevicePeople | null>(null);
   const [checked, setChecked] = useState(false);
+  // Set up for PIN login, whether or not anyone has a PIN yet.
+  const [registered, setRegistered] = useState(false);
   useEffect(() => {
     let live = true;
     void api.get<DevicePeople>('/api/auth/device').then((r) => {
       if (!live) return;
+      setRegistered(r.ok);
       if (r.ok && r.data.people.length) setData(r.data);
       setChecked(true);
     });
@@ -27,7 +30,7 @@ export function useDevicePeople() {
       live = false;
     };
   }, []);
-  return { data, checked };
+  return { data, checked, registered };
 }
 
 /** "Who is working?" then a PIN pad. Used on a shared front desk device. */

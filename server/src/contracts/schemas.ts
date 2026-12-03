@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { UUID_PATTERN } from './ids';
 import {
+  AMENITIES,
   CHARGE_KINDS,
   EXPENSE_CATEGORIES,
   ID_TYPES,
@@ -92,6 +93,11 @@ export const buildingPatchBody = z.strictObject({
 export const wingBody = z.strictObject({ id: id.optional(), buildingId: id, name: name(60) });
 export const wingPatchBody = z.strictObject({ name: name(60) });
 
+const amenityList = z
+  .array(z.enum(AMENITIES))
+  .max(AMENITIES.length)
+  .transform((a) => [...new Set(a)]);
+
 export const roomTypeBody = z.strictObject({
   id: id.optional(),
   propertyId: id,
@@ -99,6 +105,7 @@ export const roomTypeBody = z.strictObject({
   nightlyRate: amount,
   maxGuests: z.number().int().min(1).max(20).default(2),
   description: optionalText(),
+  amenities: amenityList.optional(),
 });
 // Patch shapes are written out: a partial of a shape with defaults would fill them in.
 export const roomTypePatchBody = z.strictObject({
@@ -106,6 +113,7 @@ export const roomTypePatchBody = z.strictObject({
   nightlyRate: amount.optional(),
   maxGuests: z.number().int().min(1).max(20).optional(),
   description: optionalText(),
+  amenities: amenityList.optional(),
 });
 
 /** Adds one room, or a run of rooms such as 101 to 110. */
@@ -134,6 +142,7 @@ export const roomPatchBody = z.strictObject({
   buildingId: id.optional(),
   floor: z.number().int().min(-5).max(200).nullable().optional(),
   notes: optionalText(),
+  amenities: amenityList.optional(),
 });
 
 // ---------------------------------------------------------------- people and roles

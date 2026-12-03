@@ -78,6 +78,8 @@ export interface RoomTypeView {
   maxGuests: number;
   description: string | null;
   photo: string | null;
+  /** What every room of this type offers. */
+  amenities: import('./domain').Amenity[];
   archivedAt: string | null;
 }
 
@@ -93,6 +95,8 @@ export interface RoomView {
   notes: string | null;
   /** A token that changes with the picture; null when there is none. */
   photo: string | null;
+  /** What this room offers beyond its type (a balcony, a view). */
+  amenities: import('./domain').Amenity[];
   archivedAt: string | null;
 }
 
@@ -233,6 +237,13 @@ export interface StayDetail extends StaySummary {
 export interface BoardRoom {
   room: RoomView;
   typeName: string;
+  /** The type's price for a night: what the room sells for today. */
+  typeRate: number;
+  /** The type's picture, shown when the room has none of its own. */
+  typePhoto: string | null;
+  /** The type's amenities and the room's own, together. */
+  amenities: import('./domain').Amenity[];
+  maxGuests: number;
   buildingName: string;
   wingName: string | null;
   /** The stay in the room on the board's day, if any. */

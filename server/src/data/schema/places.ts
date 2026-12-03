@@ -70,6 +70,11 @@ export const roomTypes = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     photoKey: text('photo_key'),
+    /** What every room of this type offers (AMENITIES). */
+    amenities: text('amenities')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     archivedAt: at('archived_at'),
     createdAt: createdAt(),
   },
@@ -97,6 +102,11 @@ export const rooms = pgTable(
     status: text('status').notNull().default('clean'),
     notes: text('notes'),
     photoKey: text('photo_key'),
+    /** What this room offers beyond its type (AMENITIES). */
+    amenities: text('amenities')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     archivedAt: at('archived_at'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
