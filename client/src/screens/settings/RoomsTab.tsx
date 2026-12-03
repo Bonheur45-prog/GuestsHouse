@@ -1,4 +1,10 @@
-import { PROPERTY_OVERRIDABLE, type PropertySettings, type PropertyView, type RoomView } from '../../contracts';
+import {
+  PROPERTY_OVERRIDABLE,
+  type Amenity,
+  type PropertySettings,
+  type PropertyView,
+  type RoomView,
+} from '../../contracts';
 import { Plus } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Panel } from '../../components/Panel';
@@ -22,6 +28,7 @@ import {
 import { api, type Result } from '../../lib/api';
 import { money } from '../../lib/format';
 import { useMe } from '../../lib/session';
+import { AmenityPicker } from '../../components/AmenityPicker';
 import { useResource } from '../../lib/useResource';
 import { PictureUpload } from '../../components/Picture';
 import { RatesSection } from './RatesSection';
@@ -484,6 +491,7 @@ function RoomTypePanel({
     name: current?.name ?? '',
     nightlyRate: (current?.nightlyRate ?? '') as number | '',
     maxGuests: current?.maxGuests ?? 2,
+    amenities: current?.amenities ?? ([] as Amenity[]),
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -495,6 +503,7 @@ function RoomTypePanel({
           name: form.name.trim(),
           nightlyRate: form.nightlyRate === '' ? 0 : form.nightlyRate,
           maxGuests: form.maxGuests,
+          amenities: form.amenities,
         };
     const r = current
       ? await api.patch<PropertyView>(`/api/properties/room-types/${current.id}`, body)
@@ -541,6 +550,11 @@ function RoomTypePanel({
           options={Array.from({ length: 8 }, (_, i) => ({ value: String(i + 1), label: `Up to ${i + 1}` }))}
         />
       </Grid2>
+      <AmenityPicker
+        label="What every room of this type offers"
+        value={form.amenities}
+        onChange={(amenities) => setForm({ ...form, amenities })}
+      />
       {current ? (
         <Section title="Picture">
           <PictureUpload
@@ -709,6 +723,7 @@ function RoomEditPanel({
     buildingId: room.buildingId,
     wingId: room.wingId ?? '',
     notes: room.notes ?? '',
+    amenities: room.amenities,
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -769,6 +784,12 @@ function RoomEditPanel({
         placeholder="Sea view, needs new curtains"
         value={form.notes}
         onChange={(e) => setForm({ ...form, notes: e.target.value })}
+      />
+      <AmenityPicker
+        label="What this room offers beyond its type"
+        value={form.amenities}
+        inherited={property.roomTypes.find((x) => x.id === form.roomTypeId)?.amenities ?? []}
+        onChange={(amenities) => setForm({ ...form, amenities })}
       />
       <Section title="Picture">
         <PictureUpload

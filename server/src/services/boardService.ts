@@ -1,11 +1,11 @@
-import { addDays, type BoardRoom, type BoardView } from '../contracts';
+import { addDays, isAmenity, type BoardRoom, type BoardView } from '../contracts';
 import { and, asc, eq, gt, inArray, isNull, lte, or } from 'drizzle-orm';
 import { t, type Tx } from '../data';
 import { assertCan, type Actor } from './actor';
 import { companyToday } from './context';
 import { getProperty } from './propertyService';
 import { summaries } from './stayService';
-import { roomView } from './views';
+import { photoToken, roomView } from './views';
 
 /**
  * The Front desk board for one property and one day: every room, who is in it, who is
@@ -51,7 +51,7 @@ export async function board(tx: Tx, actor: Actor, propertyId: string, day?: stri
   const departures = inHouse.filter((s) => s.departure <= today);
   const upcoming = reserved.filter((s) => s.arrival > today).sort((a, b) => a.arrival.localeCompare(b.arrival));
 
-  const typeBy = new Map(types.map((x) => [x.id, x.name]));
+  const typeBy = new Map(types.map((x) => [x.id, x]));
   const buildingBy = new Map(buildings.map((b) => [b.id, b]));
   const wingBy = new Map(wings.map((w) => [w.id, w.name]));
   const buildingOrder = new Map(buildings.map((b, i) => [b.id, i]));
@@ -64,7 +64,11 @@ export async function board(tx: Tx, actor: Actor, propertyId: string, day?: stri
     )
     .map((room) => ({
       room: roomView(room),
-      typeName: typeBy.get(room.roomTypeId) ?? '',
+      typeName: typeBy.get(room.roomTypeId)?.name ?? '',
+      typeRate: typeBy.get(room.roomTypeId)?.nightlyRate ?? 0,
+      typePhoto: photoToken(typeBy.get(room.roomTypeId)?.photoKey ?? null),
+      amenities: [...new Set([...(typeBy.get(room.roomTypeId)?.amenities ?? []), ...room.amenities])].filter(isAmenity),
+      maxGuests: typeBy.get(room.roomTypeId)?.maxGuests ?? 0,
       buildingName: buildingBy.get(room.buildingId)?.name ?? '',
       wingName: room.wingId ? (wingBy.get(room.wingId) ?? null) : null,
       stay: inHouse.find((s) => s.roomId === room.id) ?? null,

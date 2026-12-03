@@ -3,10 +3,14 @@
 //   node scripts/sync-contracts.mjs
 // Never edit client/src/contracts by hand; CI fails if the two differ (scripts/check-contracts.mjs).
 import { copyFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const from = join('server', 'src', 'contracts');
-const to = join('client', 'src', 'contracts');
+// Works from any folder: paths start at the repository root.
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+const from = join(root, 'server', 'src', 'contracts');
+const to = join(root, 'client', 'src', 'contracts');
 
 rmSync(to, { recursive: true, force: true });
 mkdirSync(to, { recursive: true });

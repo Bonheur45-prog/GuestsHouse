@@ -30,6 +30,8 @@ import { NewStayPanel } from './NewStayPanel';
 import { RoomPanel } from './RoomPanel';
 import { StayPanel } from './StayPanel';
 import s from './FrontDesk.module.css';
+import { RoomCard, type RoomState } from './RoomCard';
+import c from './RoomCard.module.css';
 
 type View = 'rooms' | 'calendar' | 'guests' | 'groups' | 'accounts';
 type Filter = 'all' | 'free' | 'in' | 'arriving' | 'leaving' | 'clean';
@@ -39,7 +41,17 @@ type Open =
   | { kind: 'new'; checkInNow: boolean; roomId?: string; arrival?: string }
   | null;
 
-function stateOf(r: BoardRoom, day: string): 'in' | 'leaving' | 'arriving' | 'ooo' | 'dirty' | 'free' {
+type BoardLayout = 'cards' | 'compact';
+const LAYOUT_KEY = 'gh:board-layout';
+const savedLayout = (): BoardLayout => {
+  try {
+    return localStorage.getItem(LAYOUT_KEY) === 'compact' ? 'compact' : 'cards';
+  } catch {
+    return 'cards';
+  }
+};
+
+function stateOf(r: BoardRoom, day: string): RoomState {
   if (r.stay) return r.stay.departure <= day ? 'leaving' : 'in';
   if (r.room.status === 'out_of_order') return 'ooo';
   if (r.arriving) return 'arriving';
@@ -54,6 +66,16 @@ function stateOf(r: BoardRoom, day: string): 'in' | 'leaving' | 'arriving' | 'oo
  */
 export default function FrontDeskScreen() {
   const me = useMe();
+  // Cards show each room in full; compact fits a big property on one screen. Kept per device.
+  const [layout, setLayout] = useState<BoardLayout>(savedLayout);
+  const chooseLayout = (v: BoardLayout) => {
+    setLayout(v);
+    try {
+      localStorage.setItem(LAYOUT_KEY, v);
+    } catch {
+      // Remembered until the page is closed.
+    }
+  };
   const propertyId = me.propertyId;
   const board = useResource<BoardView>(propertyId ? `/api/frontdesk/board${query({ propertyId })}` : null, {
     cacheKey: `board:${propertyId}`,
@@ -235,6 +257,15 @@ export default function FrontDeskScreen() {
                     onChange={(e) => setSearch(e.target.value)}
                   />
                 </label>
+                <Segmented<BoardLayout>
+                  label="Layout"
+                  value={layout}
+                  onChange={chooseLayout}
+                  options={[
+                    { value: 'cards', label: 'Cards' },
+                    { value: 'compact', label: 'Compact' },
+                  ]}
+                />
                 <Segmented<Filter>
                   label="Show"
                   value={filter}
@@ -273,41 +304,63 @@ export default function FrontDeskScreen() {
                     {g.building}
                     {g.wing ? <span style={{ fontWeight: 400 }}>{g.wing}</span> : null}
                   </h2>
-                  <div className={s.board}>
-                    {g.rooms.map((r) => (
-                      <KeyTag
-                        key={r.room.id}
-                        r={r}
-                        day={b.day}
-                        pending={pendingRooms.has(r.room.id)}
-                        onOpen={() => {
-                          if (r.stay) setOpen({ kind: 'stay', id: r.stay.id });
-                          else if (r.arriving) setOpen({ kind: 'stay', id: r.arriving.id });
-                          else setOpen({ kind: 'room', room: r });
-                        }}
-                      />
-                    ))}
-                  </div>
+                  {layout === 'cards' ? (
+                    <div className={c.grid}>
+                      {g.rooms.map((r) => (
+                        <RoomCard
+                          key={r.room.id}
+                          r={r}
+                          state={stateOf(r, b.day)}
+                          pending={pendingRooms.has(r.room.id)}
+                          onOpen={() => {
+                            if (r.stay) setOpen({ kind: 'stay', id: r.stay.id });
+                            else if (r.arriving) setOpen({ kind: 'stay', id: r.arriving.id });
+                            else setOpen({ kind: 'room', room: r });
+                          }}
+                          onCheckIn={() => setOpen({ kind: 'new', checkInNow: true, roomId: r.room.id })}
+                          onReserve={() => setOpen({ kind: 'new', checkInNow: false, roomId: r.room.id })}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className={s.board}>
+                      {g.rooms.map((r) => (
+                        <KeyTag
+                          key={r.room.id}
+                          r={r}
+                          day={b.day}
+                          pending={pendingRooms.has(r.room.id)}
+                          onOpen={() => {
+                            if (r.stay) setOpen({ kind: 'stay', id: r.stay.id });
+                            else if (r.arriving) setOpen({ kind: 'stay', id: r.arriving.id });
+                            else setOpen({ kind: 'room', room: r });
+                          }}
+                        />
+                      ))}
+                    </div>
+                  )}
                 </section>
               ))}
 
-              <div className={s.legend} aria-label="Key">
-                <span>
-                  <i className={`${s.swatch} ${s.sw_in}`} /> Guest in the room
-                </span>
-                <span>
-                  <i className={`${s.swatch} ${s.sw_arriving}`} /> Arriving or leaving today
-                </span>
-                <span>
-                  <i className={s.swatch} /> Free and clean
-                </span>
-                <span>
-                  <i className={`${s.swatch} ${s.sw_dirty}`} /> Needs cleaning
-                </span>
-                <span>
-                  <i className={s.owes} style={{ position: 'static' }} /> Owes money
-                </span>
-              </div>
+              {layout === 'compact' ? (
+                <div className={s.legend} aria-label="Key">
+                  <span>
+                    <i className={`${s.swatch} ${s.sw_in}`} /> Guest in the room
+                  </span>
+                  <span>
+                    <i className={`${s.swatch} ${s.sw_arriving}`} /> Arriving or leaving today
+                  </span>
+                  <span>
+                    <i className={s.swatch} /> Free and clean
+                  </span>
+                  <span>
+                    <i className={`${s.swatch} ${s.sw_dirty}`} /> Needs cleaning
+                  </span>
+                  <span>
+                    <i className={s.owes} style={{ position: 'static' }} /> Owes money
+                  </span>
+                </div>
+              ) : null}
             </div>
 
             <aside className={s.aside}>

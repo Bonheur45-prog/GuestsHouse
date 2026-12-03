@@ -264,6 +264,7 @@ export async function createRoomType(tx: Tx, actor: Actor, body: z.infer<typeof 
     nightlyRate: body.nightlyRate,
     maxGuests: body.maxGuests,
     description: body.description ?? null,
+    amenities: body.amenities ?? [],
   });
   await audit(tx, actor, {
     action: 'rate.created',
@@ -299,6 +300,7 @@ export async function updateRoomType(
       ...(body.nightlyRate !== undefined ? { nightlyRate: body.nightlyRate } : {}),
       ...(body.maxGuests !== undefined ? { maxGuests: body.maxGuests } : {}),
       ...(body.description !== undefined ? { description: body.description } : {}),
+      ...(body.amenities !== undefined ? { amenities: body.amenities } : {}),
       ...(archived !== undefined ? { archivedAt: archived ? new Date() : null } : {}),
     })
     .where(eq(t.roomTypes.id, id));
@@ -392,6 +394,7 @@ export async function updateRoom(
       ...(body.buildingId !== undefined ? { buildingId: body.buildingId } : {}),
       ...(body.floor !== undefined ? { floor: body.floor } : {}),
       ...(body.notes !== undefined ? { notes: body.notes } : {}),
+      ...(body.amenities !== undefined ? { amenities: body.amenities } : {}),
       ...(archived !== undefined ? { archivedAt: archived ? new Date() : null } : {}),
       updatedAt: new Date(),
     })

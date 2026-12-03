@@ -153,6 +153,16 @@ export function LoginScreen({ reason }: { reason?: string | undefined }) {
                 </button>
               </p>
             ) : null}
+            {mode === 'login' && device.checked && !device.data ? (
+              <details className={s.pinHelp}>
+                <summary>Log in with a PIN?</summary>
+                <p>
+                  {device.registered
+                    ? 'This device is set up for PIN login, but nobody has chosen a PIN yet. Log in with your email once, then choose your PIN in My account.'
+                    : 'A shared front desk device can show everyone’s name and a PIN pad instead of this form. A manager logs in here once and picks "Set up this device" on the Today screen.'}
+                </p>
+              </details>
+            ) : null}
             <p className={s.switch}>
               {mode === 'login' ? 'New here?' : 'Already have an account?'}
               <button type="button" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>

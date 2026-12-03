@@ -1,4 +1,12 @@
-import type { BuildingView, PropertySettings, PropertyView, RoomTypeView, RoomView, WingView } from '../contracts';
+import {
+  isAmenity,
+  type BuildingView,
+  type PropertySettings,
+  type PropertyView,
+  type RoomTypeView,
+  type RoomView,
+  type WingView,
+} from '../contracts';
 import type { t } from '../data';
 
 /** Turns database rows into the shapes in the contracts. Nothing else shapes a response. */
@@ -24,6 +32,7 @@ export function roomView(r: Row<typeof t.rooms>): RoomView {
     status: r.status as RoomView['status'],
     notes: r.notes,
     photo: photoToken(r.photoKey),
+    amenities: r.amenities.filter(isAmenity),
     archivedAt: iso(r.archivedAt),
   };
 }
@@ -37,6 +46,7 @@ export function roomTypeView(r: Row<typeof t.roomTypes>): RoomTypeView {
     maxGuests: r.maxGuests,
     description: r.description,
     photo: photoToken(r.photoKey),
+    amenities: r.amenities.filter(isAmenity),
     archivedAt: iso(r.archivedAt),
   };
 }

@@ -138,3 +138,22 @@
     display: none;
   }
 }
+
+/* "Log in with a PIN?": says how to get the PIN pad on this device. */
+.pinHelp {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.pinHelp summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--brand);
+  font-weight: 700;
+}
+.pinHelp p {
+  margin-top: var(--space-1);
+  line-height: 1.5;
+}

@@ -2,8 +2,8 @@
  * Design tokens. Every colour, space, radius and shadow in the app comes from here.
  *
  * The palette is BrightLink Technologies' brand (founder's decision, 30 November 2026):
- * mostly white, navy for actions, green for good news, the mark's orange for attention. Type: Bricolage Grotesque for room
- * numbers and headings, Atkinson Hyperlegible for everything people read at the desk,
+ * mostly white, navy for actions, green for good news, the mark's orange for attention. Type: Plus Jakarta Sans for room
+ * numbers and headings, Inter for everything people read at the desk and every amount,
  * chosen to stay legible on small, dim phone screens.
  */
 :root {
@@ -56,8 +56,9 @@
   --mark-warm: linear-gradient(135deg, #fe9300, #ffbe00 55%, #3fae5a);
   --mark-cool: linear-gradient(135deg, #00a2a0, #0060a8);
 
-  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
-  --font-body: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Plus Jakarta Sans: warm where the app greets people. Inter: precise for text and money. */
+  --font-display: 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   --text-xs: 0.8125rem;
   --text-sm: 0.9375rem;
@@ -84,6 +85,9 @@
   --scrim: rgb(13 42 99 / 0.32);
   --shadow-panel: 0 24px 48px -12px rgb(13 42 99 / 0.28), 0 2px 6px rgb(13 42 99 / 0.08);
   --shadow-raised: 0 1px 2px rgb(13 42 99 / 0.08), 0 4px 12px -4px rgb(13 42 99 / 0.12);
+  /* Cards at rest, and lifted under the pointer. */
+  --shadow-sm: 0 1px 2px rgb(13 42 99 / 0.06), 0 2px 8px -2px rgb(13 42 99 / 0.08);
+  --shadow-md: 0 2px 4px rgb(13 42 99 / 0.08), 0 12px 24px -8px rgb(13 42 99 / 0.18);
   --focus: 0 0 0 3px rgb(11 58 143 / 0.3);
 
   --control: 44px;
