@@ -6,12 +6,8 @@ import { ActivityTab } from './ActivityTab';
 import { BillingTab } from './BillingTab';
 import { CompanyTab } from './CompanyTab';
 import { ModulesTab } from './ModulesTab';
-import { PeopleTab } from './PeopleTab';
-import { MenuEditor } from '../restaurant/MenuEditor';
-import { useResource } from '../../lib/useResource';
-import type { MenuView } from '../../contracts';
 
-type Tab = 'company' | 'modules' | 'people' | 'menu' | 'activity' | 'billing';
+type Tab = 'company' | 'modules' | 'activity' | 'billing';
 
 /** SETTINGS: everything a company sets up for itself, each part for the people allowed to change it. */
 export default function SettingsScreen() {
@@ -19,17 +15,16 @@ export default function SettingsScreen() {
   const tabs: { value: Tab; label: string }[] = [
     ...(me.can('admin:settings', false) ? [{ value: 'company' as Tab, label: 'How we work' }] : []),
     ...(me.can('admin:settings', false) ? [{ value: 'modules' as Tab, label: 'Modules' }] : []),
-    ...(me.can('admin:people', false) ? [{ value: 'people' as Tab, label: 'People and roles' }] : []),
-    ...(me.can('restaurant:menu', false) ? [{ value: 'menu' as Tab, label: 'Menu' }] : []),
     ...(me.can('admin:audit', false) ? [{ value: 'activity' as Tab, label: 'Activity' }] : []),
     ...(me.can('admin:billing', false) ? [{ value: 'billing' as Tab, label: 'Plan and billing' }] : []),
   ];
   // An email link can open a tab: /settings?tab=billing
   const asked = new URLSearchParams(window.location.search).get('tab');
   const [tab, setTab] = useState<Tab>(tabs.find((x) => x.value === asked)?.value ?? tabs[0]?.value ?? 'company');
-  const menu = useResource<MenuView>(tab === 'menu' ? '/api/restaurant/menu' : null);
-  // Rooms moved to their own page; old links still land there.
+  // Rooms, staff and the menu moved to their own pages; old links still land there.
   if (asked === 'rooms') return <Navigate to="/rooms?tab=rooms" replace />;
+  if (asked === 'people') return <Navigate to="/staff" replace />;
+  if (asked === 'menu') return <Navigate to="/restaurant" replace />;
   return (
     <div
       style={{
@@ -46,8 +41,6 @@ export default function SettingsScreen() {
       </header>
       {tab === 'company' ? <CompanyTab /> : null}
       {tab === 'modules' ? <ModulesTab /> : null}
-      {tab === 'people' ? <PeopleTab /> : null}
-      {tab === 'menu' ? <MenuEditor menu={menu.data} onChange={menu.setData} /> : null}
       {tab === 'activity' ? <ActivityTab /> : null}
       {tab === 'billing' ? <BillingTab /> : null}
     </div>

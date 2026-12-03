@@ -297,9 +297,20 @@ export function Empty({ title, children, action }: { title: string; children?: R
   );
 }
 
-export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+export function Section({
+  title,
+  action,
+  children,
+  id,
+}: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+  /** For a link that jumps to this section. */
+  id?: string;
+}) {
   return (
-    <section className={s.section}>
+    <section className={s.section} id={id}>
       <div className={s.sectionHead}>
         <h2>{title}</h2>
         {action}

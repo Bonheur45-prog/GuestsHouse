@@ -21,6 +21,7 @@ import { useMe } from '../../lib/session';
 import { useResource } from '../../lib/useResource';
 import s from './Today.module.css';
 import { DeviceSetupCard } from '../../components/DeviceSetupCard';
+import { SetupChecklist } from '../../components/SetupChecklist';
 
 const TONE_ICON: Record<AlertTone, typeof Warning> = { danger: WarningCircle, warn: Warning, info: Info };
 
@@ -46,6 +47,7 @@ export default function TodayScreen() {
           <p className={s.date}>{v ? dayLabel(v.day, true) : ' '}</p>
         </div>
       </header>
+      <SetupChecklist />
       <DeviceSetupCard />
       {res.staleSince ? (
         <Banner tone="warn">No connection: these numbers are from the last time the app was online.</Banner>

@@ -15,6 +15,7 @@ import {
   Tag,
   TShirt,
   UserPlus,
+  UsersThree,
   Wrench,
   type Icon,
 } from '@phosphor-icons/react';
@@ -129,11 +130,18 @@ export const NAV_GROUPS: NavGroup[] = [
         words: 'rates rate plans seasons weekend long stay non-refundable room types',
       },
       {
+        to: '/staff',
+        label: 'Staff',
+        icon: UsersThree,
+        any: ['admin:people', 'admin:roles'],
+        words: 'people roles permissions invite team employees pin',
+      },
+      {
         to: '/settings',
         label: 'Settings',
         icon: GearSix,
-        any: ['admin:settings', 'admin:people', 'admin:roles', 'admin:audit', 'restaurant:menu'],
-        words: 'staff people roles modules menu branding billing house rules',
+        any: ['admin:settings', 'admin:audit', 'admin:billing'],
+        words: 'modules branding billing house rules cancellation momo devices activity',
       },
     ],
   },

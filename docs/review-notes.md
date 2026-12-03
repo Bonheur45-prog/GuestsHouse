@@ -2,6 +2,15 @@
 
 Every change to tenancy, permissions or money, explained. Newest first.
 
+## Staff page, a lighter Settings, and the setup list on Today
+
+**Permissions.** No server change. "People and roles" moved from Settings to its own Staff
+page behind `admin:people` or `admin:roles`, and the menu is edited only under Restaurant
+(`restaurant:menu`), where it already was. Settings now opens for `admin:settings`,
+`admin:audit` or `admin:billing`; someone who held only people, roles or menu rights reaches
+their work on those pages instead. The setup list on Today shows only to `admin:settings`
+holders and ticks a step only from what the server has saved.
+
 ## Full-screen department views; login limit per address raised to 60
 
 **Permissions.** The full-screen till, kitchen display and housekeeper phone view are the same

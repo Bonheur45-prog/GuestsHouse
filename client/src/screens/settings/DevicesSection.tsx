@@ -16,7 +16,7 @@ export function DevicesSection() {
   const res = useResource<DeviceView[]>('/api/devices');
   const [error, setError] = useState<string | null>(null);
   return (
-    <Section title="Shared devices">
+    <Section title="Shared devices" id="set-devices">
       <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>
         Staff switch person on these devices with their PIN. Set one up from My account on the device itself.
       </p>
