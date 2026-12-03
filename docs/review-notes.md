@@ -2,6 +2,16 @@
 
 Every change to tenancy, permissions or money, explained. Newest first.
 
+## The owner's morning report, made for an owner who is away
+
+**Permissions.** The report is built as the person who gets it (their own access), so it
+shows only properties whose money they may see, as before. It now adds this morning's house
+(arrivals, departures, what guests in the house owe) and the same "needs you" list as their
+Today screen (cash differences, urgent repairs, rooms out of order, low stock). New route
+`POST /api/reports/owner-report/sample` (`money:reports`) emails the caller the report now,
+logged as a sample so it never stops the scheduled one; a receptionist is refused
+(`test/db/email.test.ts`). No money changes.
+
 ## Staff page, a lighter Settings, and the setup list on Today
 
 **Permissions.** No server change. "People and roles" moved from Settings to its own Staff

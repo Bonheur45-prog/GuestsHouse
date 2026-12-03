@@ -31,6 +31,7 @@ export function MyAccountPanel({ onClose, onLogout }: { onClose: () => void; onL
   const [layoutError, setLayoutError] = useState<string | null>(null);
   const [reports, setReports] = useState<EmailReports>(prefs.emailReports);
   const [reportsError, setReportsError] = useState<string | null>(null);
+  const [sampleBusy, setSampleBusy] = useState(false);
   const [photo, setPhoto] = useState<string | null>(user.hasPhoto ? 'saved' : null);
   const [pw, setPw] = useState({ current: '', next: '', again: '' });
   const [pwError, setPwError] = useState<string | null>(null);
@@ -133,13 +134,28 @@ export function MyAccountPanel({ onClose, onLogout }: { onClose: () => void; onL
         <Section title="The report by email">
           <SelectField
             label="Send me the money and rooms report"
-            hint="Yesterday's income, money received, expenses and rooms sold, for the properties whose reports you may see. Sent around 07:00."
+            hint="Yesterday's rooms sold, income, money received by cash, MoMo or card, and expenses; this morning's arrivals, departures and what guests owe; and what needs you (cash differences, urgent repairs, rooms out of order, low stock). Sent around 07:00."
             value={reports}
             disabled={me.offline}
             onChange={(e) => void chooseReports(e.target.value as EmailReports)}
             options={EMAIL_REPORTS.map((v) => ({ value: v, label: EMAIL_REPORTS_LABEL[v] }))}
           />
           {reportsError ? <Banner tone="error">{reportsError}</Banner> : null}
+          {me.canSomewhere('money:reports') ? (
+            <Button
+              busy={sampleBusy}
+              disabled={me.offline}
+              onClick={async () => {
+                setSampleBusy(true);
+                const r = await api.post<{ to: string }>('/api/reports/owner-report/sample');
+                setSampleBusy(false);
+                // "Sent" only when the email really went out.
+                toast(r.ok ? `Report sent to ${r.data.to}` : r.error, r.ok ? undefined : 'error');
+              }}
+            >
+              Send me this morning&rsquo;s report now
+            </Button>
+          ) : null}
         </Section>
       ) : null}
 

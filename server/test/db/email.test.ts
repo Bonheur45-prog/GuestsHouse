@@ -2,7 +2,7 @@ import type { PersonView, SessionView } from '../../src/contracts';
 import { describe, expect, it } from 'vitest';
 import { testMailbox } from '../../src/mail/mailer';
 import { sendOwnerReports } from '../../src/mail/ownerReports';
-import { addDays, api, newCompany, newId, today, withRooms } from './helpers';
+import { addDays, api, newCompany, newId, person, today, withRooms } from './helpers';
 
 const mailTo = (address: string) => testMailbox().sent.filter((m) => m.to === address);
 const tokenIn = (text: string) => /token=([A-Za-z0-9_-]+)/.exec(text)?.[1] ?? '';
@@ -124,9 +124,24 @@ describe('email', () => {
     expect(mailTo(c.email)).toHaveLength(1);
     await sendOwnerReports(morning);
     expect(mailTo(c.email)).toHaveLength(1);
+    // What an owner who is away needs, in one email.
+    const report = mailTo(c.email)[0]!;
+    expect(report.text).toContain('This morning: 0 of 2 rooms in use');
+    expect(report.text).toMatch(/Nothing needs you today|Needs you:/);
     // Before 07:00 nothing goes.
     const c2 = await newCompany();
     await sendOwnerReports(new Date(`${day}T03:00:00Z`));
     expect(mailTo(c2.email)).toHaveLength(0);
+  });
+
+  it('sends the owner a sample of the report on request, and only to people who see the money', async () => {
+    const c = await newCompany();
+    await withRooms(c, 1);
+    const sent = await api(c.token).post('/api/reports/owner-report/sample');
+    expect(sent.status, JSON.stringify(sent.body)).toBe(200);
+    expect(sent.body.to).toBe(c.email);
+    expect(mailTo(c.email).at(-1)?.subject).toContain('yesterday');
+    const reception = await person(c, 'receptionist');
+    expect((await api(reception).post('/api/reports/owner-report/sample')).status).toBe(403);
   });
 });

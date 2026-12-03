@@ -146,6 +146,24 @@ export function receipt(p: {
   };
 }
 
+export interface OwnerReportProperty {
+  name: string;
+  occupancy: number;
+  nightsSold?: number;
+  nightsAvailable?: number;
+  averageRate?: number;
+  income: number;
+  received: number;
+  receivedBy?: { label: string; amount: number }[];
+  expenses: number;
+  /** The house this morning, for people who see the front desk. */
+  now?: { occupied: number; total: number; arrivals: number; departures: number; owedInHouse: number } | null;
+}
+
+/**
+ * The owner's report: yesterday's money and rooms, the house this morning, and what needs
+ * them. Written for an owner who is away: everything that matters, nothing to click first.
+ */
 export function ownerReport(p: {
   name: string;
   companyName: string;
@@ -153,15 +171,53 @@ export function ownerReport(p: {
   weekly: boolean;
   currency: string;
   link: string;
-  properties: { name: string; occupancy: number; income: number; received: number; expenses: number }[];
+  properties: OwnerReportProperty[];
   alerts: string[];
 }): Message {
   const m = (n: number) => formatMoney(n, p.currency);
   const sum = (k: 'income' | 'received' | 'expenses') => p.properties.reduce((n, x) => n + x[k], 0);
   const title = p.weekly ? 'Your week' : 'Your day';
+  const when = p.weekly ? 'last week' : 'yesterday';
+  const sold = (x: OwnerReportProperty) =>
+    x.nightsAvailable
+      ? `${x.nightsSold ?? 0} of ${x.nightsAvailable} room nights sold (${x.occupancy}%)`
+      : `${x.occupancy}% rooms sold`;
+  const received = (x: OwnerReportProperty) =>
+    x.receivedBy?.length ? x.receivedBy.map((r) => `${r.label} ${m(r.amount)}`).join(', ') : m(x.received);
+  const nowLine = (x: OwnerReportProperty) =>
+    x.now
+      ? `${x.now.occupied} of ${x.now.total} rooms in use, ${x.now.arrivals} arriving, ${x.now.departures} leaving today${x.now.owedInHouse ? `, guests in the house owe ${m(x.now.owedInHouse)}` : ''}`
+      : null;
+
+  const textProps = p.properties
+    .map((x) =>
+      [
+        `${x.name}`,
+        `  ${sold(x)}${x.averageRate ? `, average ${m(x.averageRate)} a night` : ''}`,
+        `  Income ${m(x.income)}, received ${received(x)}, expenses ${m(x.expenses)}`,
+        nowLine(x) ? `  This morning: ${nowLine(x)}` : null,
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    )
+    .join('\n\n');
+
+  const htmlProps = p.properties
+    .map(
+      (x) =>
+        `<h2 style="font-size:16px;margin:24px 0 0">${esc(x.name)}</h2>${rows([
+          ['Rooms sold', sold(x)],
+          ...(x.averageRate ? ([['Average price a night', m(x.averageRate)]] as [string, string][]) : []),
+          ['Income', m(x.income)],
+          ['Received', received(x)],
+          ['Expenses', m(x.expenses)],
+        ])}${nowLine(x) ? `<p style="margin:4px 0 0;color:#5b6b86">This morning: ${esc(nowLine(x)!)}</p>` : ''}`,
+    )
+    .join('');
+
   return {
-    subject: `${p.companyName}: ${p.weekly ? 'last week' : 'yesterday'}, ${m(sum('income'))} income`,
-    text: `${title} at ${p.companyName}, ${p.period}\n\nIncome ${m(sum('income'))}, received ${m(sum('received'))}, expenses ${m(sum('expenses'))}.\n${p.properties.map((x) => `${x.name}: ${x.occupancy}% rooms sold, income ${m(x.income)}`).join('\n')}\n${p.alerts.length ? `\nNeeds attention:\n${p.alerts.map((a) => `- ${a}`).join('\n')}` : ''}\n\nOpen GuestsHouse: ${p.link}`,
+    subject: `${p.companyName}: ${when}, ${m(sum('income'))} income, ${m(sum('received'))} received${p.alerts.length ? `, ${p.alerts.length} to look at` : ''}`,
+    text: `${title} at ${p.companyName}, ${p.period}\n\nIncome ${m(sum('income'))}, received ${m(sum('received'))}, expenses ${m(sum('expenses'))}.\n\n${textProps}\n${p.alerts.length ? `\nNeeds you:\n${p.alerts.map((a) => `- ${a}`).join('\n')}\n` : '\nNothing needs you today.\n'}\nOpen GuestsHouse: ${p.link}`,
     html: layout(
       `${title}, ${p.name.split(' ')[0]}`,
       `<p style="color:#5b6b86">${esc(p.period)}</p>${rows([
@@ -169,10 +225,10 @@ export function ownerReport(p: {
         ['Received', m(sum('received'))],
         ['Expenses', m(sum('expenses'))],
       ])}${
-        p.properties.length > 1 || p.properties[0]
-          ? `<h2 style="font-size:16px;margin:20px 0 0">By property</h2>${rows(p.properties.map((x) => [`${x.name}, ${x.occupancy}% rooms sold`, m(x.income)]))}`
-          : ''
-      }${p.alerts.length ? `<h2 style="font-size:16px;margin:20px 0 0;color:#c26a00">Needs attention</h2><ul>${p.alerts.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}${button(p.link, 'Open GuestsHouse')}<p style="color:#5b6b86;font-size:12px">You get this ${p.weekly ? 'every Monday' : 'every morning'}. Change it in GuestsHouse, My account.</p>`,
+        p.alerts.length
+          ? `<h2 style="font-size:16px;margin:20px 0 0;color:#c26a00">Needs you</h2><ul style="padding-left:20px">${p.alerts.map((a) => `<li style="margin:6px 0">${esc(a)}</li>`).join('')}</ul>`
+          : '<p style="color:#0a7a48;font-weight:bold">Nothing needs you today.</p>'
+      }${htmlProps}${button(p.link, 'Open GuestsHouse')}<p style="color:#5b6b86;font-size:12px">You get this ${p.weekly ? 'every Monday' : 'every morning'}. Change it in GuestsHouse, My account.</p>`,
       p.companyName,
     ),
   };

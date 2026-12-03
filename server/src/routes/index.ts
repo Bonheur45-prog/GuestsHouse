@@ -157,6 +157,7 @@ import { buildReport, defaultParams } from '../services/reportService';
 import { devicesRouter, laundryRouter, maintenanceRouter, stockRouter, todayRouter } from './stage2';
 import { inboxRouter, messagesRouter } from './talk';
 import { search } from '../services/searchService';
+import { sendOwnerReportNow } from '../mail/ownerReports';
 import { momoRouter } from './momo';
 import { guestRegister } from '../services/registerService';
 import { pId, qDay, qId, qOptionalDay, query, work } from './helpers';
@@ -447,6 +448,13 @@ function expensesRouter(): Router {
 
 function reportsRouter(): Router {
   const r = Router();
+  // The morning report, sent to the caller now, so they see what they will get.
+  r.post('/owner-report/sample', requirePermission('money:reports'), async (req, res) => {
+    const result = await sendOwnerReportNow(actorOf(req));
+    if (!result.ok && result.error === 'forbidden') fail('forbidden');
+    if (!result.ok) fail('email_not_sent', undefined, result.error);
+    res.json({ ok: true, to: result.to });
+  });
   r.get('/guest-register', requirePermission('frontdesk:view'), async (req, res) => {
     const propertyId = qId(req);
     const from = qDay(req, 'from');
