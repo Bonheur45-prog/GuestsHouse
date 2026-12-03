@@ -28,6 +28,7 @@ const Register = lazy(() => import('./screens/records/RegisterScreen'));
 const Till = lazy(() => import('./screens/fullscreen/TillScreen'));
 const KitchenDisplay = lazy(() => import('./screens/fullscreen/KitchenScreen'));
 const MyRooms = lazy(() => import('./screens/fullscreen/MyRoomsScreen'));
+const Staff = lazy(() => import('./screens/settings/StaffScreen'));
 const RoomsPrices = lazy(() => import('./screens/rooms/RoomsPricesScreen'));
 
 function Loading() {
@@ -127,6 +128,14 @@ export function App() {
             <Route key={path} path={path} element={<Gate any={['frontdesk:view']}>{page}</Gate>} />
           ))}
           <Route
+            path="/staff"
+            element={
+              <Gate any={['admin:people', 'admin:roles']}>
+                <Staff />
+              </Gate>
+            }
+          />
+          <Route
             path="/rooms"
             element={
               <Gate any={['admin:properties']}>
@@ -193,7 +202,7 @@ export function App() {
           <Route
             path="/settings"
             element={
-              <Gate any={['admin:settings', 'admin:people', 'admin:roles', 'admin:audit', 'restaurant:menu']}>
+              <Gate any={['admin:settings', 'admin:audit', 'admin:billing']}>
                 <Settings />
               </Gate>
             }

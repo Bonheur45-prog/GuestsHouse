@@ -30,6 +30,7 @@ export function MomoSection() {
   return (
     <Section
       title="MTN MoMo payments"
+      id="set-momo"
       action={
         a.connected ? (
           <Badge tone={a.environment === 'production' ? 'leaf' : 'ochre'}>

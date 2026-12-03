@@ -1,0 +1,87 @@
+.card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--space-3);
+}
+.head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.sub {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunk);
+  overflow: hidden;
+}
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--brand);
+  border-radius: var(--radius-pill);
+}
+.steps {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+.tick {
+  color: var(--leaf);
+  flex: none;
+}
+.todo {
+  color: var(--line-strong);
+  flex: none;
+}
+.text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.label {
+  font-weight: 700;
+  color: var(--text);
+}
+a.label {
+  color: var(--brand);
+  text-decoration: none;
+  min-height: 24px;
+}
+a.label:hover {
+  text-decoration: underline;
+}
+.steps li[data-done] .label {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  font-weight: 400;
+}
+.optional {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.hint {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

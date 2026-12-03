@@ -7,7 +7,7 @@ test.describe('each role starts on Today and sees only its own work', () => {
     await expect(page.getByText('Income this month')).toBeVisible();
     await expect(page.getByText('Today at a glance')).toBeVisible();
     await expectNoSidewaysScroll(page);
-    for (const name of ['Front desk', 'Money', 'Settings', 'Rooms and prices', 'Guest register']) {
+    for (const name of ['Front desk', 'Money', 'Settings', 'Rooms and prices', 'Guest register', 'Staff']) {
       await openScreen(page, name);
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
       await expectNoSidewaysScroll(page);

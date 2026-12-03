@@ -25,6 +25,7 @@ import {
 } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useMe } from '../../lib/session';
+import st from './Settings.module.css';
 import { useResource } from '../../lib/useResource';
 
 interface SettingsView {
@@ -40,6 +41,12 @@ export function CompanyTab() {
   const me = useMe();
   const toast = useToast();
   const res = useResource<SettingsView>('/api/settings');
+  // A link such as /settings#set-momo (from the setup list) goes to that part once it is on screen.
+  const ready = Boolean(res.data);
+  useEffect(() => {
+    if (!ready || !location.hash.startsWith('#set-')) return;
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [ready]);
   const [name, setName] = useState('');
   const [form, setForm] = useState<Settings | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -87,7 +94,23 @@ export function CompanyTab() {
 
   return (
     <div style={{ display: 'grid', gap: 'var(--space-8)', maxWidth: 720 }}>
-      <Section title="Business">
+      <nav aria-label="On this page" className={st.jump}>
+        {[
+          ['business', 'Business'],
+          ['brand', 'Brand'],
+          ['stays', 'Stays and house rules'],
+          ['meals', 'Meals'],
+          ['money', 'Money'],
+          ['momo', 'MTN MoMo'],
+          ['bills', 'Bills'],
+          ['devices', 'Devices'],
+        ].map(([id, label]) => (
+          <a key={id} href={`#set-${id}`}>
+            {label}
+          </a>
+        ))}
+      </nav>
+      <Section title="Business" id="set-business">
         <TextField
           label="Business name"
           hint="Shown on bills and receipts"
@@ -101,7 +124,7 @@ export function CompanyTab() {
 
       <BrandSection color={form.brandColor} onColor={(c) => set('brandColor', c)} />
 
-      <Section title="Stays">
+      <Section title="Stays" id="set-stays">
         <Grid2>
           <TextField
             label="Check-in from"
@@ -204,7 +227,7 @@ export function CompanyTab() {
         ) : null}
       </Section>
 
-      <Section title="Meals">
+      <Section title="Meals" id="set-meals">
         <Check
           label="Room price includes breakfast"
           checked={form.breakfastIncluded}
@@ -256,7 +279,7 @@ export function CompanyTab() {
         />
       </Section>
 
-      <Section title="Money">
+      <Section title="Money" id="set-money">
         <div>
           <span style={{ fontWeight: 700, fontSize: 'var(--text-sm)' }}>Payments you accept</span>
           {PAYMENT_METHODS.map((m) => (
@@ -290,7 +313,7 @@ export function CompanyTab() {
         ) : null}
       </Section>
 
-      <Section title="Working with no connection">
+      <Section title="Working with no connection" id="set-offline">
         <SelectField
           label="A device may work offline for"
           value={String(form.offlineMaxHours)}
@@ -303,7 +326,7 @@ export function CompanyTab() {
         />
       </Section>
 
-      <Section title="Bills and receipts">
+      <Section title="Bills and receipts" id="set-bills">
         <TextArea
           label="Top of the bill"
           placeholder="Address, phone, email"
@@ -318,7 +341,7 @@ export function CompanyTab() {
       </Section>
 
       {tax ? (
-        <Section title="VAT">
+        <Section title="VAT" id="set-vat">
           <Grid2>
             <TextField
               label="VAT rate (%)"

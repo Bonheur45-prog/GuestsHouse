@@ -14,7 +14,7 @@ export function BrandSection({ color, onColor }: { color: string | null; onColor
   const company = me.view.company!;
   const preview = color ? brandPalette(color) : null;
   return (
-    <Section title="Your brand">
+    <Section title="Your brand" id="set-brand">
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
         <Picture
           kind="logo"
@@ -92,7 +92,7 @@ export function SupportSection() {
     toast(msg);
   }
   return (
-    <Section title="GuestsHouse support">
+    <Section title="GuestsHouse support" id="set-support">
       {error ? <Banner tone="error">{error}</Banner> : null}
       {res.error ? <Banner tone="error">{res.error}</Banner> : null}
       {v?.active ? (
