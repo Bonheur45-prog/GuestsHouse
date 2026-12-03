@@ -1,0 +1,20 @@
+.till {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.pane {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.paneTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+@media (max-width: 1000px) {
+  .till {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

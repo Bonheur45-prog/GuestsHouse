@@ -30,3 +30,15 @@ test('a housekeeper finds pages but no guests', async ({ page }) => {
   await box.getByRole('combobox').fill('house');
   await expect(box.getByRole('option', { name: 'Housekeeping' })).toBeVisible();
 });
+
+test('full-screen views open for the people who use them, and lead back', async ({ page }) => {
+  await login(page, 'housekeeping@guestshouse.test');
+  await page.goto('/housekeeping');
+  await page.getByRole('link', { name: 'Phone view' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /My rooms|Rooms to clean/ })).toBeVisible();
+  await expect(page.getByText(/of \d+ rooms? ready/)).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  // A housekeeper has no till: the address leads home instead.
+  await page.goto('/screen/till');
+  await expect(page).toHaveURL(/\/$/);
+});

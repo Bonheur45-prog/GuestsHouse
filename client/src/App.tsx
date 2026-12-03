@@ -1,6 +1,6 @@
 import { canSomewhere, type Permission } from './contracts';
 import { lazy, Suspense, type ReactNode } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { Spinner } from './components/ui';
 import { useSession } from './lib/session';
@@ -25,6 +25,9 @@ const GuestPage = lazy(() => import('./screens/records/GuestScreen'));
 const RoomPage = lazy(() => import('./screens/records/RoomScreen'));
 const Calendar = lazy(() => import('./screens/calendar/CalendarScreen'));
 const Register = lazy(() => import('./screens/records/RegisterScreen'));
+const Till = lazy(() => import('./screens/fullscreen/TillScreen'));
+const KitchenDisplay = lazy(() => import('./screens/fullscreen/KitchenScreen'));
+const MyRooms = lazy(() => import('./screens/fullscreen/MyRoomsScreen'));
 const RoomsPrices = lazy(() => import('./screens/rooms/RoomsPricesScreen'));
 
 function Loading() {
@@ -45,6 +48,7 @@ function Gate({ any, children }: { any: Permission[]; children: ReactNode }) {
 
 export function App() {
   const session = useSession();
+  const location = useLocation();
   const link = linkFromAddress();
   if (link) return <ChoosePasswordScreen kind={link.kind} token={link.token} />;
   if (session.state.status === 'starting') {
@@ -64,6 +68,39 @@ export function App() {
       </Suspense>
     );
   }
+  // A device given to one job (the till, the kitchen, a housekeeper's phone) runs full screen.
+  if (location.pathname.startsWith('/screen/'))
+    return (
+      <Suspense fallback={<Loading />}>
+        <Routes>
+          <Route
+            path="/screen/till"
+            element={
+              <Gate any={['restaurant:order']}>
+                <Till />
+              </Gate>
+            }
+          />
+          <Route
+            path="/screen/kitchen"
+            element={
+              <Gate any={['restaurant:kitchen']}>
+                <KitchenDisplay />
+              </Gate>
+            }
+          />
+          <Route
+            path="/screen/my-rooms"
+            element={
+              <Gate any={['housekeeping:view']}>
+                <MyRooms />
+              </Gate>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+    );
   return (
     <AppShell>
       <Suspense fallback={<Loading />}>

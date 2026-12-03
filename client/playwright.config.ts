@@ -25,7 +25,8 @@ export default defineConfig({
       url: 'http://localhost:4000/api/health',
       reuseExistingServer: !process.env.CI,
       env: {
-        NODE_ENV: 'development',
+        // A test server: no login limits (the tests log in many times) and emails kept in memory.
+        NODE_ENV: 'test',
         PORT: '4000',
         DATABASE_URL: process.env.E2E_DATABASE_URL ?? '',
         JWT_SECRET: process.env.E2E_JWT_SECRET ?? 'e2e-only-secret-that-is-long-enough-to-pass-checks',

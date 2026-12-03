@@ -2,6 +2,17 @@
 
 Every change to tenancy, permissions or money, explained. Newest first.
 
+## Full-screen department views; login limit per address raised to 60
+
+**Permissions.** The full-screen till, kitchen display and housekeeper phone view are the same
+screens as before in another frame, behind the same permissions (`restaurant:order`,
+`restaurant:kitchen`, `housekeeping:view`); no new route on the server. **Login limit.** The
+per-address limit on login and sign-up goes from 20 to 60 tries in 15 minutes: a guesthouse's
+staff share one internet address and log in at each change of shift. Guessing one account's
+password is still stopped after 10 tries by the per-email limit, which is unchanged. The
+browser tests now start their server as a test server (`NODE_ENV=test`, as the database tests
+do), which has no login limits and keeps emails in memory.
+
 ## MTN MoMo: ask a guest's phone to pay
 
 **Money.** A payment by MoMo request is recorded only when MTN answers SUCCESSFUL, and only
