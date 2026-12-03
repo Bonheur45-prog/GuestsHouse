@@ -18,3 +18,5 @@ adminDb.pathname = `/${TEST_DB}`;
 /** A superuser connection to the test database, for checks that must see every company. */
 process.env.TEST_ADMIN_DB_URL = adminDb.toString();
 process.env.STORAGE_DIR = '/tmp/gh-test-storage';
+// A fixed test key for the payment keys MoMo keeps encrypted (never used outside tests).
+process.env.SECRETS_KEY = Buffer.alloc(32, 7).toString('base64');

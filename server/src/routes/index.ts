@@ -157,6 +157,7 @@ import { buildReport, defaultParams } from '../services/reportService';
 import { devicesRouter, laundryRouter, maintenanceRouter, stockRouter, todayRouter } from './stage2';
 import { inboxRouter, messagesRouter } from './talk';
 import { search } from '../services/searchService';
+import { momoRouter } from './momo';
 import { guestRegister } from '../services/registerService';
 import { pId, qDay, qId, qOptionalDay, query, work } from './helpers';
 import { accountsRouter, bookingsRouter, calendarRoutes, filesRouter, guestFlagRoutes, ratesRouter } from './stage1';
@@ -744,5 +745,6 @@ export function companyRouters(): [string, Router][] {
     ['maintenance', maintenanceRouter()],
     ['laundry', laundryRouter()],
     ['stock', stockRouter()],
+    ['momo', momoRouter()],
   ];
 }

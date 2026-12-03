@@ -1,4 +1,5 @@
 import { DevicesSection } from './DevicesSection';
+import { MomoSection } from './MomoSection';
 import { BrandSection, SupportSection } from './BrandSupport';
 import {
   CANCELLATION_CHARGE_LABEL,
@@ -386,6 +387,7 @@ export function CompanyTab() {
           </Button>
         </div>
       ) : null}
+      {me.can('admin:settings', false) && !me.offline ? <MomoSection /> : null}
       {me.can('admin:settings', false) && !me.offline ? <DevicesSection /> : null}
       {me.can('admin:settings', false) && !me.view.support ? <SupportSection /> : null}
     </div>

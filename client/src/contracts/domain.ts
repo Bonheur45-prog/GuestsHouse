@@ -320,3 +320,9 @@ export const RULES_METHOD_LABEL: Record<RulesMethod, string> = {
   drawn: 'Signed on the screen',
   email: 'Sent by email',
 };
+
+/** Where a request to pay sent to a guest's MoMo phone stands. */
+export const MOMO_STATUSES = ['pending', 'successful', 'failed'] as const;
+export type MomoStatus = (typeof MOMO_STATUSES)[number];
+export const MOMO_ENVIRONMENTS = ['sandbox', 'production'] as const;
+export type MomoEnvironment = (typeof MOMO_ENVIRONMENTS)[number];

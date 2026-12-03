@@ -1002,3 +1002,30 @@ export interface SearchView {
   stays: StaySummary[];
   rooms: { id: string; number: string; typeName: string; status: RoomStatus }[];
 }
+
+/** A company's MTN MoMo connection, as the owner sees it. The keys themselves never leave the server. */
+export interface MomoAccountView {
+  /** False when this server has no SECRETS_KEY: MoMo can not be set up here yet. */
+  available: boolean;
+  connected: boolean;
+  environment: import('./domain').MomoEnvironment | null;
+  targetEnvironment: string | null;
+  apiUser: string | null;
+  currency: string | null;
+  updatedAt: string | null;
+}
+
+/** One request to pay sent to a guest's phone. */
+export interface MomoRequestView {
+  id: string;
+  stayId: string | null;
+  amount: number;
+  currency: string;
+  phone: string;
+  status: import('./domain').MomoStatus;
+  reason: string | null;
+  /** True once the payment is on the bill. */
+  recorded: boolean;
+  sandbox: boolean;
+  createdAt: string;
+}

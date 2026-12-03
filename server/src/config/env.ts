@@ -36,6 +36,14 @@ const envSchema = z.object({
   BREVO_API_KEY: z.string().optional(),
   MAIL_FROM_EMAIL: z.string().default('no-reply@guestshouse.app'),
   MAIL_FROM_NAME: z.string().default('GuestsHouse'),
+  /**
+   * Encrypts each company's payment keys (MTN MoMo) in the database: 32 random bytes in
+   * base64 (`openssl rand -base64 32`). Without it, MoMo can not be set up on this server.
+   */
+  SECRETS_KEY: z.string().optional(),
+  /** MTN MoMo's addresses: the free sandbox, and the live one MTN gives after approval. */
+  MOMO_SANDBOX_URL: z.string().url().default('https://sandbox.momodeveloper.mtn.com'),
+  MOMO_PRODUCTION_URL: z.string().url().default('https://proxy.momoapi.mtn.com'),
   /** The app's address, for links in emails. */
   APP_URL: z.string().default('http://localhost:5173'),
 });

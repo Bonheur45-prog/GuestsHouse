@@ -198,6 +198,33 @@ Leave `TEST_DATABASE_URL` empty for Neon: the database tests create and remove t
 database and login, which is best done on a local PostgreSQL. CI runs them on every pull
 request anyway.
 
+## Trying MTN MoMo payments (sandbox)
+
+The sandbox is free and uses test money. Nothing here touches real accounts.
+
+1. **Make the server's secrets key (once).** In PowerShell, inside `server`:
+   ```powershell
+   [Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Maximum 256 }))
+   ```
+   Put the result in `server/.env` as `SECRETS_KEY=...`. It encrypts each company's MoMo
+   keys in the database. Keep it with your other secrets: if it is lost, every company must
+   enter its MoMo keys again. Restart the server.
+2. **Get sandbox keys from MTN.** Sign up at momodeveloper.mtn.co.rw, subscribe to the
+   **Collections** product, and copy its *primary key* (the subscription key). Then create an
+   API user and an API key for the sandbox, as MTN's "sandbox provisioning" guide shows (a
+   UUID you choose becomes the API user; MTN gives back the API key).
+3. **Connect it in the app.** Log in as the owner: Settings, How we work, MTN MoMo payments.
+   Choose *Sandbox (test)*, paste the API user, API key and subscription key, then
+   *Connect MoMo* and *Test the connection*. The keys are never shown again.
+4. **Take a payment.** Open a guest's bill, Take payment, MTN MoMo, type a sandbox test
+   number from MTN's guide, and *Ask their phone to pay*. The screen waits for MTN's answer;
+   the payment appears on the bill only when MTN says it succeeded. The sandbox collects in
+   EUR, so sandbox amounts are test amounts only.
+
+**Going live** needs MTN Rwanda to approve the business (company registration and tax papers)
+and gives live keys; then choose *Live* and paste those. Each guesthouse that uses MoMo signs
+its own contract with MTN and enters its own keys.
+
 ## When something goes wrong
 
 - **"Not starting ... skips row-level security"**: `DATABASE_URL` uses `neondb_owner` (or
