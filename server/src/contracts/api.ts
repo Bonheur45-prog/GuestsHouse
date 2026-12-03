@@ -42,6 +42,12 @@ export const ERROR = {
     status: 400,
     message: 'The guest has no email address. Add one, or let them sign or type their name instead.',
   },
+  momo_not_available: {
+    status: 503,
+    message: 'MTN MoMo can not be set up on this server yet. Ask GuestsHouse support.',
+  },
+  momo_not_set_up: { status: 409, message: 'MTN MoMo is not connected. The owner can connect it in Settings.' },
+  momo_refused: { status: 502, message: 'MTN MoMo refused the request.' },
   server_error: { status: 500, message: 'Something went wrong on our side. Try again.' },
   property_has_stays: { status: 409, message: 'Guests are staying here. Check them out first.' },
   guest_blocked: {

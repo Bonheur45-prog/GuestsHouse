@@ -34,3 +34,14 @@ export default async function setup(): Promise<void> {
   await db.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${TEST_ROLE}`);
   await db.end();
 }
+
+/** A superuser query on the test database, for checks that must see past row-level security. */
+export async function adminQuery<T extends pg.QueryResultRow>(sql: string): Promise<T[]> {
+  const client = new pg.Client({ connectionString: process.env.TEST_ADMIN_DB_URL });
+  await client.connect();
+  try {
+    return (await client.query<T>(sql)).rows;
+  } finally {
+    await client.end();
+  }
+}

@@ -313,6 +313,15 @@ export function StayPanel({
             <PaymentForm
               due={Math.max(0, owed)}
               allowMore={Math.max(0, owed + stillToCome)}
+              momo={{
+                stayId: stay.id,
+                phone: stay.guest.phone,
+                onPaid: () => {
+                  void res.reload();
+                  onChanged();
+                  toast('MTN MoMo payment received');
+                },
+              }}
               onPay={async (p) =>
                 after(
                   await write<StayDetail>(

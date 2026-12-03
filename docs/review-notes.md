@@ -2,6 +2,24 @@
 
 Every change to tenancy, permissions or money, explained. Newest first.
 
+## MTN MoMo: ask a guest's phone to pay
+
+**Money.** A payment by MoMo request is recorded only when MTN answers SUCCESSFUL, and only
+once: the request row holds the payment's id from the start, the row is locked while the
+answer is handled, and a database check refuses "recorded" on anything but a success. It goes
+through the same `recordPayment` as any payment (balanced journal entry, receipt number,
+method `mtn_momo`, MTN's transaction id as the reference). It is recorded even if the bill
+changed meanwhile, because the money has already moved. A request for more than is owed is
+refused before MTN is asked. Calls to MTN never sit inside a database transaction.
+**Secrets.** Each company's MTN keys are encrypted with AES-256-GCM under the server's
+`SECRETS_KEY` (environment only); they are never sent back to a device, written to a log or
+to the audit log (which says only that they changed). Without `SECRETS_KEY` MoMo can not be
+set up at all.
+**Tenancy and permissions.** New tables `momo_accounts` and `momo_requests` get
+`apply_tenancy()`. Connecting MoMo needs `admin:settings`; asking a phone to pay and reading a
+request need `money:take_payment` at the stay's property. Another company finds no request
+(404), a housekeeper is refused (403) (`test/db/momo.test.ts`, with MTN replaced by a stand-in).
+
 ## Cancellation and no-show charges, and the guest register
 
 **Money.** Cancelling a reservation can now charge a fee, worked out by the server from the

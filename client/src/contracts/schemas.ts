@@ -10,6 +10,7 @@ import {
   ORDER_SERVICES,
   ROOM_STATUSES,
   RULES_METHODS,
+  MOMO_ENVIRONMENTS,
   STAY_SOURCES,
   JOB_PRIORITIES,
   JOB_STATUSES,
@@ -744,4 +745,32 @@ export const stayEmailBody = z.strictObject({
   kind: z.enum(['receipt', 'confirmation', 'rules']),
   /** Another address than the guest's, for example a company's. */
   to: email.optional(),
+});
+
+/** The owner connects their own MTN MoMo Collections account. Keys are write-only. */
+export const momoAccountBody = z.strictObject({
+  environment: z.enum(MOMO_ENVIRONMENTS),
+  /** MTN's API user: a UUID. */
+  apiUser: z.string().trim().regex(UUID_PATTERN, 'The API user from MTN looks like 8-4-4-4-12 letters and digits'),
+  /** Leave out to keep the saved key. */
+  apiKey: z.string().trim().min(8).max(200).optional(),
+  subscriptionKey: z.string().trim().min(8).max(200).optional(),
+  /** MTN's own name for the live environment, for example mtnrwanda. */
+  targetEnvironment: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9]{3,30}$/, 'Letters and digits, like mtnrwanda')
+    .optional(),
+});
+
+/** Ask a guest's MoMo phone to pay part of their bill. The device makes the id (MTN's reference). */
+export const momoRequestBody = z.strictObject({
+  id,
+  stayId: id,
+  amount,
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/[^0-9]/g, ''))
+    .pipe(z.string().min(9, 'Type the MoMo number').max(15, 'That number is too long')),
 });
