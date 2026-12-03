@@ -10,8 +10,15 @@ test('the search box finds a guest in house and opens their stay', async ({ page
   await expectNoSidewaysScroll(page);
   await page.keyboard.press('Enter');
   await expect(box).toHaveCount(0);
-  await expect(page).toHaveURL(/\/frontdesk$/);
-  await expect(page.getByRole('dialog', { name: 'Grace Ingabire' })).toBeVisible();
+  await expect(page).toHaveURL(/\/stays\/[0-9a-f-]+$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Grace Ingabire' })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  // The breadcrumb leads to the list of reservations, which opens a stay's page from its row.
+  await page.getByRole('link', { name: 'Reservations' }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Reservations' })).toBeVisible();
+  await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'In house' }).click();
+  await page.getByRole('row', { name: /Grace Ingabire/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Grace Ingabire' })).toBeVisible();
 });
 
 test('a housekeeper finds pages but no guests', async ({ page }) => {

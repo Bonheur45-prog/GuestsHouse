@@ -692,6 +692,7 @@ export async function listStays(
   propertyId: string,
   status: 'reserved' | 'in_house' | 'checked_out' | 'all',
   q: string,
+  roomId: string | null = null,
 ): Promise<StaySummary[]> {
   assertCan(actor, 'frontdesk:view', propertyId);
   const term = q.trim().replace(/[%_]/g, '');
@@ -703,6 +704,7 @@ export async function listStays(
       and(
         eq(t.stays.propertyId, propertyId),
         ...(status === 'all' ? [] : [eq(t.stays.status, status)]),
+        ...(roomId ? [eq(t.stays.roomId, roomId)] : []),
         ...(term ? [sql`(${t.guests.fullName} ilike ${`%${term}%`} or ${t.guests.phone} ilike ${`%${term}%`})`] : []),
       ),
     )

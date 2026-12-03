@@ -507,3 +507,10 @@
     white-space: nowrap;
   }
 }
+
+/* With a mouse the menu can be tighter; touch keeps 44px rows. */
+@media (pointer: fine) and (min-width: 901px) {
+  .navLink {
+    min-height: 38px;
+  }
+}

@@ -64,3 +64,20 @@ describe('search box', () => {
     expect((await api(c.token).get('/api/search?q=uwase&propertyId=nope')).status).toBe(400);
   });
 });
+
+describe('stays of one room', () => {
+  it('lists only that room, and another company gets nothing', async () => {
+    const c = await newCompany();
+    const p = await withRooms(c, 2);
+    const day = await today(c);
+    await stay(c.token, p.rooms[0]!.id, day, 'Room One Guest', '+250 788 999 001');
+    await stay(c.token, p.rooms[1]!.id, day, 'Room Two Guest', '+250 788 999 002');
+    const list = (await api(c.token).get(`/api/stays?propertyId=${p.id}&status=all&roomId=${p.rooms[1]!.id}`)).body as {
+      guestName: string;
+    }[];
+    expect(list.map((s) => s.guestName)).toEqual(['Room Two Guest']);
+    expect((await api(c.token).get(`/api/stays?propertyId=${p.id}&roomId=bad`)).status).toBe(400);
+    const other = await newCompany();
+    expect((await api(other.token).get(`/api/stays?propertyId=${p.id}&roomId=${p.rooms[1]!.id}`)).body).toEqual([]);
+  });
+});

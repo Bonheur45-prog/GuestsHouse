@@ -1,8 +1,10 @@
 import type { GuestView, StaySummary } from '../../contracts';
-import { MagnifyingGlass } from '@phosphor-icons/react';
+import { ArrowsOut, MagnifyingGlass } from '@phosphor-icons/react';
+import { useNavigate } from 'react-router-dom';
+import { DetailFrame } from '../../components/DetailFrame';
+import { Skeleton, type Crumb } from '../../components/Page';
 import { useEffect, useState } from 'react';
 import { GuestIdCard, StayCard } from '../../components/Cards';
-import { Panel } from '../../components/Panel';
 import { PictureUpload } from '../../components/Picture';
 import { useToast } from '../../components/Toast';
 import { Banner, Button, Check, Empty, Grid2, Section, Spinner, TextField } from '../../components/ui';
@@ -115,13 +117,17 @@ export function GuestPanel({
   onClose,
   onOpenStay,
   onChanged,
+  page,
 }: {
   guestId: string;
   onClose: () => void;
   onOpenStay: (id: string) => void;
   onChanged?: () => void;
+  /** Show as a full page (/guests/:id) instead of the side panel. */
+  page?: { crumbs: Crumb[] } | null;
 }) {
   const me = useMe();
+  const navigate = useNavigate();
   const toast = useToast();
   const res = useResource<GuestDetail>(`/api/guests/${guestId}`);
   const [edit, setEdit] = useState<Partial<GuestView> | null>(null);
@@ -130,17 +136,68 @@ export function GuestPanel({
   const g = res.data?.guest;
   if (!g)
     return (
-      <Panel title="Guest" onClose={onClose}>
-        {res.error ? <Banner tone="error">{res.error}</Banner> : <Spinner />}
-      </Panel>
+      <DetailFrame page={page} title="Guest" onClose={onClose}>
+        {res.error ? <Banner tone="error">{res.error}</Banner> : <Skeleton lines={6} />}
+      </DetailFrame>
     );
   const set = (patch: Partial<GuestView>) => res.setData({ ...res.data!, guest: { ...g, ...patch } });
+  const stays = (
+    <Section title="Stays">
+      <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
+        {res.data!.stays.map((s) => (
+          <StayCard
+            key={s.id}
+            onClick={() => onOpenStay(s.id)}
+            stay={{
+              id: s.id,
+              propertyId: s.propertyId,
+              roomId: '',
+              roomNumber: s.roomNumber,
+              guestId: g.id,
+              guestName: g.fullName,
+              guestPhone: g.phone,
+              status: s.status,
+              arrival: s.arrival,
+              departure: s.departure,
+              adults: 1,
+              children: 0,
+              nightlyRate: s.nightlyRate,
+              breakfastIncluded: false,
+              source: 'other',
+              balance: 0,
+              checkedInAt: null,
+              checkedOutAt: null,
+              bookingId: null,
+              bookingName: null,
+              accountId: null,
+              accountName: null,
+              ratePlanId: null,
+              ratePlanName: null,
+              manualRate: false,
+              guestPhoto: g.photo,
+              vip: g.vip,
+            }}
+          />
+        ))}
+        {!res.data!.stays.length ? <p style={{ color: 'var(--text-muted)' }}>No stays yet.</p> : null}
+      </div>
+    </Section>
+  );
   return (
-    <Panel
+    <DetailFrame
+      page={page}
       title={g.fullName}
       subtitle={g.stays ? `${g.stays} stay${g.stays === 1 ? '' : 's'}` : 'New guest'}
       onClose={onClose}
       wide
+      headerExtra={
+        !page ? (
+          <Button variant="ghost" iconOnly icon={<ArrowsOut size={20} />} onClick={() => navigate(`/guests/${g.id}`)}>
+            Open as a page
+          </Button>
+        ) : undefined
+      }
+      aside={stays}
     >
       <GuestIdCard guest={g} />
       {me.can('frontdesk:guests', false) || me.canSomewhere('frontdesk:guests') ? (
@@ -320,46 +377,6 @@ export function GuestPanel({
           )
         ) : null}
       </Section>
-      <Section title="Stays">
-        <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
-          {res.data!.stays.map((s) => (
-            <StayCard
-              key={s.id}
-              onClick={() => onOpenStay(s.id)}
-              stay={{
-                id: s.id,
-                propertyId: s.propertyId,
-                roomId: '',
-                roomNumber: s.roomNumber,
-                guestId: g.id,
-                guestName: g.fullName,
-                guestPhone: g.phone,
-                status: s.status,
-                arrival: s.arrival,
-                departure: s.departure,
-                adults: 1,
-                children: 0,
-                nightlyRate: s.nightlyRate,
-                breakfastIncluded: false,
-                source: 'other',
-                balance: 0,
-                checkedInAt: null,
-                checkedOutAt: null,
-                bookingId: null,
-                bookingName: null,
-                accountId: null,
-                accountName: null,
-                ratePlanId: null,
-                ratePlanName: null,
-                manualRate: false,
-                guestPhoto: g.photo,
-                vip: g.vip,
-              }}
-            />
-          ))}
-          {!res.data!.stays.length ? <p style={{ color: 'var(--text-muted)' }}>No stays yet.</p> : null}
-        </div>
-      </Section>
-    </Panel>
+    </DetailFrame>
   );
 }

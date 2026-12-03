@@ -105,3 +105,26 @@
     animation: none;
   }
 }
+
+/* A record on its own page: the work on the left, who and what happened on the right. */
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+.detailSingle {
+  display: grid;
+  max-width: 760px;
+}
+.detailMain {
+  display: grid;
+  gap: var(--space-5);
+  align-content: start;
+  min-width: 0;
+}
+@media (max-width: 1000px) {
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

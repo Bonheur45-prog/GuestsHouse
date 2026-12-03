@@ -19,6 +19,10 @@ const Housekeeping = lazy(() => import('./screens/housekeeping/HousekeepingScree
 const Money = lazy(() => import('./screens/money/MoneyScreen'));
 const Settings = lazy(() => import('./screens/settings/SettingsScreen'));
 const Platform = lazy(() => import('./screens/platform/PlatformScreen'));
+const Reservations = lazy(() => import('./screens/records/ReservationsScreen'));
+const StayPage = lazy(() => import('./screens/records/StayScreen'));
+const GuestPage = lazy(() => import('./screens/records/GuestScreen'));
+const RoomPage = lazy(() => import('./screens/records/RoomScreen'));
 
 function Loading() {
   return (
@@ -70,6 +74,16 @@ export function App() {
               </Gate>
             }
           />
+          {(
+            [
+              ['/reservations', <Reservations />],
+              ['/stays/:id', <StayPage />],
+              ['/guests/:id', <GuestPage />],
+              ['/rooms/:id', <RoomPage />],
+            ] as const
+          ).map(([path, page]) => (
+            <Route key={path} path={path} element={<Gate any={['frontdesk:view']}>{page}</Gate>} />
+          ))}
           <Route
             path="/restaurant"
             element={

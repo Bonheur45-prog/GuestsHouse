@@ -102,7 +102,8 @@ export default function FrontDeskScreen() {
     const guest = params.get('guest');
     const room = params.get('room');
     if (stay) setOpen({ kind: 'stay', id: stay });
-    else if (made === 'walkin' || made === 'booking') setOpen({ kind: 'new', checkInNow: made === 'walkin' });
+    else if (made === 'walkin' || made === 'booking')
+      setOpen({ kind: 'new', checkInNow: made === 'walkin', roomId: params.get('roomId') ?? undefined });
     if (guest) {
       setView('guests');
       setGuestId(guest);
@@ -114,6 +115,7 @@ export default function FrontDeskScreen() {
       params.delete('new');
       params.delete('guest');
       params.delete('room');
+      params.delete('roomId');
       if (guest) params.set('view', 'guests');
       const rest = params.toString();
       navigate({ search: rest ? `?${rest}` : '' }, { replace: true });
