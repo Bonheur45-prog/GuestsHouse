@@ -29,6 +29,7 @@ import { api, query } from '../../lib/api';
 import { ago } from '../../lib/format';
 import { useMe } from '../../lib/session';
 import { useResource } from '../../lib/useResource';
+import { useLinkParam } from '../../lib/useLinkParam';
 import s from './Maintenance.module.css';
 
 type Filter = 'open' | 'mine' | 'ended';
@@ -45,6 +46,8 @@ export default function MaintenanceScreen() {
   const [filter, setFilter] = useState<Filter>(works && !me.can('maintenance:manage') ? 'mine' : 'open');
   const [open, setOpen] = useState<string | null>(() => new URLSearchParams(location.search).get('job'));
   const [reporting, setReporting] = useState(false);
+  // ?new=problem (from the "+ New" menu) opens the report form.
+  useLinkParam('new', (v) => v === 'problem' && me.can('maintenance:report') && setReporting(true));
   const jobs = useMemo(() => {
     const all = res.data?.jobs ?? [];
     if (filter === 'ended') return all.filter((j) => !OPEN_JOB_STATUSES.includes(j.status));

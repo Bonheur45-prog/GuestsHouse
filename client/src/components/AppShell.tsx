@@ -1,23 +1,9 @@
-import { brandPalette, canSomewhere, readPreferences, type InboxView, type Permission } from '../contracts';
-import {
-  Bed,
-  Bell,
-  Broom,
-  SunHorizon,
-  CaretRight,
-  ChartBar,
-  DotsThreeCircle,
-  ChartLineUp,
-  ForkKnife,
-  GearSix,
-  List,
-  Package,
-  TShirt,
-  Wrench,
-  type Icon,
-} from '@phosphor-icons/react';
-import { useEffect, useState, type ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { brandPalette, canSomewhere, readPreferences, type InboxView } from '../contracts';
+import { Bell, CaretRight, DotsThreeCircle, List, MagnifyingGlass, Plus } from '@phosphor-icons/react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { CommandPalette, paletteShortcut, usePaletteKeys } from './CommandPalette';
+import { NAV, NAV_GROUPS, NEW_ACTIONS } from './nav';
 import { initials } from '../lib/format';
 import { useMe } from '../lib/session';
 import { api } from '../lib/api';
@@ -29,53 +15,6 @@ import { TopNotices } from './TopNotices';
 import { Dialog } from './Panel';
 import { Button } from './ui';
 import s from './AppShell.module.css';
-
-export interface NavItem {
-  to: string;
-  label: string;
-  icon: Icon;
-  any: Permission[];
-  /** Shown to everyone. */
-  always?: boolean;
-}
-
-export const NAV: NavItem[] = [
-  { to: '/', label: 'Today', icon: SunHorizon, any: [], always: true },
-  { to: '/frontdesk', label: 'Front desk', icon: Bed, any: ['frontdesk:view'] },
-  {
-    to: '/restaurant',
-    label: 'Restaurant',
-    icon: ForkKnife,
-    any: ['restaurant:order', 'restaurant:kitchen', 'restaurant:menu'],
-  },
-  { to: '/housekeeping', label: 'Housekeeping', icon: Broom, any: ['housekeeping:view'] },
-  {
-    to: '/maintenance',
-    label: 'Maintenance',
-    icon: Wrench,
-    any: ['maintenance:report', 'maintenance:work', 'maintenance:manage'],
-  },
-  { to: '/stock', label: 'Stock', icon: Package, any: ['stock:view'] },
-  {
-    to: '/laundry',
-    label: 'Laundry',
-    icon: TShirt,
-    any: ['laundry:take', 'laundry:work', 'laundry:prices', 'laundry:linen'],
-  },
-  {
-    to: '/money',
-    label: 'Money',
-    icon: ChartLineUp,
-    any: ['money:take_payment', 'money:shift', 'money:shifts_all', 'money:expenses', 'money:reports'],
-  },
-  { to: '/reports', label: 'Reports', icon: ChartBar, any: ['money:reports', 'money:shifts_all', 'tax:reports'] },
-  {
-    to: '/settings',
-    label: 'Settings',
-    icon: GearSix,
-    any: ['admin:settings', 'admin:properties', 'admin:people', 'admin:roles', 'admin:audit', 'restaurant:menu'],
-  },
-];
 
 export function Mark({ className }: { className?: string }) {
   return <img className={className} src="/brand/mark.svg" alt="" width={36} height={36} />;
@@ -132,8 +71,66 @@ function SyncButton({ onOpen, dark }: { onOpen: () => void; dark?: boolean }) {
       style={dark ? undefined : undefined}
     >
       <span className={s.syncDot} aria-hidden />
-      {text}
+      <span className={s.syncText}>{text}</span>
     </button>
+  );
+}
+
+/** "+ New": starts the everyday forms from anywhere. Shows only what this person may start. */
+function NewMenu({ onPick }: { onPick: () => void }) {
+  const me = useMe();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const actions = NEW_ACTIONS.filter((a) => me.can(a.permission));
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', away);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  if (!actions.length) return null;
+  return (
+    <div className={s.newWrap} ref={box}>
+      <button
+        type="button"
+        className={s.newButton}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((o) => !o)}
+      >
+        <Plus size={18} weight="bold" aria-hidden />
+        New
+      </button>
+      {open ? (
+        <div className={s.newMenu} role="menu">
+          {actions.map(({ to, label, hint, icon: Ic }) => (
+            <button
+              key={to}
+              type="button"
+              role="menuitem"
+              className={s.newItem}
+              onClick={() => {
+                setOpen(false);
+                onPick();
+                navigate(to);
+              }}
+            >
+              <Ic size={20} weight="duotone" aria-hidden />
+              <span>
+                <span className={s.newLabel}>{label}</span>
+                <span className={s.newHint}>{hint}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -173,7 +170,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     </button>
   );
   const [drawer, setDrawer] = useState(false);
-  const items = NAV.filter((n) => n.always || n.any.some((p) => canSomewhere(me.view.access, p)));
+  const [searchOpen, setSearchOpen] = useState(false);
+  const openSearch = useCallback(() => {
+    setDrawer(false);
+    setSearchOpen(true);
+  }, []);
+  usePaletteKeys(openSearch);
+  const shows = (n: (typeof NAV)[number]) => n.always || n.any.some((p) => canSomewhere(me.view.access, p));
+  const items = NAV.filter(shows);
+  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter(shows) })).filter((g) => g.items.length);
   // On phones: a bottom bar, or a side menu opened from the top bar (the person's choice).
   const pref = readPreferences(me.view.user.preferences).navLayout;
   const side = pref === 'side' || (pref === 'auto' && items.length > 5);
@@ -215,12 +220,29 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
         {propertyPicker}
+        <div className={s.railActions}>
+          <button
+            type="button"
+            className={s.searchButton}
+            onClick={openSearch}
+            title={`Search guests, rooms and pages (${paletteShortcut()})`}
+          >
+            <MagnifyingGlass size={18} aria-hidden />
+            <span className={s.searchText}>Search</span>
+          </button>
+          <NewMenu onPick={() => setDrawer(false)} />
+        </div>
         <nav className={s.nav} aria-label="Main">
-          {items.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} end={to === '/'} className={s.navLink} onClick={() => setDrawer(false)}>
-              <Icon size={22} weight="duotone" aria-hidden />
-              {label}
-            </NavLink>
+          {groups.map((g) => (
+            <div key={g.label} className={s.navGroup}>
+              {groups.length > 1 ? <span className={s.navGroupLabel}>{g.label}</span> : null}
+              {g.items.map(({ to, label, icon: Icon }) => (
+                <NavLink key={to} to={to} end={to === '/'} className={s.navLink} onClick={() => setDrawer(false)}>
+                  <Icon size={22} weight="duotone" aria-hidden />
+                  {label}
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
         <div className={s.railFoot}>
@@ -262,6 +284,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
           )}
           <SyncButton onOpen={() => setOutboxOpen(true)} />
+          <Button variant="ghost" iconOnly icon={<MagnifyingGlass size={22} />} onClick={openSearch}>
+            Search
+          </Button>
           {bell}
           <button type="button" className={s.meButton} onClick={() => setAccountOpen(true)} aria-label="My account">
             <Avatar />
@@ -301,6 +326,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         />
       ) : null}
       {inboxOpen ? <InboxPanel inbox={inbox} onInbox={setInbox} onClose={() => setInboxOpen(false)} /> : null}
+      {searchOpen ? <CommandPalette onClose={() => setSearchOpen(false)} /> : null}
       {outboxOpen ? <OutboxPanel onClose={() => setOutboxOpen(false)} /> : null}
       {leaving !== null ? (
         <Dialog

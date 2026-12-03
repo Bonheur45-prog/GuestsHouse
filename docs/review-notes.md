@@ -2,6 +2,19 @@
 
 Every change to tenancy, permissions or money, explained. Newest first.
 
+## One search box for guests, stays and rooms
+
+**Permissions.** New route `GET /api/search` starts with `anyCompanyUser()` because anyone may
+open the search box; the service then fills each part only where the caller may see it:
+guests with `frontdesk:view` at some property (the same rule as `GET /api/guests`), stays and
+rooms with `frontdesk:view` at the property asked about. A housekeeper gets nothing back, and
+a receptionist of one house gets no stays or rooms of another (`test/db/search.test.ts`).
+**Tenancy.** It reads through `inCompany` like every route, so another company's search with
+this company's property id finds nothing (tested). The property id is checked as a UUID.
+**Also fixed:** a guest search by name (no digits) used to match every guest with a phone
+number, because the phone filter became `%%`. Phone search now needs three digits and ignores
+spaces in the saved number.
+
 ## The server refuses a database login that skips row-level security
 
 **Tenancy.** On Neon, the project's own role (`neondb_owner`) belongs to `neon_superuser`,

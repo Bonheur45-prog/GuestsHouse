@@ -11,7 +11,16 @@ import { useMe } from '../../lib/session';
 import { useResource } from '../../lib/useResource';
 
 /** Every guest the business has had, as cards: find them by name or phone. */
-export function GuestsView({ onOpenStay }: { onOpenStay: (id: string) => void }) {
+export function GuestsView({
+  onOpenStay,
+  openGuest = null,
+  onGuestClosed,
+}: {
+  onOpenStay: (id: string) => void;
+  /** A guest to open at once, as from the search box. */
+  openGuest?: string | null;
+  onGuestClosed?: () => void;
+}) {
   const [q, setQ] = useState('');
   const [term, setTerm] = useState('');
   useEffect(() => {
@@ -19,7 +28,10 @@ export function GuestsView({ onOpenStay }: { onOpenStay: (id: string) => void })
     return () => clearTimeout(t);
   }, [q]);
   const list = useResource<GuestView[]>(`/api/guests${query({ q: term })}`);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(openGuest);
+  useEffect(() => {
+    if (openGuest) setOpen(openGuest);
+  }, [openGuest]);
   return (
     <div className="stack">
       <label style={{ position: 'relative', maxWidth: 420 }}>
@@ -72,7 +84,10 @@ export function GuestsView({ onOpenStay }: { onOpenStay: (id: string) => void })
       {open ? (
         <GuestPanel
           guestId={open}
-          onClose={() => setOpen(null)}
+          onClose={() => {
+            setOpen(null);
+            onGuestClosed?.();
+          }}
           onOpenStay={onOpenStay}
           onChanged={() => void list.reload()}
         />
