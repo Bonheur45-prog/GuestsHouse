@@ -2,6 +2,22 @@
 
 Every change to tenancy, permissions or money, explained. Newest first.
 
+## Cancellation and no-show charges, and the guest register
+
+**Money.** Cancelling a reservation can now charge a fee, worked out by the server from the
+owner's rules: free until a number of hours before check-in time on the arrival day, then
+nothing, the first night or the whole stay; a no-show pays its own charge; a non-refundable
+rate always costs the whole stay. The fee is an ordinary charge of the new kind `cancellation`
+on the stay's bill, posted to room income in the same transaction as the cancellation, so the
+books stay balanced and any deposit already paid covers it. Money paid beyond the fee stays on
+the bill as paid ahead; giving it back is the existing "cancel this payment" (`money:refund`).
+Waiving the fee needs `frontdesk:discount` and is written to the audit log with the amount and
+the reason (tested: a receptionist is refused). Before confirming, the screen asks the server
+what the fee would be (`GET /api/stays/:id/cancellation`, `frontdesk:reserve`).
+**Privacy.** The guest register (`GET /api/reports/guest-register`, `frontdesk:view` at the
+property) shows ID numbers only to people with `frontdesk:guest_id` there; others see that an
+ID was given. Another company's request finds nothing (tested).
+
 ## Rooms and prices page, non-refundable rate plans
 
 **Money.** A rate plan can now be marked non-refundable (`rate_plans.non_refundable`). It

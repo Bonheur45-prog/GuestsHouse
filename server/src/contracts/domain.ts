@@ -104,7 +104,16 @@ export const ID_TYPE_LABEL: Record<IdType, string> = {
 };
 
 /** What a line on a bill is for. Each kind goes to its own income account. */
-export const CHARGE_KINDS = ['room', 'food', 'drink', 'laundry', 'late_checkout', 'room_service', 'other'] as const;
+export const CHARGE_KINDS = [
+  'room',
+  'food',
+  'drink',
+  'laundry',
+  'late_checkout',
+  'room_service',
+  'cancellation',
+  'other',
+] as const;
 export type ChargeKind = (typeof CHARGE_KINDS)[number];
 export const CHARGE_KIND_LABEL: Record<ChargeKind, string> = {
   room: 'Room',
@@ -113,6 +122,7 @@ export const CHARGE_KIND_LABEL: Record<ChargeKind, string> = {
   laundry: 'Laundry',
   late_checkout: 'Late check-out',
   room_service: 'Room service fee',
+  cancellation: 'Cancellation fee',
   other: 'Other',
 };
 /** Kinds a person may add by hand. Room nights and fees are added by the system. */

@@ -1,6 +1,13 @@
 import { DevicesSection } from './DevicesSection';
 import { BrandSection, SupportSection } from './BrandSupport';
-import { PAYMENT_METHOD_LABEL, PAYMENT_METHODS, type PaymentMethod, type Settings } from '../../contracts';
+import {
+  CANCELLATION_CHARGE_LABEL,
+  CANCELLATION_CHARGES,
+  PAYMENT_METHOD_LABEL,
+  PAYMENT_METHODS,
+  type PaymentMethod,
+  type Settings,
+} from '../../contracts';
 import { useEffect, useState } from 'react';
 import { useToast } from '../../components/Toast';
 import {
@@ -153,6 +160,31 @@ export function CompanyTab() {
             options={[25, 50, 100].map((p) => ({ value: String(p), label: `${p}% of the first night` }))}
           />
         ) : null}
+        <Grid2>
+          <SelectField
+            label="Free cancellation"
+            value={String(form.freeCancellationHours)}
+            onChange={(e) => set('freeCancellationHours', Number(e.target.value))}
+            options={[0, 6, 12, 24, 48, 72, 168].map((h) => ({
+              value: String(h),
+              label: h === 0 ? 'Never free' : h === 168 ? 'Up to a week before' : `Up to ${h} hours before`,
+            }))}
+            hint="Before check-in time on the arrival day"
+          />
+          <SelectField
+            label="A later cancellation costs"
+            value={form.cancellationCharge}
+            onChange={(e) => set('cancellationCharge', e.target.value as Settings['cancellationCharge'])}
+            options={CANCELLATION_CHARGES.map((c) => ({ value: c, label: CANCELLATION_CHARGE_LABEL[c] }))}
+          />
+        </Grid2>
+        <SelectField
+          label="A guest who never comes (no-show) pays"
+          value={form.noShowCharge}
+          onChange={(e) => set('noShowCharge', e.target.value as Settings['noShowCharge'])}
+          options={CANCELLATION_CHARGES.map((c) => ({ value: c, label: CANCELLATION_CHARGE_LABEL[c] }))}
+          hint="A non-refundable rate always costs the whole stay."
+        />
         <TextArea
           label="House rules"
           hint="Shown to the guest at check-in. They sign on the screen, type their name, or get a copy by email."

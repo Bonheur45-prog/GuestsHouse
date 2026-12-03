@@ -1,4 +1,10 @@
-import { formatMoney, type RulesMethod } from '../contracts';
+import {
+  CANCELLATION_CHARGE_LABEL,
+  formatMoney,
+  type CancellationCharge,
+  type CancellationTerms,
+  type RulesMethod,
+} from '../contracts';
 import {
   addDays,
   can,
@@ -624,6 +630,53 @@ export async function checkOut(
   return stayDetail(tx, actor, id);
 }
 
+/**
+ * What cancelling this reservation costs now. A non-refundable rate costs the whole stay; a
+ * guest who never came pays the no-show charge; otherwise the cancellation is free until the
+ * owner's number of hours before check-in time on the arrival day, then the late charge.
+ */
+export async function cancellationTerms(tx: Tx, actor: Actor, id: string, noShow: boolean): Promise<CancellationTerms> {
+  const stay = await getStayRow(tx, id);
+  assertCan(actor, 'frontdesk:reserve', stay.propertyId);
+  if (stay.status !== 'reserved') fail('stay_wrong_status');
+  return termsOf(tx, actor, stay, noShow);
+}
+
+async function termsOf(tx: Tx, actor: Actor, stay: StayRow, noShow: boolean): Promise<CancellationTerms> {
+  const settings = await settingsAt(tx, actor, stay.propertyId);
+  const prices = await nightPrices(tx, stay.id);
+  const nights = nightsOf(stay.arrival, stay.departure).map((n) => prices.get(n) ?? stay.nightlyRate);
+  const amountFor = (charge: CancellationCharge) =>
+    charge === 'whole_stay' ? nights.reduce((a, b) => a + b, 0) : charge === 'first_night' ? (nights[0] ?? 0) : 0;
+  const [plan] = stay.ratePlanId ? await tx.select().from(t.ratePlans).where(eq(t.ratePlans.id, stay.ratePlanId)) : [];
+  const folio = await folioOf(tx, stay);
+  const base = { paid: folio.totalPaid, currency: stay.currency };
+  if (plan?.nonRefundable) return { ...base, fee: amountFor('whole_stay'), why: `Non-refundable rate (${plan.name})` };
+  if (noShow) {
+    const fee = amountFor(settings.noShowCharge);
+    return {
+      ...base,
+      fee,
+      why: fee
+        ? `No-show: ${CANCELLATION_CHARGE_LABEL[settings.noShowCharge].toLowerCase()}`
+        : 'No charge for a no-show',
+    };
+  }
+  // Minutes from now until check-in time on the arrival day, in the company's own time.
+  const [h, m] = settings.checkInTime.split(':').map(Number) as [number, number];
+  const [nh, nm] = companyTime(actor).split(':').map(Number) as [number, number];
+  const minutesLeft = daysBetween(companyToday(actor), stay.arrival) * 1440 + (h * 60 + m) - (nh * 60 + nm);
+  if (settings.cancellationCharge === 'none' || minutesLeft >= settings.freeCancellationHours * 60)
+    return { ...base, fee: 0, why: 'Free cancellation' };
+  const fee = amountFor(settings.cancellationCharge);
+  return {
+    ...base,
+    fee,
+    why: `Less than ${settings.freeCancellationHours} hours before check-in: ${CANCELLATION_CHARGE_LABEL[settings.cancellationCharge].toLowerCase()}`,
+  };
+}
+
+/** Cancels a reservation (or marks a no-show), charging the fee the rules ask for unless waived. */
 export async function cancelStay(
   tx: Tx,
   actor: Actor,
@@ -633,6 +686,18 @@ export async function cancelStay(
   const stay = await getStayRow(tx, id, true);
   assertCan(actor, 'frontdesk:reserve', stay.propertyId);
   if (stay.status !== 'reserved') fail('stay_wrong_status');
+  const terms = await termsOf(tx, actor, stay, body.noShow);
+  if (terms.fee > 0 && body.waiveFee) assertCan(actor, 'frontdesk:discount', stay.propertyId);
+  if (terms.fee > 0 && !body.waiveFee) {
+    // The fee goes on the stay's bill (and into the books) before the stay closes; a deposit
+    // already paid then covers it, and anything paid beyond it shows as paid ahead.
+    await addChargeLine(tx, actor, stay, {
+      kind: 'cancellation',
+      description: `${body.noShow ? 'No-show' : 'Cancellation'} fee: ${terms.why}`,
+      quantity: 1,
+      unitPrice: terms.fee,
+    });
+  }
   await tx
     .update(t.stays)
     .set({
@@ -642,11 +707,18 @@ export async function cancelStay(
       updatedAt: new Date(),
     })
     .where(eq(t.stays.id, id));
+  const fee =
+    terms.fee > 0
+      ? body.waiveFee
+        ? ` Fee of ${formatMoney(terms.fee, stay.currency)} waived (${terms.why}).`
+        : ` Fee ${formatMoney(terms.fee, stay.currency)} (${terms.why}).`
+      : '';
   await audit(tx, actor, {
     action: body.noShow ? 'stay.no_show' : 'stay.cancelled',
     entity: 'stay',
     entityId: id,
-    summary: `${body.noShow ? 'No show' : 'Reservation cancelled'}: ${body.reason}`,
+    summary: `${body.noShow ? 'No show' : 'Reservation cancelled'}: ${body.reason}.${fee}`,
+    details: { fee: terms.fee, waived: terms.fee > 0 && body.waiveFee, why: terms.why },
   });
   return stayDetail(tx, actor, id);
 }
