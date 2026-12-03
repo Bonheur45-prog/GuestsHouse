@@ -200,3 +200,40 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* The kitchen display: tickets big enough to read from the stove. */
+.ordersBig {
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  font-size: 1.15rem;
+}
+.ordersBig h3 {
+  font-size: var(--text-xl);
+}
+.late {
+  border-color: var(--danger);
+  box-shadow: inset 4px 0 0 var(--danger);
+}
+
+.full {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.fullLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--brand);
+  font-weight: 700;
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+.fullLink:hover {
+  background: var(--brand-soft);
+}

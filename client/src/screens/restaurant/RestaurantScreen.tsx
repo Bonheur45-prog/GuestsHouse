@@ -9,7 +9,7 @@ import {
   type OrderService,
   type OrderView,
 } from '../../contracts';
-import { ChefHat, Minus, Plus } from '@phosphor-icons/react';
+import { ArrowsOut, ChefHat, Minus, Plus } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
 import { Panel } from '../../components/Panel';
 import { PaymentForm } from '../../components/PaymentForm';
@@ -17,6 +17,7 @@ import { useToast } from '../../components/Toast';
 import { Badge, Banner, Button, Empty, Segmented, SelectField, Spinner, TextField } from '../../components/ui';
 import { api, query, write } from '../../lib/api';
 import { money, timeLabel } from '../../lib/format';
+import { Link } from 'react-router-dom';
 import { useMe } from '../../lib/session';
 import { useResource } from '../../lib/useResource';
 import { ReasonDialog } from '../frontdesk/StayPanel';
@@ -53,6 +54,20 @@ export default function RestaurantScreen() {
       <header className={s.head}>
         <h1>Restaurant</h1>
         {tabs.length > 1 ? <Segmented<Tab> label="Restaurant" value={tab} onChange={setTab} options={tabs} /> : null}
+        <span className={s.full}>
+          {me.can('restaurant:order') ? (
+            <Link to="/screen/till" className={s.fullLink}>
+              <ArrowsOut size={18} aria-hidden />
+              Till, full screen
+            </Link>
+          ) : null}
+          {me.can('restaurant:kitchen') ? (
+            <Link to="/screen/kitchen" className={s.fullLink}>
+              <ArrowsOut size={18} aria-hidden />
+              Kitchen display
+            </Link>
+          ) : null}
+        </span>
       </header>
       {menu.error && !menu.data ? <Banner tone="error">{menu.error}</Banner> : null}
       {tab === 'order' ? <TakeOrder menu={menu.data} onSent={() => setTab('open')} /> : null}
@@ -63,7 +78,7 @@ export default function RestaurantScreen() {
   );
 }
 
-function TakeOrder({ menu, onSent, addTo }: { menu: MenuView | null; onSent: () => void; addTo?: OrderView }) {
+export function TakeOrder({ menu, onSent, addTo }: { menu: MenuView | null; onSent: () => void; addTo?: OrderView }) {
   const me = useMe();
   const toast = useToast();
   const settings = effectiveSettings(me.view.company?.settings, me.property?.settings);
@@ -319,7 +334,7 @@ function TakeOrder({ menu, onSent, addTo }: { menu: MenuView | null; onSent: () 
   );
 }
 
-function OpenOrders() {
+export function OpenOrders() {
   const me = useMe();
   const toast = useToast();
   const orders = useResource<OrderView[]>(
@@ -476,8 +491,18 @@ function OpenOrders() {
   );
 }
 
-function Kitchen() {
+/** Minutes since a ticket was sent: what the kitchen display shows first. */
+function waited(iso: string, now: number): number {
+  return Math.max(0, Math.floor((now - Date.parse(iso)) / 60_000));
+}
+
+/**
+ * The kitchen's tickets. On the full-screen kitchen display (`display`) it reads more often,
+ * shows how long each ticket has waited, and marks a ticket waiting more than 15 minutes.
+ */
+export function Kitchen({ display = false }: { display?: boolean }) {
   const me = useMe();
+  const [now, setNow] = useState(() => Date.now());
   const toast = useToast();
   const orders = useResource<OrderView[]>(
     me.propertyId ? `/api/restaurant/orders${query({ propertyId: me.propertyId, scope: 'kitchen' })}` : null,
@@ -485,9 +510,15 @@ function Kitchen() {
   // The kitchen screen stays open on a tablet: new tickets appear on their own.
   const reload = orders.reload;
   useEffect(() => {
-    const t = setInterval(() => void reload(), 15_000);
+    const t = setInterval(
+      () => {
+        void reload();
+        setNow(Date.now());
+      },
+      display ? 5_000 : 15_000,
+    );
     return () => clearInterval(t);
-  }, [reload]);
+  }, [reload, display]);
   if (!orders.data) return orders.error ? <Banner tone="error">{orders.error}</Banner> : <Spinner />;
   return (
     <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
@@ -499,9 +530,9 @@ function Kitchen() {
       {!orders.data.length ? (
         <Empty title="Nothing to cook">New orders appear here as soon as they are sent.</Empty>
       ) : null}
-      <div className={s.orders}>
+      <div className={`${s.orders} ${display ? s.ordersBig : ''}`}>
         {orders.data.map((o) => (
-          <article key={o.id} className={s.order}>
+          <article key={o.id} className={`${s.order} ${display && waited(o.createdAt, now) >= 15 ? s.late : ''}`}>
             <div className={s.orderHead}>
               <h3>Order {o.number}</h3>
               <Badge tone="brand">
@@ -514,6 +545,7 @@ function Kitchen() {
             </div>
             <span style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>
               {timeLabel(o.createdAt)}, {ORDER_STATUS_LABEL[o.status].toLowerCase()}
+              {display ? `, waiting ${waited(o.createdAt, now)} min` : ''}
             </span>
             {o.lines.map((l) => (
               <div key={l.id} className={s.kitchenLine}>

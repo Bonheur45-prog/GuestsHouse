@@ -7,7 +7,7 @@ import {
   type PropertyView,
   type RoomStatus,
 } from '../../contracts';
-import { CheckCircle, Plus, Trash } from '@phosphor-icons/react';
+import { CheckCircle, DeviceMobile, Plus, Trash } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { Panel } from '../../components/Panel';
 import { Picture, PictureUpload } from '../../components/Picture';
@@ -26,6 +26,7 @@ import {
 } from '../../components/ui';
 import { api, query, write } from '../../lib/api';
 import { ago } from '../../lib/format';
+import { Link } from 'react-router-dom';
 import { useMe } from '../../lib/session';
 import { useResource } from '../../lib/useResource';
 import { ReasonDialog } from '../frontdesk/StayPanel';
@@ -64,7 +65,13 @@ export default function HousekeepingScreen() {
   ];
   return (
     <div className={s.page}>
-      <h1>Housekeeping</h1>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+        <h1 style={{ marginRight: 'auto' }}>Housekeeping</h1>
+        <Link to="/screen/my-rooms" className={s.phoneLink}>
+          <DeviceMobile size={18} aria-hidden />
+          Phone view
+        </Link>
+      </div>
       {tabs.length > 1 ? <Segmented<Tab> label="Show" value={tab} onChange={setTab} options={tabs} /> : null}
       {list.staleSince ? (
         <Banner tone="warn">No connection: showing rooms as they were {ago(list.staleSince)}.</Banner>
@@ -83,14 +90,17 @@ export default function HousekeepingScreen() {
   );
 }
 
-function Rooms({
+export function Rooms({
   v,
   onChange,
   reload,
+  focus = false,
 }: {
   v: HousekeepingView;
   onChange: (v: HousekeepingView) => void;
   reload: () => void;
+  /** The housekeeper's phone view: only their rooms (when some are given), no giving out. */
+  focus?: boolean;
 }) {
   const me = useMe();
   const toast = useToast();
@@ -100,7 +110,7 @@ function Rooms({
   const [giving, setGiving] = useState(false);
   const [given, setGiven] = useState<Record<string, string>>({});
   const mine = v.rooms.some((r) => r.assigneeId === me.view.user.id);
-  const [onlyMine, setOnlyMine] = useState(mine && !me.can('housekeeping:assign'));
+  const [onlyMine, setOnlyMine] = useState(mine && (focus || !me.can('housekeeping:assign')));
   const may = me.can('housekeeping:update');
   const rooms = onlyMine ? v.rooms.filter((r) => r.assigneeId === me.view.user.id) : v.rooms;
   const patch = (roomId: string, p: Partial<HousekeepingRoomView>) =>
@@ -148,8 +158,8 @@ function Rooms({
   return (
     <>
       <div className={s.tools}>
-        {mine ? <Check label="Only rooms given to me" checked={onlyMine} onChange={setOnlyMine} /> : null}
-        {v.housekeepers && !me.offline ? (
+        {mine && !focus ? <Check label="Only rooms given to me" checked={onlyMine} onChange={setOnlyMine} /> : null}
+        {v.housekeepers && !me.offline && !focus ? (
           giving ? (
             <>
               <Button variant="primary" onClick={() => void saveGiving()}>

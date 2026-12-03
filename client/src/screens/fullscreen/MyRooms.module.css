@@ -1,0 +1,30 @@
+.wrap {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 720px;
+  margin: 0 auto;
+}
+.progress {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.progress strong {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+}
+.track {
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunk);
+  overflow: hidden;
+}
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--leaf);
+  border-radius: var(--radius-pill);
+}
