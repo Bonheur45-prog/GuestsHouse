@@ -88,7 +88,10 @@ export function bookingConfirmation(p: {
   checkOutTime: string;
   phone: string | null;
   reference: string;
+  /** The house rules, when the guest accepts them by email. */
+  houseRules?: string | null;
 }): Message {
+  const rules = p.houseRules?.trim() || null;
   const lines: [string, string][] = [
     ['Arrival', `${p.arrival}, from ${p.checkInTime}`],
     ['Departure', `${p.departure}, by ${p.checkOutTime}`],
@@ -97,12 +100,16 @@ export function bookingConfirmation(p: {
     ['Price', formatMoney(p.total, p.currency)],
     ...(p.paid ? ([['Paid', formatMoney(p.paid, p.currency)]] as [string, string][]) : []),
   ];
+  const rulesText = rules ? `\n\nHouse rules\n${rules}\n\nBy staying with us you accept these rules.` : '';
+  const rulesHtml = rules
+    ? `<h2 style="font-size:16px;margin:24px 0 8px">House rules</h2><p>${esc(rules).replace(/\n/g, '<br>')}</p><p>By staying with us you accept these rules.</p>`
+    : '';
   return {
-    subject: `Your stay at ${p.propertyName} is booked`,
-    text: `Hello ${p.guestName},\n\nYour stay at ${p.propertyName} is booked (${p.reference}).\n${lines.map(([a, b]) => `${a}: ${b}`).join('\n')}\n${p.phone ? `\nQuestions? Call ${p.phone}.` : ''}\n\nSee you soon,\n${p.companyName}`,
+    subject: rules ? `Your stay at ${p.propertyName} and our house rules` : `Your stay at ${p.propertyName} is booked`,
+    text: `Hello ${p.guestName},\n\nYour stay at ${p.propertyName} is booked (${p.reference}).\n${lines.map(([a, b]) => `${a}: ${b}`).join('\n')}${rulesText}\n${p.phone ? `\nQuestions? Call ${p.phone}.` : ''}\n\nSee you soon,\n${p.companyName}`,
     html: layout(
       `See you soon, ${p.guestName.split(' ')[0]}`,
-      `<p>Your stay at <strong>${esc(p.propertyName)}</strong> is booked. Your reference is <strong>${esc(p.reference)}</strong>.</p>${rows(lines)}${p.phone ? `<p>Questions? Call <a href="tel:${esc(p.phone)}" style="color:#0b3a8f">${esc(p.phone)}</a>.</p>` : ''}`,
+      `<p>Your stay at <strong>${esc(p.propertyName)}</strong> is booked. Your reference is <strong>${esc(p.reference)}</strong>.</p>${rows(lines)}${rulesHtml}${p.phone ? `<p>Questions? Call <a href="tel:${esc(p.phone)}" style="color:#0b3a8f">${esc(p.phone)}</a>.</p>` : ''}`,
       p.companyName,
     ),
   };

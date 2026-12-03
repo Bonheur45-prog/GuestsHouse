@@ -2,6 +2,22 @@
 
 Every change to tenancy, permissions or money, explained. Newest first.
 
+## House rules at check-in, and the guest's signature
+
+**Permissions.** Accepting the rules travels with the check-in itself (`POST /api/stays` with
+`checkInNow`, and `POST /api/stays/:id/checkin`), so it needs `frontdesk:checkin` at the
+stay's property like the check-in. A drawn signature is a new picture kind, `signature`, kept
+in the company's own files and found through the stay: adding one needs `frontdesk:checkin`
+at the stay's property, seeing one needs `frontdesk:view` there. A housekeeper is refused and
+another company gets "not found" (`test/db/houseRules.test.ts`). The rules email goes through
+the existing `POST /api/stays/:id/email` route (`frontdesk:view`), now with kind `rules`.
+**Tenancy.** The new stay columns are on a table that already has row-level security; no new
+table. **Rules.** When the owner turns on "must accept", the server refuses a check-in without
+an acceptance (`rules_not_accepted`), and a group check-in leaves such a room out with a reason
+instead of failing the group. Accepting by email needs the guest's address
+(`rules_email_needs_address`). A database check keeps the method one of typed, drawn or email,
+always with its time. No money changes.
+
 ## One search box for guests, stays and rooms
 
 **Permissions.** New route `GET /api/search` starts with `anyCompanyUser()` because anyone may

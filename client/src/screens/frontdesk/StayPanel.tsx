@@ -15,12 +15,13 @@ import {
   type PropertyView,
   type StayDetail,
   type StaySummary,
+  RULES_METHOD_LABEL,
 } from '../../contracts';
 import { ArrowsOut, EnvelopeSimple, Printer, X } from '@phosphor-icons/react';
 import { useNavigate } from 'react-router-dom';
 import { DetailFrame } from '../../components/DetailFrame';
 import { Skeleton, type Crumb } from '../../components/Page';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Dialog } from '../../components/Panel';
 import { PaymentForm } from '../../components/PaymentForm';
 import { useToast } from '../../components/Toast';
@@ -43,8 +44,10 @@ import { dateTimeLabel, dayLabel, money, nightsLabel } from '../../lib/format';
 import { useMe } from '../../lib/session';
 import { useResource } from '../../lib/useResource';
 import { GuestIdCard } from '../../components/Cards';
-import { PictureUpload } from '../../components/Picture';
+import { Picture, PictureUpload } from '../../components/Picture';
 import { Receipt } from './Receipt';
+import type { SignaturePadHandle } from '../../components/SignaturePad';
+import { emptyRules, finishRules, HouseRulesStep, rulesBody, rulesProblem, type RulesChoice } from './HouseRules';
 
 type Tab = 'pay' | 'charge' | 'change';
 type Detail = StayDetail & { lateCheckoutDue?: boolean };
@@ -89,6 +92,7 @@ function fromSummary(s: StaySummary, currency: string): Detail {
     nightPrices: [],
     roomTypeName: '',
     roomPhoto: null,
+    rules: null,
   };
 }
 
@@ -214,6 +218,27 @@ export function StayPanel({
               />
             ) : null}
             <Rows>
+              {stay.rules ? (
+                <Row
+                  title="House rules accepted"
+                  sub={`${RULES_METHOD_LABEL[stay.rules.method]}${stay.rules.signedName ? ` by ${stay.rules.signedName}` : ''}, ${dateTimeLabel(stay.rules.acceptedAt)}`}
+                />
+              ) : null}
+              {stay.rules?.signature ? (
+                <Picture
+                  kind="signature"
+                  id={stay.id}
+                  token={stay.rules.signature}
+                  alt={`Signature of ${stay.rules.signedName ?? stay.guestName}`}
+                  style={{
+                    width: '100%',
+                    maxWidth: 320,
+                    height: 110,
+                    objectFit: 'contain',
+                    background: 'var(--surface)',
+                  }}
+                />
+              ) : null}
               {stay.notes ? <Row title="Notes" sub={stay.notes} /> : null}
               {stay.movedFrom.map((m) => (
                 <Row key={m.at} title={`Moved from room ${m.roomNumber}`} sub={`${dateTimeLabel(m.at)}: ${m.reason}`} />
@@ -636,21 +661,33 @@ function CheckInButton({
   onDone: (r: { ok: boolean; queued?: boolean; error?: string; data?: unknown }) => string | null;
 }) {
   const me = useMe();
+  const toast = useToast();
   const settings = effectiveSettings(me.view.company?.settings, me.property?.settings);
   const needsId = settings.requireGuestId && !stay.guest.idNumber && !stay.guest.idNumberHidden;
+  // The house rules are asked for once: a stay that already accepted them goes straight in.
+  const houseRules = stay.rules ? '' : settings.houseRules.trim();
   const [asking, setAsking] = useState(false);
   const [idNumber, setIdNumber] = useState('');
+  const [choice, setChoice] = useState<RulesChoice>(() => emptyRules(stay.guestName));
+  const pad = useRef<SignaturePadHandle>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const rulesIssue = houseRules ? rulesProblem(choice, stay.guest.email) : null;
+  const blocked = (needsId && !idNumber.trim()) || Boolean(houseRules && settings.houseRulesRequired && rulesIssue);
   const go = async () => {
     setBusy(true);
+    const withRules = Boolean(houseRules && !rulesIssue);
     const r = await write<StayDetail>(
       'stay.checkin',
       `Check-in: ${stay.guestName}, room ${stay.roomNumber}`,
       'POST',
       `/api/stays/${stay.id}/checkin`,
-      idNumber ? { idNumber } : {},
+      { ...(idNumber ? { idNumber } : {}), ...(withRules ? { rules: rulesBody(choice) } : {}) },
     );
+    if (r.ok && !r.queued && withRules) {
+      const done = await finishRules(stay.id, choice, pad.current);
+      if (done.message) toast(done.message, done.ok ? undefined : 'error');
+    }
     setBusy(false);
     const problem = onDone(r);
     if (problem) setError(problem);
@@ -658,28 +695,40 @@ function CheckInButton({
   };
   return (
     <>
-      <Button variant="primary" busy={busy} onClick={() => (needsId ? setAsking(true) : void go())}>
+      <Button variant="primary" busy={busy} onClick={() => (needsId || houseRules ? setAsking(true) : void go())}>
         Check in
       </Button>
       {asking ? (
         <Dialog
-          title="ID document"
+          title={`Check in ${stay.guestName}`}
           onClose={() => setAsking(false)}
           actions={
             <>
               <Button onClick={() => setAsking(false)}>Back</Button>
-              <Button variant="primary" busy={busy} disabled={!idNumber.trim()} onClick={() => void go()}>
-                Check in
+              <Button variant="primary" busy={busy} disabled={blocked} onClick={() => void go()}>
+                Check in to room {stay.roomNumber}
               </Button>
             </>
           }
         >
-          <TextField
-            label={`${stay.guestName}'s ID number`}
-            value={idNumber}
-            autoFocus
-            onChange={(e) => setIdNumber(e.target.value)}
-          />
+          {needsId ? (
+            <TextField
+              label={`${stay.guestName}'s ID number`}
+              value={idNumber}
+              autoFocus
+              onChange={(e) => setIdNumber(e.target.value)}
+            />
+          ) : null}
+          {houseRules ? (
+            <HouseRulesStep
+              rules={houseRules}
+              choice={choice}
+              onChange={setChoice}
+              guestEmail={stay.guest.email}
+              padRef={pad}
+              required={settings.houseRulesRequired}
+            />
+          ) : null}
           {error ? <Banner tone="error">{error}</Banner> : null}
         </Dialog>
       ) : null}
@@ -904,7 +953,9 @@ function CheckoutDialog({
   onDone: (r: { ok: boolean; queued?: boolean; error?: string; data?: unknown }) => string | null;
 }) {
   const me = useMe();
+  const toast = useToast();
   const [addFee, setAddFee] = useState(lateDue && lateFee > 0);
+  const [sendReceipt, setSendReceipt] = useState(Boolean(stay.guest.email));
   const [allow, setAllow] = useState(false);
   const [toAccount, setToAccount] = useState(Boolean(accountName));
   const [reason, setReason] = useState('');
@@ -936,6 +987,14 @@ function CheckoutDialog({
                   ...(owes > 0 && !(accountName && toAccount) && allow ? { reason: reason.trim() } : {}),
                 },
               );
+              // The receipt goes out after the check-out is saved; the toast says whether it went.
+              if (r.ok && !r.queued && sendReceipt && stay.guest.email) {
+                const sent = await api.post<{ to: string }>(`/api/stays/${stay.id}/email`, { kind: 'receipt' });
+                toast(
+                  sent.ok ? `Receipt sent to ${sent.data.to}` : `The receipt was not sent: ${sent.error}`,
+                  sent.ok ? undefined : 'error',
+                );
+              }
               setBusy(false);
               setError(onDone(r));
             }}
@@ -945,6 +1004,18 @@ function CheckoutDialog({
         </>
       }
     >
+      <div style={{ display: 'grid', gap: 4, fontSize: 'var(--text-sm)' }}>
+        <Line label="Charged" value={money(stay.folio.totalCharges + (addFee ? lateFee : 0), stay.currency)} />
+        <Line label="Paid" value={money(stay.folio.totalPaid, stay.currency)} />
+        <Line label={owes > 0 ? 'Still owed' : 'Owed'} value={money(Math.max(0, owes), stay.currency)} />
+      </div>
+      <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 'var(--space-2)' }}>
+        <legend style={{ fontWeight: 700, marginBottom: 'var(--space-2)' }}>Before the guest leaves</legend>
+        <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>
+          A reminder for the desk: ask for the key, and check the room for anything used or broken that is not on the
+          bill yet (add it first with &ldquo;Add to bill&rdquo;).
+        </p>
+      </fieldset>
       {lateFee > 0 ? (
         <Check
           label={`Add the late check-out fee (${money(lateFee, stay.currency)})`}
@@ -986,6 +1057,9 @@ function CheckoutDialog({
       ) : (
         <p>The bill is settled. The room will be marked for cleaning.</p>
       )}
+      {stay.guest.email ? (
+        <Check label={`Email the receipt to ${stay.guest.email}`} checked={sendReceipt} onChange={setSendReceipt} />
+      ) : null}
       {error ? <Banner tone="error">{error}</Banner> : null}
     </Dialog>
   );

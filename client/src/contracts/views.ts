@@ -11,6 +11,7 @@ import type {
   OrderService,
   OrderStatus,
   RoomStatus,
+  RulesMethod,
   ShiftStatus,
   StaySource,
   StayStatus,
@@ -232,6 +233,14 @@ export interface StayDetail extends StaySummary {
   nightPrices: { night: string; amount: number }[];
   roomTypeName: string;
   roomPhoto: string | null;
+  /** How and when the guest accepted the house rules; null until they have. */
+  rules: {
+    method: RulesMethod;
+    signedName: string | null;
+    acceptedAt: string;
+    /** A token for the drawn signature picture, or null. */
+    signature: string | null;
+  } | null;
 }
 
 export interface BoardRoom {

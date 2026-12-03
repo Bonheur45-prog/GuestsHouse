@@ -1,5 +1,6 @@
 import {
   supportGrantBody,
+  checkInBody,
   id,
   stayEmailBody,
   buildingBody,
@@ -292,8 +293,8 @@ function staysRouter(): Router {
     );
   });
   r.post('/:id/checkin', requirePermission('frontdesk:checkin'), async (req, res) => {
-    const body = parse(z.strictObject({ idNumber: z.string().trim().max(40).optional() }), req.body);
-    res.json(await work(req, (tx, a) => checkIn(tx, a, pId(req), body.idNumber)));
+    const body = parse(checkInBody, req.body);
+    res.json(await work(req, (tx, a) => checkIn(tx, a, pId(req), body.idNumber, body.rules)));
   });
   r.post('/:id/extend', requirePermission('frontdesk:view'), async (req, res) => {
     const body = parse(extendBody, req.body);

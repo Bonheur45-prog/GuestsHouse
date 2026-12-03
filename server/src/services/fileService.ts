@@ -30,6 +30,20 @@ const at = (p: Permission) => (a: Actor, propertyId: string | null) =>
   propertyId ? can(a.access, p, propertyId) : canSomewhere(a.access, p);
 
 const TARGETS: Record<FileKind, Target> = {
+  // A guest's signature under the house rules: its id is the stay's id.
+  signature: {
+    write: at('frontdesk:checkin'),
+    read: at('frontdesk:view'),
+    find: async (tx, id) => {
+      const [st] = await tx
+        .select({ key: t.stays.signatureKey, propertyId: t.stays.propertyId })
+        .from(t.stays)
+        .where(eq(t.stays.id, id));
+      return st ?? null;
+    },
+    save: async (tx, id, key) =>
+      void (await tx.update(t.stays).set({ signatureKey: key, updatedAt: new Date() }).where(eq(t.stays.id, id))),
+  },
   // The company's logo: its id is the company's own id.
   logo: {
     write: (a) => can(a.access, 'admin:settings'),

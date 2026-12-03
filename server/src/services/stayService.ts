@@ -1,4 +1,4 @@
-import { formatMoney } from '../contracts';
+import { formatMoney, type RulesMethod } from '../contracts';
 import {
   addDays,
   can,
@@ -12,7 +12,15 @@ import {
   type StaySummary,
 } from '../contracts';
 import { notify } from './notifyService';
-import type { cancelStayBody, checkoutBody, rescheduleBody, stayBody, stayGuestBody } from '../contracts';
+import type {
+  cancelStayBody,
+  checkoutBody,
+  rescheduleBody,
+  rulesAcceptance,
+  Settings,
+  stayBody,
+  stayGuestBody,
+} from '../contracts';
 import type { z } from 'zod';
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { t, type Tx } from '../data';
@@ -158,6 +166,14 @@ export async function stayDetail(tx: Tx, actor: Actor, id: string): Promise<Stay
     })),
     roomTypeName: rt?.name ?? '',
     roomPhoto: photoToken(room.photoKey ?? rt?.photoKey),
+    rules: stay.rulesAcceptedAt
+      ? {
+          method: stay.rulesMethod as RulesMethod,
+          signedName: stay.rulesSignedName,
+          acceptedAt: stay.rulesAcceptedAt.toISOString(),
+          signature: photoToken(stay.signatureKey),
+        }
+      : null,
   };
 }
 
@@ -172,6 +188,33 @@ export interface NewStayOptions {
   bookingId?: string;
   /** Skip the guest ID rule (a group's rooms get their guests' IDs at check-in). */
   skipIdRule?: boolean;
+}
+
+type RulesAcceptance = z.infer<typeof rulesAcceptance>;
+
+/**
+ * The house rules at check-in. Accepting by email needs the guest's address (the email itself
+ * is sent after the answer, by the screen, so it can say truthfully whether it went). When the
+ * property requires the rules and has some, check-in waits for an acceptance.
+ */
+export function checkRules(
+  settings: Settings,
+  guest: { email: string | null },
+  rules: RulesAcceptance | undefined,
+  alreadyAccepted: boolean,
+): void {
+  if (rules?.method === 'email' && !guest.email) fail('rules_email_needs_address');
+  if (!rules && !alreadyAccepted && settings.houseRulesRequired && settings.houseRules.trim())
+    fail('rules_not_accepted');
+}
+
+function rulesColumns(rules: RulesAcceptance | undefined, at: Date) {
+  if (!rules) return {};
+  return {
+    rulesMethod: rules.method,
+    rulesSignedName: rules.method === 'email' ? null : (rules.signedName ?? null),
+    rulesAcceptedAt: at,
+  };
 }
 
 /** A walk-in check-in, or a reservation for later. */
@@ -225,6 +268,7 @@ export async function createStay(
   if (body.checkInNow && settings.requireGuestId && !guest.idNumber && !options.skipIdRule) {
     fail('guest_id_required', { 'guest.idNumber': "Enter the guest's ID number" });
   }
+  if (body.checkInNow && !options.skipIdRule) checkRules(settings, guest, body.rules, false);
   if (body.checkInNow && settings.depositRequired) {
     // The deposit rule from Settings: part of the first night paid with the check-in.
     const deposit = Math.ceil(((manual ? nightlyRate : firstPrice) * settings.depositPercent) / 100);
@@ -255,6 +299,7 @@ export async function createStay(
     currency: actor.company.currency,
     checkedInAt: body.checkInNow ? now : null,
     checkedInBy: body.checkInNow ? actor.userId : null,
+    ...rulesColumns(body.rules, now),
     createdBy: actor.userId,
   });
   const stay = await getStayRow(tx, body.id);
@@ -282,7 +327,13 @@ export async function createStay(
 }
 
 /** A reservation's guest arrives. */
-export async function checkIn(tx: Tx, actor: Actor, id: string, idNumber?: string): Promise<StayDetail> {
+export async function checkIn(
+  tx: Tx,
+  actor: Actor,
+  id: string,
+  idNumber?: string,
+  rules?: RulesAcceptance,
+): Promise<StayDetail> {
   const stay = await getStayRow(tx, id, true);
   assertCan(actor, 'frontdesk:checkin', stay.propertyId);
   if (stay.status === 'in_house') return stayDetail(tx, actor, id);
@@ -303,9 +354,17 @@ export async function checkIn(tx: Tx, actor: Actor, id: string, idNumber?: strin
   } else if (settings.requireGuestId && !guest!.idNumber) {
     fail('guest_id_required', { idNumber: "Enter the guest's ID number" });
   }
+  checkRules(settings, guest!, rules, Boolean(stay.rulesAcceptedAt));
+  const now = new Date();
   await tx
     .update(t.stays)
-    .set({ status: 'in_house', checkedInAt: new Date(), checkedInBy: actor.userId, updatedAt: new Date() })
+    .set({
+      status: 'in_house',
+      checkedInAt: now,
+      checkedInBy: actor.userId,
+      ...(rules ? rulesColumns(rules, now) : {}),
+      updatedAt: now,
+    })
     .where(eq(t.stays.id, id));
   await postDueNights(tx, actor, { ...stay, status: 'in_house' }, today);
   return stayDetail(tx, actor, id);

@@ -1,0 +1,23 @@
+.wrap {
+  display: grid;
+  gap: var(--space-1);
+}
+.pad {
+  width: 100%;
+  height: 180px;
+  touch-action: none;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: crosshair;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.line {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}

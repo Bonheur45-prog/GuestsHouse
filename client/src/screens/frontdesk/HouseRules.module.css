@@ -1,0 +1,25 @@
+.step {
+  display: grid;
+  gap: var(--space-4);
+}
+.rules {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunk);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+.rules p {
+  margin: 0;
+}
+.rules:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.note {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
