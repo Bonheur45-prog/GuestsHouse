@@ -9,6 +9,7 @@ import {
   MENU_STATIONS,
   ORDER_SERVICES,
   ROOM_STATUSES,
+  RULES_METHODS,
   STAY_SOURCES,
   JOB_PRIORITIES,
   JOB_STATUSES,
@@ -202,6 +203,23 @@ export const paymentInline = z.strictObject({
 });
 
 /** A walk-in check-in or a reservation. The device makes the stay's id. */
+/** The guest's acceptance of the house rules, sent with a check-in. */
+export const rulesAcceptance = z
+  .strictObject({
+    method: z.enum(RULES_METHODS),
+    /** The guest's name as they typed or signed it; not needed when the rules are emailed. */
+    signedName: z.string().trim().min(2, 'Type the full name').max(120).optional(),
+  })
+  .refine((r) => r.method === 'email' || Boolean(r.signedName), {
+    message: 'Type the full name',
+    path: ['signedName'],
+  });
+
+export const checkInBody = z.strictObject({
+  idNumber: z.string().trim().max(40).optional(),
+  rules: rulesAcceptance.optional(),
+});
+
 export const stayBody = z.strictObject({
   id,
   roomId: id,
@@ -223,6 +241,8 @@ export const stayBody = z.strictObject({
   checkInNow: z.boolean(),
   notes: optionalText(500),
   payment: paymentInline.optional(),
+  /** Only with checkInNow: how the guest accepted the house rules. */
+  rules: rulesAcceptance.optional(),
 });
 
 export const extendBody = z.strictObject({ departure: calendarDay });
@@ -714,7 +734,7 @@ export const lostHandleBody = z.strictObject({
 export const forgotBody = z.strictObject({ email });
 export const linkBody = z.strictObject({ token: z.string().min(20).max(200), password });
 export const stayEmailBody = z.strictObject({
-  kind: z.enum(['receipt', 'confirmation']),
+  kind: z.enum(['receipt', 'confirmation', 'rules']),
   /** Another address than the guest's, for example a company's. */
   to: email.optional(),
 });

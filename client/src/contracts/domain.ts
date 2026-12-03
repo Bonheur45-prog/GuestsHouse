@@ -301,3 +301,12 @@ export const PURCHASE_ORDER_STATUS_LABEL: Record<PurchaseOrderStatus, string> = 
   received: 'Received',
   cancelled: 'Cancelled',
 };
+
+/** How a guest accepted the house rules: their name typed, a signature drawn, or a copy emailed. */
+export const RULES_METHODS = ['typed', 'drawn', 'email'] as const;
+export type RulesMethod = (typeof RULES_METHODS)[number];
+export const RULES_METHOD_LABEL: Record<RulesMethod, string> = {
+  typed: 'Name typed',
+  drawn: 'Signed on the screen',
+  email: 'Sent by email',
+};

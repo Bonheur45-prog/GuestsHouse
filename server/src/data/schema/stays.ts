@@ -73,6 +73,12 @@ export const stays = pgTable(
     checkedInBy: uuid('checked_in_by').references(() => users.id),
     checkedOutAt: at('checked_out_at'),
     checkedOutBy: uuid('checked_out_by').references(() => users.id),
+    /** How the guest accepted the house rules (RULES_METHODS), by what name, and when. */
+    rulesMethod: text('rules_method'),
+    rulesSignedName: text('rules_signed_name'),
+    rulesAcceptedAt: at('rules_accepted_at'),
+    /** A drawn signature, kept in the company's files. */
+    signatureKey: text('signature_key'),
     cancelledAt: at('cancelled_at'),
     cancelReason: text('cancel_reason'),
     createdBy: uuid('created_by').references(() => users.id),

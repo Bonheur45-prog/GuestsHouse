@@ -39,6 +39,10 @@ export const settingsSchema = z.object({
   /** Whether a deposit must be paid before check-in, and how much of the first night. */
   depositRequired: z.boolean().default(false),
   depositPercent: z.number().int().min(1).max(100).default(100),
+  /** The house rules a guest accepts at check-in (shown, signed or emailed). Empty: none. */
+  houseRules: z.string().max(4000).default(''),
+  /** Whether check-in waits until the guest has accepted the house rules. */
+  houseRulesRequired: z.boolean().default(false),
 
   // Meals
   /** Whether the room price includes breakfast unless the stay says otherwise. */
@@ -118,6 +122,7 @@ export const PROPERTY_OVERRIDABLE = [
   'roomServiceFee',
   'receiptHeader',
   'receiptFooter',
+  'houseRules',
 ] as const satisfies readonly (keyof Settings)[];
 
 export type PropertyOverridable = (typeof PROPERTY_OVERRIDABLE)[number];

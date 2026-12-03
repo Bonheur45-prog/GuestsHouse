@@ -37,6 +37,11 @@ export const ERROR = {
   order_closed: { status: 409, message: 'This order is already closed.' },
   too_many_attempts: { status: 429, message: 'Too many tries. Wait a few minutes and try again.' },
   origin_refused: { status: 403, message: 'This address is not allowed to use the app.' },
+  rules_not_accepted: { status: 400, message: 'The guest must accept the house rules before checking in.' },
+  rules_email_needs_address: {
+    status: 400,
+    message: 'The guest has no email address. Add one, or let them sign or type their name instead.',
+  },
   server_error: { status: 500, message: 'Something went wrong on our side. Try again.' },
   property_has_stays: { status: 409, message: 'Guests are staying here. Check them out first.' },
   guest_blocked: {

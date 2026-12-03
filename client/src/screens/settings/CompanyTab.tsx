@@ -153,6 +153,22 @@ export function CompanyTab() {
             options={[25, 50, 100].map((p) => ({ value: String(p), label: `${p}% of the first night` }))}
           />
         ) : null}
+        <TextArea
+          label="House rules"
+          hint="Shown to the guest at check-in. They sign on the screen, type their name, or get a copy by email."
+          placeholder={'No smoking in the rooms.\nQuiet after 22:00.\nVisitors leave the rooms by 21:00.'}
+          rows={5}
+          maxLength={4000}
+          value={form.houseRules}
+          onChange={(e) => set('houseRules', e.target.value)}
+        />
+        {form.houseRules.trim() ? (
+          <Check
+            label="The guest must accept the house rules before getting the key"
+            checked={form.houseRulesRequired}
+            onChange={(v) => set('houseRulesRequired', v)}
+          />
+        ) : null}
       </Section>
 
       <Section title="Meals">

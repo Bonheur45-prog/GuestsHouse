@@ -8,10 +8,11 @@ import { stayDetail } from '../services/stayService';
 import type { Mail } from './mailer';
 import { bookingConfirmation, branded, receipt } from './messages';
 
-export type StayMailKind = 'receipt' | 'confirmation';
+export type StayMailKind = 'receipt' | 'confirmation' | 'rules';
 export const STAY_MAIL_LOG_KIND: Record<StayMailKind, string> = {
   receipt: 'guest_receipt',
   confirmation: 'booking_confirmation',
+  rules: 'house_rules',
 };
 
 /**
@@ -34,7 +35,7 @@ export async function stayMail(
   const propertyName = property?.name ?? companyName;
   const folio = stay.folio;
 
-  if (kind === 'confirmation') {
+  if (kind === 'confirmation' || kind === 'rules') {
     const nights = nightsOf(stay.arrival, stay.departure).length;
     const m = bookingConfirmation({
       guestName: stay.guestName,
@@ -54,6 +55,7 @@ export async function stayMail(
       checkOutTime: settings.checkOutTime,
       phone: property?.phone ?? null,
       reference: stay.id.slice(-6).toUpperCase(),
+      houseRules: kind === 'rules' ? settings.houseRules : null,
     });
     return { mail: { to: address!, ...branded(m, settings.brandColor) }, companyId: actor.companyId };
   }

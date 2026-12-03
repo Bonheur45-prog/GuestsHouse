@@ -219,6 +219,8 @@ export async function checkInBooking(tx: Tx, actor: Actor, id: string): Promise<
     else if (guest!.blocked) results.push({ stayId: s.id, roomNumber: number, ok: false, reason: 'Guest is blocked' });
     else if (settings.requireGuestId && !guest!.idNumber)
       results.push({ stayId: s.id, roomNumber: number, ok: false, reason: "Needs the guest's ID number" });
+    else if (settings.houseRulesRequired && settings.houseRules.trim() && !s.rulesAcceptedAt)
+      results.push({ stayId: s.id, roomNumber: number, ok: false, reason: 'Needs the house rules accepted' });
     else {
       await checkIn(tx, actor, s.id);
       results.push({ stayId: s.id, roomNumber: number, ok: true, reason: null });
