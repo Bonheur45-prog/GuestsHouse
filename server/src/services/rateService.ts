@@ -203,6 +203,7 @@ function planView(p: PlanRow): RatePlanView {
     adjustment: p.adjustment,
     minNights: p.minNights,
     isDefault: p.isDefault,
+    nonRefundable: p.nonRefundable,
     archivedAt: p.archivedAt?.toISOString() ?? null,
   };
 }
@@ -269,6 +270,7 @@ export async function createRatePlan(tx: Tx, actor: Actor, body: z.infer<typeof 
     adjustment: body.adjustmentKind === 'none' ? 0 : body.adjustment,
     minNights: body.minNights,
     isDefault,
+    nonRefundable: body.nonRefundable ?? false,
   });
   if (isDefault) await onlyDefault(tx, body.propertyId, id);
   await audit(tx, actor, {
@@ -301,6 +303,7 @@ export async function updateRatePlan(
       adjustment: kind === 'none' ? 0 : (body.adjustment ?? plan.adjustment),
       ...(body.minNights !== undefined ? { minNights: body.minNights } : {}),
       ...(body.isDefault ? { isDefault: true } : {}),
+      ...(body.nonRefundable !== undefined ? { nonRefundable: body.nonRefundable } : {}),
       ...(body.archived !== undefined ? { archivedAt: body.archived ? new Date() : null } : {}),
     })
     .where(eq(t.ratePlans.id, id));

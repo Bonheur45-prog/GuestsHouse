@@ -156,7 +156,7 @@ export default function RoomScreen() {
                 ))}
               </div>
             ) : (
-              <p style={{ color: 'var(--text-muted)' }}>Nothing listed yet. Add it under Settings, Rooms.</p>
+              <p style={{ color: 'var(--text-muted)' }}>Nothing listed yet. Add it under Rooms and prices.</p>
             )}
           </Section>
           {room.notes ? (

@@ -395,6 +395,7 @@ export const ratePlanBody = z.strictObject({
   adjustment: z.number().int().min(-1_000_000).max(1_000_000),
   minNights: z.number().int().min(1).max(60),
   isDefault: z.boolean().optional(),
+  nonRefundable: z.boolean().optional(),
 });
 export const ratePlanPatchBody = z.strictObject({
   name: name(60).optional(),
@@ -404,6 +405,7 @@ export const ratePlanPatchBody = z.strictObject({
   adjustment: z.number().int().min(-1_000_000).max(1_000_000).optional(),
   minNights: z.number().int().min(1).max(60).optional(),
   isDefault: z.boolean().optional(),
+  nonRefundable: z.boolean().optional(),
   archived: z.boolean().optional(),
 });
 

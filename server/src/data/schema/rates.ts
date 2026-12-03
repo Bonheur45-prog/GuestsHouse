@@ -28,6 +28,8 @@ export const ratePlans = pgTable(
     adjustment: integer('adjustment').notNull().default(0),
     minNights: integer('min_nights').notNull().default(1),
     isDefault: boolean('is_default').notNull().default(false),
+    /** A cheaper price paid in full: a cancellation gives nothing back (see the cancellation rules). */
+    nonRefundable: boolean('non_refundable').notNull().default(false),
     archivedAt: at('archived_at'),
     createdAt: createdAt(),
   },

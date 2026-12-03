@@ -482,6 +482,8 @@ export interface RatePlanView {
   adjustment: number;
   minNights: number;
   isDefault: boolean;
+  /** Paid in full and not given back on cancellation. */
+  nonRefundable: boolean;
   archivedAt: string | null;
 }
 

@@ -2,6 +2,16 @@
 
 Every change to tenancy, permissions or money, explained. Newest first.
 
+## Rooms and prices page, non-refundable rate plans
+
+**Money.** A rate plan can now be marked non-refundable (`rate_plans.non_refundable`). It
+changes no price by itself: the plan's discount works as before, and the server still works out
+every price. The flag is read by the cancellation rules (next slice). Creating or changing a
+plan still needs `admin:properties` at the property and is audited as before; a receptionist
+is refused (`test/db/ratePlans.test.ts`). **Permissions.** "Rooms and prices" moved from a
+Settings tab to its own page behind `admin:properties`; Settings no longer opens for someone
+who only holds `admin:properties`, because nothing there is theirs any more.
+
 ## House rules at check-in, and the guest's signature
 
 **Permissions.** Accepting the rules travels with the check-in itself (`POST /api/stays` with
