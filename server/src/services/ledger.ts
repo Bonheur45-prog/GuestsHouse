@@ -16,7 +16,7 @@ export interface Line {
 }
 
 export function incomeAccount(kind: ChargeKind): AccountKey {
-  if (kind === 'room' || kind === 'late_checkout') return 'roomIncome';
+  if (kind === 'room' || kind === 'late_checkout' || kind === 'cancellation') return 'roomIncome';
   if (kind === 'food' || kind === 'room_service') return 'foodIncome';
   if (kind === 'drink') return 'drinkIncome';
   return 'otherIncome';

@@ -129,6 +129,7 @@ import { getSettings, switchModule, updateSettings } from '../services/settingsS
 import {
   addManualCharge,
   cancelStay,
+  cancellationTerms,
   changeRate,
   checkIn,
   checkOut,
@@ -156,6 +157,7 @@ import { buildReport, defaultParams } from '../services/reportService';
 import { devicesRouter, laundryRouter, maintenanceRouter, stockRouter, todayRouter } from './stage2';
 import { inboxRouter, messagesRouter } from './talk';
 import { search } from '../services/searchService';
+import { guestRegister } from '../services/registerService';
 import { pId, qDay, qId, qOptionalDay, query, work } from './helpers';
 import { accountsRouter, bookingsRouter, calendarRoutes, filesRouter, guestFlagRoutes, ratesRouter } from './stage1';
 
@@ -320,6 +322,10 @@ function staysRouter(): Router {
     const body = parse(checkoutBody, req.body);
     res.json(await work(req, (tx, a) => checkOut(tx, a, pId(req), body)));
   });
+  r.get('/:id/cancellation', requirePermission('frontdesk:reserve'), async (req, res) => {
+    const noShow = query(req, 'noShow', z.enum(['true', 'false']).default('false')) === 'true';
+    res.json(await work(req, (tx, a) => cancellationTerms(tx, a, pId(req), noShow)));
+  });
   r.post('/:id/cancel', requirePermission('frontdesk:reserve'), async (req, res) => {
     const body = parse(cancelStayBody, req.body);
     res.json(await work(req, (tx, a) => cancelStay(tx, a, pId(req), body)));
@@ -440,6 +446,12 @@ function expensesRouter(): Router {
 
 function reportsRouter(): Router {
   const r = Router();
+  r.get('/guest-register', requirePermission('frontdesk:view'), async (req, res) => {
+    const propertyId = qId(req);
+    const from = qDay(req, 'from');
+    const to = qDay(req, 'to');
+    res.json(await work(req, (tx, a) => guestRegister(tx, a, propertyId, from, to)));
+  });
   const optionalProperty = (req: Parameters<typeof qId>[0]) =>
     query(req, 'propertyId', z.string().uuid().optional()) ?? null;
   r.get('/day', requirePermission('money:reports'), async (req, res) => {

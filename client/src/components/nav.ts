@@ -1,6 +1,7 @@
 import type { Permission } from '../contracts';
 import {
   Bed,
+  BookOpenText,
   Broom,
   CalendarCheck,
   CalendarDots,
@@ -107,6 +108,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: ChartBar,
         any: ['money:reports', 'money:shifts_all', 'tax:reports'],
         words: 'occupancy revenue tax',
+      },
+      {
+        to: '/register',
+        label: 'Guest register',
+        icon: BookOpenText,
+        any: ['frontdesk:view'],
+        words: 'police immigration list print guests nationality id',
       },
     ],
   },

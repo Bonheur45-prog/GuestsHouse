@@ -514,3 +514,17 @@
     min-height: 38px;
   }
 }
+
+/* Printing a page (the guest register, a report) prints the page alone, without the menu. */
+@media print {
+  .rail,
+  .topbar,
+  .tabs,
+  .offlineBar,
+  .scrim {
+    display: none !important;
+  }
+  .shell {
+    display: block;
+  }
+}

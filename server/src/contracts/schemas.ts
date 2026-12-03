@@ -257,7 +257,12 @@ export const checkoutBody = z.strictObject({
   toAccount: z.boolean().default(false),
   reason: reason.optional(),
 });
-export const cancelStayBody = z.strictObject({ reason, noShow: z.boolean().default(false) });
+export const cancelStayBody = z.strictObject({
+  reason,
+  noShow: z.boolean().default(false),
+  /** Cancel without the fee the rules would charge. Needs the discount permission; recorded. */
+  waiveFee: z.boolean().default(false),
+});
 
 export const chargeBody = z.strictObject({
   id,

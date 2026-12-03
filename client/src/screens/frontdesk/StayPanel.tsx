@@ -16,6 +16,7 @@ import {
   type StayDetail,
   type StaySummary,
   RULES_METHOD_LABEL,
+  type CancellationTerms,
 } from '../../contracts';
 import { ArrowsOut, EnvelopeSimple, Printer, X } from '@phosphor-icons/react';
 import { useNavigate } from 'react-router-dom';
@@ -39,7 +40,7 @@ import {
   SelectField,
   TextField,
 } from '../../components/ui';
-import { api, write } from '../../lib/api';
+import { api, query, write } from '../../lib/api';
 import { dateTimeLabel, dayLabel, money, nightsLabel } from '../../lib/format';
 import { useMe } from '../../lib/session';
 import { useResource } from '../../lib/useResource';
@@ -443,20 +444,7 @@ export function StayPanel({
         />
       ) : null}
       {dialog === 'cancel' ? (
-        <ReasonDialog
-          title="Cancel this reservation?"
-          confirm="Cancel reservation"
-          extra={(noShow, setNoShow) => (
-            <Check label="The guest did not come (no show)" checked={noShow} onChange={setNoShow} />
-          )}
-          onClose={() => setDialog(null)}
-          onConfirm={async (reason, noShow) =>
-            after(
-              await api.post<StayDetail>(`/api/stays/${stay.id}/cancel`, { reason, noShow }),
-              'Reservation cancelled',
-            )
-          }
-        />
+        <CancelDialog stay={stay} onClose={() => setDialog(null)} onDone={(r, msg) => after(r, msg)} />
       ) : null}
       {dialog && typeof dialog === 'object' && 'voidCharge' in dialog ? (
         <ReasonDialog
@@ -1060,6 +1048,99 @@ function CheckoutDialog({
       {stay.guest.email ? (
         <Check label={`Email the receipt to ${stay.guest.email}`} checked={sendReceipt} onChange={setSendReceipt} />
       ) : null}
+      {error ? <Banner tone="error">{error}</Banner> : null}
+    </Dialog>
+  );
+}
+
+/**
+ * Cancel a reservation, or mark a guest who never came. Shows what the property's rules charge
+ * before anything is done; someone with the discount right may waive it (recorded).
+ */
+function CancelDialog({
+  stay,
+  onClose,
+  onDone,
+}: {
+  stay: StayDetail;
+  onClose: () => void;
+  onDone: (r: { ok: boolean; error?: string; data?: unknown }, done: string) => string | null;
+}) {
+  const me = useMe();
+  const [reason, setReason] = useState('');
+  const [noShow, setNoShow] = useState(false);
+  const [waive, setWaive] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const terms = useResource<CancellationTerms>(`/api/stays/${stay.id}/cancellation${query({ noShow })}`);
+  const t = terms.data;
+  const fee = t && !waive ? t.fee : 0;
+  const back = t ? t.paid - fee : 0;
+  return (
+    <Dialog
+      title={noShow ? 'Mark as no-show?' : 'Cancel this reservation?'}
+      onClose={onClose}
+      actions={
+        <>
+          <Button onClick={onClose}>Keep it</Button>
+          <Button
+            variant="danger"
+            busy={busy}
+            disabled={reason.trim().length < 3 || !t}
+            onClick={async () => {
+              setBusy(true);
+              const r = await api.post<StayDetail>(`/api/stays/${stay.id}/cancel`, {
+                reason: reason.trim(),
+                noShow,
+                ...(waive ? { waiveFee: true } : {}),
+              });
+              setBusy(false);
+              const problem = onDone(r, noShow ? 'Marked as no-show' : 'Reservation cancelled');
+              if (problem) setError(problem);
+              else onClose();
+            }}
+          >
+            {noShow ? 'Mark as no-show' : 'Cancel reservation'}
+          </Button>
+        </>
+      }
+    >
+      <Check label="The guest did not come (no show)" checked={noShow} onChange={setNoShow} />
+      {terms.error ? <Banner tone="error">{terms.error}</Banner> : null}
+      {!t && !terms.error ? <Skeleton lines={2} /> : null}
+      {t ? (
+        <div style={{ display: 'grid', gap: 4, fontSize: 'var(--text-sm)' }}>
+          <Line label={noShow ? 'No-show fee' : 'Cancellation fee'} value={money(t.fee, t.currency)} />
+          <span style={{ color: 'var(--text-muted)', marginTop: -2 }}>{t.why}</span>
+          {t.paid ? <Line label="Already paid" value={money(t.paid, t.currency)} /> : null}
+          {t.fee || t.paid ? (
+            <Line
+              label={back > 0 ? 'Paid beyond the fee' : back < 0 ? 'The guest will owe' : 'Nothing left to settle'}
+              value={money(Math.abs(back), t.currency)}
+            />
+          ) : null}
+        </div>
+      ) : null}
+      {t && t.fee > 0 && me.can('frontdesk:discount') ? (
+        <Check
+          label="Waive the fee"
+          hint="Nothing is charged. Recorded with your name and the reason."
+          checked={waive}
+          onChange={setWaive}
+        />
+      ) : null}
+      {back > 0 ? (
+        <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
+          Money paid beyond the fee stays on the bill as paid ahead. To give it back, cancel that payment from the bill.
+        </p>
+      ) : null}
+      <TextField
+        label="Why"
+        hint="Recorded with your name"
+        value={reason}
+        autoFocus
+        onChange={(e) => setReason(e.target.value)}
+      />
       {error ? <Banner tone="error">{error}</Banner> : null}
     </Dialog>
   );

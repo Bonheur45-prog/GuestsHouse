@@ -20,6 +20,14 @@ export const PAYMENT_METHOD_LABEL: Record<PaymentMethod | 'account', string> = {
   bank: 'Bank transfer',
 };
 
+export const CANCELLATION_CHARGES = ['none', 'first_night', 'whole_stay'] as const;
+export type CancellationCharge = (typeof CANCELLATION_CHARGES)[number];
+export const CANCELLATION_CHARGE_LABEL: Record<CancellationCharge, string> = {
+  none: 'Nothing',
+  first_night: 'The first night',
+  whole_stay: 'The whole stay',
+};
+
 export const ROOM_SERVICE_FEE_KINDS = ['none', 'fixed', 'percent'] as const;
 export type RoomServiceFeeKind = (typeof ROOM_SERVICE_FEE_KINDS)[number];
 
@@ -39,6 +47,12 @@ export const settingsSchema = z.object({
   /** Whether a deposit must be paid before check-in, and how much of the first night. */
   depositRequired: z.boolean().default(false),
   depositPercent: z.number().int().min(1).max(100).default(100),
+  /** A reservation cancelled this many hours or more before check-in time costs nothing. */
+  freeCancellationHours: z.number().int().min(0).max(720).default(24),
+  /** What a later cancellation costs: nothing, the first night, or the whole stay. */
+  cancellationCharge: z.enum(CANCELLATION_CHARGES).default('first_night'),
+  /** What a guest who never comes is charged. */
+  noShowCharge: z.enum(CANCELLATION_CHARGES).default('first_night'),
   /** The house rules a guest accepts at check-in (shown, signed or emailed). Empty: none. */
   houseRules: z.string().max(4000).default(''),
   /** Whether check-in waits until the guest has accepted the house rules. */

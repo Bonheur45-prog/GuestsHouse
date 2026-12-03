@@ -24,6 +24,7 @@ const StayPage = lazy(() => import('./screens/records/StayScreen'));
 const GuestPage = lazy(() => import('./screens/records/GuestScreen'));
 const RoomPage = lazy(() => import('./screens/records/RoomScreen'));
 const Calendar = lazy(() => import('./screens/calendar/CalendarScreen'));
+const Register = lazy(() => import('./screens/records/RegisterScreen'));
 const RoomsPrices = lazy(() => import('./screens/rooms/RoomsPricesScreen'));
 
 function Loading() {
@@ -80,6 +81,7 @@ export function App() {
             [
               ['/reservations', <Reservations />],
               ['/calendar', <Calendar />],
+              ['/register', <Register />],
               ['/stays/:id', <StayPage />],
               ['/guests/:id', <GuestPage />],
               ['/rooms/:id', <RoomPage />],

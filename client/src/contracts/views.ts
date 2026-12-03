@@ -508,6 +508,42 @@ export interface QuoteView {
   problem: string | null;
 }
 
+/** The guest register for a period: who stayed, with their ID, in the order they arrived. */
+export interface GuestRegisterView {
+  propertyName: string;
+  propertyAddress: string | null;
+  from: string;
+  to: string;
+  /** False when the reader may not see ID numbers: idNumber is then always null. */
+  showsIdNumbers: boolean;
+  rows: {
+    stayId: string;
+    room: string;
+    arrival: string;
+    departure: string;
+    guests: number;
+    checkedInAt: string;
+    checkedOutAt: string | null;
+    fullName: string;
+    nationality: string | null;
+    idType: IdType | null;
+    idNumber: string | null;
+    idGiven: boolean;
+    phone: string | null;
+    address: string | null;
+  }[];
+}
+
+/** What cancelling a reservation costs now, under the property's rules. */
+export interface CancellationTerms {
+  fee: number;
+  /** Why, in plain words: "Free until Fri 4 Dec, 14:00", "Non-refundable rate"... */
+  why: string;
+  /** Already paid towards the stay (deposits). */
+  paid: number;
+  currency: string;
+}
+
 export interface CalendarStay {
   id: string;
   roomId: string;
