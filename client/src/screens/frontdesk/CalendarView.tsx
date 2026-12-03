@@ -1,9 +1,10 @@
 import { addDays, type CalendarStay, type CalendarView as Cal, type StayDetail } from '../../contracts';
 import { CaretLeft, CaretRight } from '@phosphor-icons/react';
-import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Dialog } from '../../components/Panel';
+import { Skeleton } from '../../components/Page';
 import { useToast } from '../../components/Toast';
-import { Banner, Button, Segmented, Spinner, TextField } from '../../components/ui';
+import { Banner, Button, Segmented, TextField } from '../../components/ui';
 import { api, query } from '../../lib/api';
 import { dayLabel, nightsLabel } from '../../lib/format';
 import { useMe } from '../../lib/session';
@@ -11,6 +12,8 @@ import { useResource } from '../../lib/useResource';
 import s from './Calendar.module.css';
 
 const ROW = 52;
+/** Height of the day headers: weekday, date and rooms still free. */
+const HEAD = 68;
 
 type Drag = {
   stay: CalendarStay;
@@ -31,9 +34,12 @@ type Pending = { stay: CalendarStay; roomId: string; arrival: string; departure:
 export function CalendarView({
   onOpenStay,
   onBook,
+  version = 0,
 }: {
   onOpenStay: (id: string) => void;
   onBook: (roomId: string, arrival: string) => void;
+  /** Goes up when a stay changed elsewhere (in the side panel), so the bars are read again. */
+  version?: number;
 }) {
   const me = useMe();
   const toast = useToast();
@@ -43,13 +49,27 @@ export function CalendarView({
     me.propertyId ? `/api/frontdesk/calendar${query({ propertyId: me.propertyId, from, days: span })}` : null,
     { cacheKey: `cal:${me.propertyId}:${span}` },
   );
+  const reload = cal.reload;
+  useEffect(() => {
+    if (version) void reload();
+  }, [version, reload]);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const days = Number(span);
-  const colW = days > 14 ? 44 : window.innerWidth < 700 ? 48 : 64;
+  // Columns share the width there is (no empty space on a wide screen), never thinner than a thumb.
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setWidth(e!.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [cal.data]);
+  const minW = days > 14 ? 44 : window.innerWidth < 700 ? 48 : 56;
+  const colW = Math.max(minW, Math.min(140, Math.floor((width - 121) / days) || minW));
   const c = cal.data;
   const start = c?.from ?? from ?? '';
   const dayList = useMemo(
@@ -57,6 +77,19 @@ export function CalendarView({
     [start, days],
   );
   const rowOf = useMemo(() => new Map((c?.rooms ?? []).map((r, i) => [r.id, i])), [c]);
+  // Rooms still free each night: rooms that can be sold, less the stays holding that night.
+  const freeOn = useMemo(() => {
+    const out = new Map<string, number>();
+    if (!c) return out;
+    const sellable = c.rooms.filter((r) => r.status !== 'out_of_order').length;
+    for (const d of dayList) {
+      const held = c.stays.filter(
+        (st) => st.arrival <= d && d < st.departure && (st.status === 'reserved' || st.status === 'in_house'),
+      ).length;
+      out.set(d, Math.max(0, sellable - held));
+    }
+    return out;
+  }, [c, dayList]);
 
   const offset = (day: string) =>
     Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000);
@@ -111,7 +144,7 @@ export function CalendarView({
     void cal.reload();
   }
 
-  if (!c) return cal.error ? <Banner tone="error">{cal.error}</Banner> : <Spinner />;
+  if (!c) return cal.error ? <Banner tone="error">{cal.error}</Banner> : <Skeleton lines={8} height={40} />;
   const pendingRoom = pending ? c.rooms.find((r) => r.id === pending.roomId) : null;
 
   return (
@@ -146,7 +179,11 @@ export function CalendarView({
       <div className={s.scroller} ref={scroller}>
         <div
           className={s.grid}
-          style={{ gridTemplateColumns: `120px repeat(${days}, ${colW}px)`, gridAutoRows: `${ROW}px` }}
+          style={{
+            gridTemplateColumns: `120px repeat(${days}, ${colW}px)`,
+            gridTemplateRows: `${HEAD}px`,
+            gridAutoRows: `${ROW}px`,
+          }}
         >
           <div className={s.corner}>Room</div>
           {dayList.map((d) => {
@@ -158,6 +195,9 @@ export function CalendarView({
               >
                 <span>{dayLabel(d).split(' ')[0]}</span>
                 <strong>{Number(d.slice(8))}</strong>
+                <span className={freeOn.get(d) ? s.free : s.full}>
+                  {freeOn.get(d) ? `${freeOn.get(d)} free` : 'Full'}
+                </span>
               </div>
             );
           })}
@@ -188,7 +228,7 @@ export function CalendarView({
             const left =
               120 + (a + 0.5) * colW + (isDrag && drag.mode === 'move' && st.status !== 'in_house' ? drag.dx : 0);
             const width = Math.max(colW * 0.6, (b - a) * colW - 4 + (isDrag && drag.mode === 'resize' ? drag.dx : 0));
-            const top = 52 + row * ROW + (ROW - 34) / 2 + (isDrag && drag.mode === 'move' ? drag.dy : 0);
+            const top = HEAD + row * ROW + (ROW - 34) / 2 + (isDrag && drag.mode === 'move' ? drag.dy : 0);
             return (
               <div
                 key={st.id}

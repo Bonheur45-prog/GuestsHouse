@@ -33,7 +33,7 @@
   z-index: 3;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
-  height: 52px;
+  height: 68px;
 }
 .corner {
   left: 0;
@@ -207,4 +207,15 @@
 .hint {
   font-size: var(--text-xs);
   color: var(--text-muted);
+}
+
+.free {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--leaf);
+}
+.full {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--danger);
 }
