@@ -1,4 +1,4 @@
-import { addDays, propertiesWith, readPreferences, readSettings, zonedNow } from '../contracts';
+import { addDays, PAYMENT_METHOD_LABEL, propertiesWith, readPreferences, readSettings, zonedNow } from '../contracts';
 import { and, eq, ne } from 'drizzle-orm';
 import { loadActor } from '../access/accessService';
 import { env } from '../config/env';
@@ -8,6 +8,7 @@ import type { Actor } from '../services/actor';
 import { periodReport } from '../services/moneyService';
 import { visiblePropertyIds } from '../services/propertyService';
 import { buildReport } from '../services/reportService';
+import { today as todayView } from '../services/todayService';
 import { sendAndLog } from './flows';
 import { branded, ownerReport } from './messages';
 
@@ -24,10 +25,11 @@ export function wantsReport(choice: string, isOwner: boolean, day: string): 'dai
   return null;
 }
 
-async function buildFor(actor: Actor, today: string, weekly: boolean) {
+/** What an owner who is away needs: yesterday's money and rooms, today's house, and what needs them. */
+export async function buildFor(actor: Actor, today: string, weekly: boolean) {
   const from = addDays(today, weekly ? -7 : -1);
   const to = addDays(today, -1);
-  return inCompany(actor.companyId, async (tx) => {
+  const past = await inCompany(actor.companyId, async (tx) => {
     const visible = await visiblePropertyIds(tx, actor);
     const ids = propertiesWith(actor.access, 'money:reports', visible);
     if (!ids.length) return null;
@@ -36,10 +38,17 @@ async function buildFor(actor: Actor, today: string, weekly: boolean) {
     for (const id of ids) {
       const r = await periodReport(tx, actor, id, from, to);
       properties.push({
+        id,
         name: names.find((n) => n.id === id)?.name ?? '',
         occupancy: r.occupancyPercent,
+        nightsSold: r.roomNightsSold,
+        nightsAvailable: r.roomNightsAvailable,
+        averageRate: r.averageRate,
         income: r.incomeTotal,
         received: r.days.reduce((n, d) => n + d.payments, 0),
+        receivedBy: r.paymentsByMethod
+          .filter((x) => x.amount > 0)
+          .map((x) => ({ label: PAYMENT_METHOD_LABEL[x.method], amount: x.amount })),
         expenses: r.expensesTotal,
       });
     }
@@ -48,7 +57,37 @@ async function buildFor(actor: Actor, today: string, weekly: boolean) {
     const old = owed?.figures.find((f) => f.label === 'Over 60 days');
     if (old && old.value > 0)
       alerts.push('Some guests or companies have owed money for over 60 days. See the Owed report.');
-    return { from, to, properties, alerts };
+    return { properties, alerts };
+  });
+  if (!past) return null;
+  // The house this morning and what needs the owner: the same as their Today screen.
+  const now = await todayView(actor, null);
+  const properties = past.properties.map((p) => {
+    const here = now.properties.find((x) => x.propertyId === p.id);
+    return {
+      ...p,
+      now: here?.rooms
+        ? {
+            occupied: here.rooms.occupied,
+            total: here.rooms.total,
+            arrivals: here.rooms.arrivals.length,
+            departures: here.rooms.departures.length,
+            owedInHouse: here.money?.unpaidInHouse ?? 0,
+          }
+        : null,
+    };
+  });
+  const attention = now.alerts.filter((a) => a.kind !== 'no_shift').map((a) => `${a.title}. ${a.detail}`);
+  return { from, to, properties, alerts: [...attention, ...past.alerts] };
+}
+
+/** "Wednesday 2 December", the way a person writes a day. */
+function longDay(day: string): string {
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
   });
 }
 
@@ -98,7 +137,7 @@ export async function sendOwnerReports(now: Date = new Date()): Promise<number> 
         const m = ownerReport({
           name: person.name,
           companyName: company.name,
-          period: data.from === data.to ? data.to : `${data.from} to ${data.to}`,
+          period: data.from === data.to ? longDay(data.to) : `${longDay(data.from)} to ${longDay(data.to)}`,
           weekly: which === 'weekly',
           currency: company.currency,
           link: `${env().APP_URL}/reports`,
@@ -131,4 +170,34 @@ export function startOwnerReports(): () => void {
     clearTimeout(first);
     clearInterval(timer);
   };
+}
+
+/**
+ * Sends the caller the report now, as it would go tomorrow morning, so an owner can see what
+ * they will get. Logged as a sample: it never stops the scheduled report.
+ */
+export async function sendOwnerReportNow(actor: Actor): Promise<{ ok: boolean; to: string; error?: string }> {
+  const local = zonedNow(actor.company.timezone);
+  const [person] = await inCompany(actor.companyId, (tx) =>
+    tx.select({ name: t.users.name, email: t.users.email }).from(t.users).where(eq(t.users.id, actor.userId)),
+  );
+  const data = await buildFor(actor, local.day, false);
+  if (!person || !data) return { ok: false, to: person?.email ?? '', error: 'forbidden' };
+  const m = ownerReport({
+    name: person.name,
+    companyName: actor.company.name,
+    period: longDay(data.to),
+    weekly: false,
+    currency: actor.company.currency,
+    link: `${env().APP_URL}/reports`,
+    properties: data.properties,
+    alerts: data.alerts,
+  });
+  const r = await sendAndLog(
+    actor.companyId,
+    'owner_report_sample',
+    { to: person.email, ...branded(m, readSettings(actor.company.settings).brandColor) },
+    { userId: actor.userId, day: local.day },
+  );
+  return r.ok ? { ok: true, to: person.email } : { ok: false, to: person.email, error: r.error };
 }
