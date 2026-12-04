@@ -11,9 +11,11 @@ import { useMe } from '../../lib/session';
 import { useResource } from '../../lib/useResource';
 import s from './Calendar.module.css';
 
-const ROW = 52;
-/** Height of the day headers: weekday, date and rooms still free. */
-const HEAD = 68;
+/** Sizes of the grid: compact on a computer, roomier for fingers on a phone or tablet. */
+const COMPACT = { row: 36, head: 54, roomCol: 96, bar: 26 };
+const TOUCH = { row: 52, head: 68, roomCol: 120, bar: 34 };
+const desktop = () =>
+  typeof window !== 'undefined' && window.matchMedia('(pointer: fine) and (min-width: 901px)').matches;
 
 type Drag = {
   stay: CalendarStay;
@@ -43,6 +45,9 @@ export function CalendarView({
 }) {
   const me = useMe();
   const toast = useToast();
+  const size = desktop() ? COMPACT : TOUCH;
+  const ROW = size.row;
+  const HEAD = size.head;
   const [span, setSpan] = useState<'7' | '14' | '30'>(window.innerWidth < 700 ? '7' : '14');
   const [from, setFrom] = useState<string | null>(null);
   const cal = useResource<Cal>(
@@ -69,7 +74,7 @@ export function CalendarView({
     return () => ro.disconnect();
   }, [cal.data]);
   const minW = days > 14 ? 44 : window.innerWidth < 700 ? 48 : 56;
-  const colW = Math.max(minW, Math.min(140, Math.floor((width - 121) / days) || minW));
+  const colW = Math.max(minW, Math.min(140, Math.floor((width - size.roomCol - 1) / days) || minW));
   const c = cal.data;
   const start = c?.from ?? from ?? '';
   const dayList = useMemo(
@@ -180,7 +185,7 @@ export function CalendarView({
         <div
           className={s.grid}
           style={{
-            gridTemplateColumns: `120px repeat(${days}, ${colW}px)`,
+            gridTemplateColumns: `${size.roomCol}px repeat(${days}, ${colW}px)`,
             gridTemplateRows: `${HEAD}px`,
             gridAutoRows: `${ROW}px`,
           }}
@@ -226,16 +231,18 @@ export function CalendarView({
             const b = Math.min(offset(st.departure), days + 0.5);
             const isDrag = drag?.stay.id === st.id;
             const left =
-              120 + (a + 0.5) * colW + (isDrag && drag.mode === 'move' && st.status !== 'in_house' ? drag.dx : 0);
+              size.roomCol +
+              (a + 0.5) * colW +
+              (isDrag && drag.mode === 'move' && st.status !== 'in_house' ? drag.dx : 0);
             const width = Math.max(colW * 0.6, (b - a) * colW - 4 + (isDrag && drag.mode === 'resize' ? drag.dx : 0));
-            const top = HEAD + row * ROW + (ROW - 34) / 2 + (isDrag && drag.mode === 'move' ? drag.dy : 0);
+            const top = HEAD + row * ROW + (ROW - size.bar) / 2 + (isDrag && drag.mode === 'move' ? drag.dy : 0);
             return (
               <div
                 key={st.id}
                 role="button"
                 tabIndex={0}
                 className={`${s.bar} ${s[`bar_${st.status}`] ?? ''} ${st.balance > 0 ? s.barOwes : ''} ${isDrag ? s.dragging : ''}`}
-                style={{ left, top, width }}
+                style={{ left, top, width, height: size.bar }}
                 aria-label={`${st.guestName}, ${dayLabel(st.arrival)} to ${dayLabel(st.departure)}. Drag to move, or press Enter to open.`}
                 onKeyDown={(e) => e.key === 'Enter' && onOpenStay(st.id)}
                 onPointerDown={(e) => beginDrag(e, st, 'move')}

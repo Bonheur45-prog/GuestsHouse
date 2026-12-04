@@ -176,6 +176,7 @@ textarea.input {
   border-radius: var(--radius-sm);
   gap: 2px;
   max-width: 100%;
+  justify-self: start;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;

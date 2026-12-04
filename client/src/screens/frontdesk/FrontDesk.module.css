@@ -352,3 +352,10 @@
   outline: 2px solid var(--brand);
   outline-offset: -2px;
 }
+
+@media (pointer: fine) and (min-width: 901px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: var(--space-5);
+  }
+}

@@ -116,7 +116,12 @@
     --text-md: 0.875rem;
     --text-lg: 1rem;
     --text-xl: 1.25rem;
-    --text-2xl: 1.625rem;
+    --text-2xl: 1.375rem;
+    /* Tighter room between blocks: the small spaces stay, the large ones shrink. */
+    --space-5: 16px;
+    --space-6: 20px;
+    --space-8: 24px;
+    --space-10: 32px;
     --weight-bold: 600;
     --control: 36px;
     --rail-width: 216px;

@@ -23,11 +23,19 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
 /** Goes to a screen through the menu, whichever menu this width shows. */
 export async function openScreen(page: Page, name: string): Promise<void> {
   const link = page.getByRole('link', { name, exact: true }).filter({ visible: true }).first();
+  // Folded menu groups (Services, Business, Admin) open first.
+  if (!(await link.isVisible())) {
+    const folded = page.locator('nav[aria-label="Main"] button[aria-expanded="false"]').filter({ visible: true });
+    for (let i = await folded.count(); i > 0; i--) await folded.first().click();
+  }
   if (!(await link.isVisible())) {
     // On a phone: the side menu button, or "More" in a full bottom bar.
     const menu = page.getByRole('button', { name: 'Open the menu' });
     if (await menu.isVisible()) await menu.click();
     else await page.getByRole('button', { name: 'More', exact: true }).click();
+    const folded = page.locator('nav[aria-label="Main"] button[aria-expanded="false"]').filter({ visible: true });
+    await page.waitForTimeout(300);
+    for (let i = await folded.count(); i > 0; i--) await folded.first().click();
   }
   await page.getByRole('link', { name, exact: true }).filter({ visible: true }).first().click();
 }

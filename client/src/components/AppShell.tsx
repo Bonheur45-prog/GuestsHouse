@@ -1,7 +1,7 @@
 import { brandPalette, canSomewhere, readPreferences, type InboxView } from '../contracts';
-import { Bell, CaretRight, DotsThreeCircle, List, MagnifyingGlass, Plus } from '@phosphor-icons/react';
+import { Bell, CaretDown, CaretUp, DotsThreeCircle, List, MagnifyingGlass, Plus } from '@phosphor-icons/react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { CommandPalette, paletteShortcut, usePaletteKeys } from './CommandPalette';
 import { NAV, NAV_GROUPS, NEW_ACTIONS } from './nav';
 import { initials } from '../lib/format';
@@ -15,6 +15,8 @@ import { TopNotices } from './TopNotices';
 import { Dialog } from './Panel';
 import { Button } from './ui';
 import s from './AppShell.module.css';
+
+const FOLDED_KEY = 'gh:menu-folded';
 
 export function Mark({ className }: { className?: string }) {
   return <img className={className} src="/brand/mark.svg" alt="" width={36} height={36} />;
@@ -51,7 +53,7 @@ function useBrandColor(hex: string | null | undefined) {
   }, [hex]);
 }
 
-function SyncButton({ onOpen, dark }: { onOpen: () => void; dark?: boolean }) {
+function SyncButton({ onOpen, dark, compact }: { onOpen: () => void; dark?: boolean; compact?: boolean }) {
   const me = useMe();
   const attention = me.outbox.filter((i) => i.status === 'attention').length;
   const waiting = me.outbox.length - attention;
@@ -66,12 +68,21 @@ function SyncButton({ onOpen, dark }: { onOpen: () => void; dark?: boolean }) {
   return (
     <button
       type="button"
-      className={`${s.sync} ${s[`sync_${tone}`] ?? ''}`}
+      className={`${s.sync} ${s[`sync_${tone}`] ?? ''} ${compact ? s.syncCompact : ''}`}
       onClick={onOpen}
+      title={compact ? text : undefined}
+      aria-label={compact ? text : undefined}
       style={dark ? undefined : undefined}
     >
       <span className={s.syncDot} aria-hidden />
-      <span className={s.syncText}>{text}</span>
+      {compact ? (
+        // In the side menu's footer: the dot, and a number when something waits; the words on hover.
+        attention || waiting ? (
+          <span>{attention || waiting}</span>
+        ) : null
+      ) : (
+        <span className={s.syncText}>{text}</span>
+      )}
     </button>
   );
 }
@@ -176,6 +187,25 @@ export function AppShell({ children }: { children: ReactNode }) {
     setSearchOpen(true);
   }, []);
   usePaletteKeys(openSearch);
+  const location = useLocation();
+  // Menu groups the person folded away, remembered on this device.
+  const [folded, setFolded] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(FOLDED_KEY) ?? '["Services","Business","Admin"]') as string[];
+    } catch {
+      return ['Services', 'Business', 'Admin'];
+    }
+  });
+  const toggleGroup = (label: string) =>
+    setFolded((f) => {
+      const next = f.includes(label) ? f.filter((x) => x !== label) : [...f, label];
+      try {
+        localStorage.setItem(FOLDED_KEY, JSON.stringify(next));
+      } catch {
+        // Remembered until the page is closed.
+      }
+      return next;
+    });
   const shows = (n: (typeof NAV)[number]) => n.always || n.any.some((p) => canSomewhere(me.view.access, p));
   const items = NAV.filter(shows);
   const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter(shows) })).filter((g) => g.items.length);
@@ -233,23 +263,44 @@ export function AppShell({ children }: { children: ReactNode }) {
           <NewMenu onPick={() => setDrawer(false)} />
         </div>
         <nav className={s.nav} aria-label="Main">
-          {groups.map((g) => (
-            <div key={g.label} className={s.navGroup}>
-              {groups.length > 1 ? <span className={s.navGroupLabel}>{g.label}</span> : null}
-              {g.items.map(({ to, label, icon: Icon }) => (
-                <NavLink key={to} to={to} end={to === '/'} className={s.navLink} onClick={() => setDrawer(false)}>
-                  <Icon size={22} weight="duotone" aria-hidden />
-                  {label}
-                </NavLink>
-              ))}
-            </div>
-          ))}
+          {groups.map((g, i) => {
+            // The first group is always open; the others fold away, and the one holding the
+            // page in view always shows it.
+            const here = g.items.some((n) =>
+              n.to === '/' ? location.pathname === '/' : location.pathname.startsWith(n.to),
+            );
+            const open = i === 0 || groups.length === 1 || here || !folded.includes(g.label);
+            return (
+              <div key={g.label} className={s.navGroup}>
+                {groups.length > 1 ? (
+                  i === 0 ? (
+                    <span className={s.navGroupLabel}>{g.label}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className={`${s.navGroupLabel} ${s.navGroupToggle}`}
+                      aria-expanded={open}
+                      disabled={here}
+                      onClick={() => toggleGroup(g.label)}
+                    >
+                      {g.label}
+                      {here ? null : open ? <CaretUp size={12} aria-hidden /> : <CaretDown size={12} aria-hidden />}
+                    </button>
+                  )
+                ) : null}
+                {open
+                  ? g.items.map(({ to, label, icon: Icon }) => (
+                      <NavLink key={to} to={to} end={to === '/'} className={s.navLink} onClick={() => setDrawer(false)}>
+                        <Icon size={22} weight="duotone" aria-hidden />
+                        {label}
+                      </NavLink>
+                    ))
+                  : null}
+              </div>
+            );
+          })}
         </nav>
         <div className={s.railFoot}>
-          <div className={s.railTools}>
-            <SyncButton onOpen={() => setOutboxOpen(true)} dark />
-            {bell}
-          </div>
           <button
             type="button"
             className={s.user}
@@ -257,16 +308,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               setDrawer(false);
               setAccountOpen(true);
             }}
+            title="My account"
           >
             <Avatar />
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', fontWeight: 'var(--weight-bold)' }}>{me.view.user.name}</span>
-              <span style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--rail-muted)' }}>
-                My account
-              </span>
-            </span>
-            <CaretRight size={18} aria-hidden />
+            <span className={s.userName}>{me.view.user.name}</span>
           </button>
+          <SyncButton onOpen={() => setOutboxOpen(true)} dark compact />
+          {bell}
         </div>
       </aside>
       <div className={s.main}>

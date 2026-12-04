@@ -219,3 +219,26 @@
   font-weight: var(--weight-bold);
   color: var(--danger);
 }
+
+/* On a computer: thinner rows (sizes in CalendarView), number and type on one line, the grid
+   reaching the bottom of the screen. */
+@media (pointer: fine) and (min-width: 901px) {
+  .corner,
+  .dayHead {
+    height: 54px;
+  }
+  .roomHead {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    padding: 0 var(--space-2);
+  }
+  .scroller {
+    max-height: calc(100vh - 170px);
+  }
+  .bar {
+    border-radius: 6px;
+    font-size: var(--text-xs);
+  }
+}
