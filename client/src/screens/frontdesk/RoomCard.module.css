@@ -197,3 +197,35 @@
 .actions > * {
   flex: 1;
 }
+
+/* On a computer: smaller cards with a short photo strip, so three or four fit on a row. */
+@media (pointer: fine) and (min-width: 901px) {
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(208px, 1fr));
+    gap: var(--space-3);
+  }
+  .media {
+    aspect-ratio: 3 / 1;
+  }
+  .placeholder {
+    padding-top: var(--space-3);
+  }
+  .placeholder strong {
+    font-size: var(--text-xl);
+  }
+  .status {
+    top: var(--space-2);
+    right: var(--space-2);
+    padding: 2px 8px;
+  }
+  .body {
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+  .who {
+    padding: var(--space-1) var(--space-2);
+  }
+  .actions {
+    padding: var(--space-2) var(--space-3);
+  }
+}

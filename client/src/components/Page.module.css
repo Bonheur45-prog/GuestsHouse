@@ -128,3 +128,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* On a computer: less space around the page and a smaller title, so the work starts higher. */
+@media (pointer: fine) and (min-width: 901px) {
+  .page {
+    padding: var(--space-4) var(--space-5) var(--space-6);
+    gap: var(--space-4);
+  }
+  .header {
+    align-items: center;
+  }
+  .headText {
+    gap: 2px;
+  }
+}

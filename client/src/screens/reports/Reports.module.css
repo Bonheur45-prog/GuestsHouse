@@ -194,3 +194,9 @@
     margin-left: 0;
   }
 }
+
+@media (pointer: fine) and (min-width: 901px) {
+  .page {
+    grid-template-columns: 248px minmax(0, 1fr);
+  }
+}

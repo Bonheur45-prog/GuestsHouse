@@ -25,7 +25,6 @@ export default function CalendarScreen() {
       <PageHeader
         crumbs={[{ label: 'Front desk', to: '/frontdesk' }]}
         title="Calendar"
-        meta={me.property?.name}
         actions={
           me.can('frontdesk:reserve') ? (
             <Button
