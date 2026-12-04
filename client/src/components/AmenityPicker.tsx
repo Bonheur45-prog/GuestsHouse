@@ -18,7 +18,9 @@ export function AmenityPicker({
 }) {
   return (
     <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 'var(--space-2)' }}>
-      <legend style={{ fontWeight: 700, fontSize: 'var(--text-sm)', marginBottom: 'var(--space-2)' }}>{label}</legend>
+      <legend style={{ fontWeight: 'var(--weight-bold)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-2)' }}>
+        {label}
+      </legend>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
         {AMENITIES.map((a) => {
           const fixed = inherited.includes(a);
@@ -43,7 +45,7 @@ export function AmenityPicker({
                 color: on ? 'var(--ink)' : 'var(--text)',
                 font: 'inherit',
                 fontSize: 'var(--text-sm)',
-                fontWeight: on ? 700 : 500,
+                fontWeight: on ? 'var(--weight-bold)' : 500,
                 cursor: fixed ? 'default' : 'pointer',
                 opacity: fixed ? 0.75 : 1,
               }}

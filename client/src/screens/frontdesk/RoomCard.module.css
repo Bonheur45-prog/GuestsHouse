@@ -177,7 +177,7 @@
   overflow-wrap: anywhere;
 }
 .who strong {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 .owes {
   flex-basis: 100%;

@@ -57,7 +57,7 @@ export function BrandSection({ color, onColor }: { color: string | null; onColor
               minHeight: 44,
               display: 'inline-flex',
               alignItems: 'center',
-              fontWeight: 700,
+              fontWeight: 'var(--weight-bold)',
             }}
           >
             Buttons look like this

@@ -42,7 +42,7 @@
   display: grid;
   place-items: center;
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-size: 1.5rem;
   position: relative;
 }
@@ -88,7 +88,7 @@
   background: none;
   border: 0;
   color: var(--brand-strong);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: pointer;
   padding: var(--space-2);
 }
@@ -113,7 +113,7 @@
   align-items: center;
   gap: var(--space-3);
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-size: var(--text-xl);
   color: var(--brand);
 }
@@ -151,7 +151,7 @@
   justify-content: center;
   cursor: pointer;
   color: var(--brand);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 .pinHelp p {
   margin-top: var(--space-1);

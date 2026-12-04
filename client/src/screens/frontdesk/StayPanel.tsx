@@ -275,7 +275,9 @@ export function StayPanel({
 
       <section style={{ display: 'grid', gap: 'var(--space-2)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <span style={{ fontWeight: 700 }}>{owed > 0 ? 'Owes now' : owed < 0 ? 'Paid ahead' : 'Bill is settled'}</span>
+          <span style={{ fontWeight: 'var(--weight-bold)' }}>
+            {owed > 0 ? 'Owes now' : owed < 0 ? 'Paid ahead' : 'Bill is settled'}
+          </span>
           <strong
             className="num"
             style={{
@@ -1007,7 +1009,9 @@ function CheckoutDialog({
         <Line label={owes > 0 ? 'Still owed' : 'Owed'} value={money(Math.max(0, owes), stay.currency)} />
       </div>
       <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 'var(--space-2)' }}>
-        <legend style={{ fontWeight: 700, marginBottom: 'var(--space-2)' }}>Before the guest leaves</legend>
+        <legend style={{ fontWeight: 'var(--weight-bold)', marginBottom: 'var(--space-2)' }}>
+          Before the guest leaves
+        </legend>
         <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>
           A reminder for the desk: ask for the key, and check the room for anything used or broken that is not on the
           bill yet (add it first with &ldquo;Add to bill&rdquo;).

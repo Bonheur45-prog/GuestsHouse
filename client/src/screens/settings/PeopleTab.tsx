@@ -78,7 +78,7 @@ export function PeopleTab() {
                       color: 'var(--brand-strong)',
                       display: 'grid',
                       placeItems: 'center',
-                      fontWeight: 700,
+                      fontWeight: 'var(--weight-bold)',
                       fontSize: 'var(--text-xs)',
                       flex: 'none',
                     }}

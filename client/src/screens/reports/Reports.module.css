@@ -143,7 +143,7 @@
   padding: var(--space-2) var(--space-3);
   background: var(--surface-sunk);
   color: var(--text-muted);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   text-align: left;
   white-space: nowrap;
   border-bottom: 1px solid var(--line);
@@ -161,7 +161,7 @@
   background: var(--bg);
 }
 .table tfoot td {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   background: var(--brand-soft);
   border-bottom: 0;
 }

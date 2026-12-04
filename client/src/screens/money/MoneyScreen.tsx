@@ -754,7 +754,7 @@ function Accounts() {
                   <td className="num">{money(l.balance, me.currency)}</td>
                 </tr>
               ))}
-              <tr style={{ fontWeight: 700 }}>
+              <tr style={{ fontWeight: 'var(--weight-bold)' }}>
                 <td>Total</td>
                 <td className="num">{money(a.totalDebit, me.currency)}</td>
                 <td className="num">{money(a.totalCredit, me.currency)}</td>

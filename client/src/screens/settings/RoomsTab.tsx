@@ -223,7 +223,7 @@ export function RoomsTab() {
                             <div
                               style={{
                                 color: 'var(--text-muted)',
-                                fontWeight: 700,
+                                fontWeight: 'var(--weight-bold)',
                                 fontSize: 'var(--text-sm)',
                                 margin: '4px 0',
                               }}

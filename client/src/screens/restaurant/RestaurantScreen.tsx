@@ -246,7 +246,7 @@ export function TakeOrder({ menu, onSent, addTo }: { menu: MenuView | null; onSe
                 </Button>
               </div>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 700 }}>{l.name}</div>
+                <div style={{ fontWeight: 'var(--weight-bold)' }}>{l.name}</div>
                 <input
                   aria-label={`Note for ${l.name}`}
                   placeholder="Note for the kitchen"
@@ -553,7 +553,9 @@ export function Kitchen({ display = false }: { display?: boolean }) {
                 <span style={{ flex: 1 }}>
                   <strong>{l.name}</strong>
                   {l.note ? (
-                    <span style={{ display: 'block', color: 'var(--ochre-strong)', fontWeight: 700 }}>{l.note}</span>
+                    <span style={{ display: 'block', color: 'var(--ochre-strong)', fontWeight: 'var(--weight-bold)' }}>
+                      {l.note}
+                    </span>
                   ) : null}
                 </span>
                 {l.status === 'sent' ? (

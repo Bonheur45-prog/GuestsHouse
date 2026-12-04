@@ -10,7 +10,7 @@
 }
 .range {
   align-self: center;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   margin-right: auto;
 }
 .plan {
@@ -62,7 +62,7 @@
   vertical-align: bottom;
 }
 .table tbody th {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 .table tbody tr:last-child > * {
   border-bottom: 0;
@@ -79,7 +79,7 @@
 .other {
   background: var(--ochre-soft);
   color: var(--ochre-strong);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 .note {
   font-size: var(--text-xs);

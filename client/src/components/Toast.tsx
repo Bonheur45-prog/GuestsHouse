@@ -45,7 +45,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               background:
                 t.tone === 'error' ? 'var(--danger)' : t.tone === 'queued' ? 'var(--ochre-strong)' : 'var(--ink)',
               color: 'var(--on-ink)',
-              fontWeight: 700,
+              fontWeight: 'var(--weight-bold)',
               boxShadow: 'var(--shadow-panel)',
             }}
           >

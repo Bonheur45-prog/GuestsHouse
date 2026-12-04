@@ -27,7 +27,7 @@
   background: transparent;
   color: var(--on-ink);
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: pointer;
 }
 .main {
