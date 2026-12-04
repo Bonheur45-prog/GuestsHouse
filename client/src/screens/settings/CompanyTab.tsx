@@ -281,7 +281,7 @@ export function CompanyTab() {
 
       <Section title="Money" id="set-money">
         <div>
-          <span style={{ fontWeight: 700, fontSize: 'var(--text-sm)' }}>Payments you accept</span>
+          <span style={{ fontWeight: 'var(--weight-bold)', fontSize: 'var(--text-sm)' }}>Payments you accept</span>
           {PAYMENT_METHODS.map((m) => (
             <Check
               key={m}
@@ -394,7 +394,7 @@ export function CompanyTab() {
             flexWrap: 'wrap',
           }}
         >
-          <span style={{ flex: 1, fontWeight: 700 }}>You have changes that are not saved.</span>
+          <span style={{ flex: 1, fontWeight: 'var(--weight-bold)' }}>You have changes that are not saved.</span>
           {dirty ? (
             <Button
               onClick={() => {

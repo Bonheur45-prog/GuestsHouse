@@ -37,7 +37,7 @@
 .crumb a {
   color: var(--text-muted);
   text-decoration: none;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 .crumb a:hover {
   color: var(--brand);

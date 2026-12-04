@@ -70,7 +70,7 @@
   border-radius: var(--radius-sm);
   background: var(--brand);
   color: var(--brand-contrast);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   text-align: center;
 }
 .guest {
@@ -132,7 +132,7 @@
 .stepper span {
   min-width: 28px;
   text-align: center;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-size: var(--text-lg);
 }
 .stepper button {

@@ -61,7 +61,7 @@
   min-width: 0;
 }
 .label {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
 }
 a.label {

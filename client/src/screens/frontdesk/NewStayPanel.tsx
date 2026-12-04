@@ -481,14 +481,19 @@ export function NewStayPanel({
               />
             )}
             <div>
-              <span style={{ fontWeight: 700, fontSize: 'var(--text-sm)' }}>Nights</span>
+              <span style={{ fontWeight: 'var(--weight-bold)', fontSize: 'var(--text-sm)' }}>Nights</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginTop: 4 }}>
                 <Button iconOnly icon={<Minus size={18} />} onClick={() => setNights((n) => Math.max(1, n - 1))}>
                   One night fewer
                 </Button>
                 <span
                   className="num"
-                  style={{ minWidth: 40, textAlign: 'center', fontSize: 'var(--text-lg)', fontWeight: 700 }}
+                  style={{
+                    minWidth: 40,
+                    textAlign: 'center',
+                    fontSize: 'var(--text-lg)',
+                    fontWeight: 'var(--weight-bold)',
+                  }}
                 >
                   {nights}
                 </span>

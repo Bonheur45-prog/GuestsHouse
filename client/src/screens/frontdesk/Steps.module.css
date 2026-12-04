@@ -18,7 +18,7 @@
   color: var(--text-muted);
   font: inherit;
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: pointer;
 }
 .steps button:disabled {
@@ -60,7 +60,7 @@
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius-sm);
   color: var(--brand);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: pointer;
 }
 .photo input {

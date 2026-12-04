@@ -397,7 +397,7 @@ function GroupPanel({
         {b.contactPhone ? <Badge>{b.contactPhone}</Badge> : null}
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <span style={{ fontWeight: 700 }}>The group owes</span>
+        <span style={{ fontWeight: 'var(--weight-bold)' }}>The group owes</span>
         <strong
           className="num"
           style={{

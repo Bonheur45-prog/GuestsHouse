@@ -1,9 +1,9 @@
 .strong {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 .owes {
   color: var(--ochre-strong);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 .search {
   display: flex;
@@ -50,7 +50,7 @@
 }
 .factValue {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-size: var(--text-lg);
 }
 .photo {

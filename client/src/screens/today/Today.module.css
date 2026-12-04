@@ -180,7 +180,7 @@
 }
 .figures dd {
   margin: 0;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-size: var(--text-lg);
 }
 .lists {
@@ -232,7 +232,7 @@
   padding: 2px 8px;
   border-radius: var(--radius-sm, 6px);
   background: var(--surface-sunk);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   text-align: center;
 }
 .stayName {

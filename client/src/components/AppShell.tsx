@@ -260,7 +260,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             <Avatar />
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', fontWeight: 700 }}>{me.view.user.name}</span>
+              <span style={{ display: 'block', fontWeight: 'var(--weight-bold)' }}>{me.view.user.name}</span>
               <span style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--rail-muted)' }}>
                 My account
               </span>

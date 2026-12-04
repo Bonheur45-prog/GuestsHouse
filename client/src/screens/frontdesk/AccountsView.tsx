@@ -257,7 +257,7 @@ function AccountPanel({
       }
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <span style={{ fontWeight: 700 }}>Owes now</span>
+        <span style={{ fontWeight: 'var(--weight-bold)' }}>Owes now</span>
         <strong
           className="num"
           style={{

@@ -85,7 +85,7 @@ button.level:hover {
   border-color: var(--line-strong);
 }
 .levelName {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-size: var(--text-sm);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -132,7 +132,7 @@ button.level:hover {
 .gaugeLabel[data-status='low'],
 .gaugeLabel[data-status='out'] {
   color: var(--danger);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* Cards that hold a table */
@@ -175,7 +175,7 @@ button.level:hover {
   padding: var(--space-2) var(--space-3);
   background: var(--surface-sunk);
   color: var(--text-muted);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   text-align: left;
   white-space: nowrap;
   border-bottom: 1px solid var(--line);
@@ -206,15 +206,15 @@ button.level:hover {
   flex-wrap: wrap;
 }
 .strong {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 .plus {
   color: var(--leaf);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 .minus {
   color: var(--danger);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* Forms */

@@ -90,6 +90,9 @@
   --shadow-md: 0 2px 4px rgb(13 42 99 / 0.08), 0 12px 24px -8px rgb(13 42 99 / 0.18);
   --focus: 0 0 0 3px rgb(11 58 143 / 0.3);
 
+  /* Strong words: bold on a phone, a touch lighter at desktop sizes where 700 looks heavy. */
+  --weight-bold: 700;
+
   --control: 44px;
   --rail-width: 232px;
   --panel: 460px;
@@ -99,4 +102,23 @@
   /* Charts: one lake blue for single-series bars (validated: chroma and contrast on white). */
   --chart-1: #0b7fa0;
   --chart-grid: #e8eded;
+}
+
+/*
+ * On a computer (a mouse, a wide screen) the app reads at desktop sizes: 14px text, lighter
+ * bold, 36px controls, like other professional tools. Phones and tablets keep 16px text and
+ * 44px controls, for thumbs (and because phones zoom into inputs under 16px).
+ */
+@media (min-width: 901px) and (pointer: fine) {
+  :root {
+    --text-xs: 0.75rem;
+    --text-sm: 0.8125rem;
+    --text-md: 0.875rem;
+    --text-lg: 1rem;
+    --text-xl: 1.25rem;
+    --text-2xl: 1.625rem;
+    --weight-bold: 600;
+    --control: 36px;
+    --rail-width: 216px;
+  }
 }

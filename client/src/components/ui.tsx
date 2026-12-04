@@ -232,7 +232,7 @@ export function Check({
     <label className={s.check}>
       <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span className={s.checkText}>
-        <span style={{ fontWeight: 700 }}>{label}</span>
+        <span style={{ fontWeight: 'var(--weight-bold)' }}>{label}</span>
         {hint ? <span className={s.hint}>{hint}</span> : null}
       </span>
     </label>
